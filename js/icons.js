@@ -125,6 +125,14 @@ export function iconSvg(name, size = 18) {
         </svg>
       `);
 
+    case 'role-magang':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="4" y="4" width="16" height="16" rx="4" fill="#14b8a6" fill-opacity="0.16" stroke="#14b8a6" stroke-width="1.9"/>
+          <path d="M12 8v8M8 12h8" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `);
+
     case 'role-none':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
@@ -262,8 +270,10 @@ export function iconSvg(name, size = 18) {
 
 export function getRoleIconName(roleCode) {
   if (!roleCode) return 'role-none';
-  if (roleCode.includes('SPV')) return 'role-spv';
-  if (roleCode.includes('DCS')) return 'role-dcs';
-  if (roleCode === 'KORLAP') return 'role-korlap';
+  const norm = String(roleCode).trim().toUpperCase();
+  if (norm.includes('SPV')) return 'role-spv';
+  if (norm === 'KORLAP') return 'role-korlap';
+  if (norm === 'MAGANG' || norm.startsWith('MGG')) return 'role-magang';
+  if (norm.includes('DCS')) return 'role-dcs';
   return 'role-lap';
 }

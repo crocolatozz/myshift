@@ -1,38 +1,38 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome & Pastel Design System (v0.1.1)
+   myShift — Pure CSS Monochrome & Pastel Design System (v0.2.0)
    ========================================================================== */
 
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Light Theme Tokens */
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f5f9;
-  --bg-surface-hover: #e8edf3;
-  --bg-today: #e9eff6;
-  --bg-header: rgba(248, 250, 252, 0.88);
-  --bg-nav: rgba(255, 255, 255, 0.92);
+  /* Light Theme Tokens (Soft Daylight Surface — Zero #ffffff) */
+  --bg-canvas: #eef2f6;
+  --bg-surface: #f7f9fc;
+  --bg-surface-elevated: #e5ebf2;
+  --bg-surface-hover: #dce4ee;
+  --bg-today: #dfe7f2;
+  --bg-header: rgba(238, 242, 246, 0.9);
+  --bg-nav: rgba(247, 249, 252, 0.94);
   --bg-backdrop: rgba(15, 23, 42, 0.48);
 
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --border-today: #64748b;
-  --border-today-soft: rgba(100, 116, 139, 0.34);
+  --border-subtle: #d5dee8;
+  --border-strong: #b6c4d4;
+  --border-today: #475569;
+  --border-today-soft: rgba(71, 85, 105, 0.36);
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #738398;
 
   /* Primary Action Accent (High-Contrast Monochrome Anchor) */
   --cta-bg: #0f172a;
-  --cta-text: #ffffff;
+  --cta-text: #f7f9fc;
   --cta-hover: #1e293b;
 
   /* Semantic & Badge */
   --badge-red: #ef4444;
-  --badge-red-ring: #ffffff;
+  --badge-red-ring: #f7f9fc;
   --holiday-text: #e11d48;
   --danger-bg: rgba(239, 68, 68, 0.1);
   --danger-border: rgba(239, 68, 68, 0.3);
@@ -52,32 +52,32 @@
   --toast-error-border: #fecaca;
   --toast-error-text: #991b1b;
 
-  /* Shift Pastel Tokens (Light — Opaque agar fade-out gradien mulus tanpa belang) */
-  --shift-p-bg: #dcfce7;
-  --shift-p-text: #166534;
-  --shift-p-border: #bbf7d0;
+  /* Shift Pastel Tokens (Light — Opaque agar fade-out gradien mulus tanpa belang & kontras di atas #f7f9fc) */
+  --shift-p-bg: #d1fae5;
+  --shift-p-text: #065f46;
+  --shift-p-border: #a7f3d0;
 
   --shift-i-bg: #6ee7b7;
   --shift-i-text: #064e3b;
   --shift-i-border: #34d399;
 
-  --shift-s-bg: #ffedd5;
+  --shift-s-bg: #fed7aa;
   --shift-s-text: #9a3412;
-  --shift-s-border: #fed7aa;
+  --shift-s-border: #fdba74;
 
-  --shift-m-bg: #f3e8ff;
-  --shift-m-text: #6b21a8;
-  --shift-m-border: #e9d5ff;
+  --shift-m-bg: #e9d5ff;
+  --shift-m-text: #581c87;
+  --shift-m-border: #d8b4fe;
 
   --shift-ii-bg: #c4b5fd;
   --shift-ii-text: #3b0764;
   --shift-ii-border: #a78bfa;
 
-  --shift-off-bg: #ffe4e6;
+  --shift-off-bg: #fecdd3;
   --shift-off-text: #9f1239;
-  --shift-off-border: #fecdd3;
+  --shift-off-border: #fda4af;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-lg: 0 20px 44px -12px rgba(15, 23, 42, 0.18);
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -161,11 +161,20 @@
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
 }
 
-/* Reset & Base */
+/* Reset & Base (Native App Feel) */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html,
@@ -181,6 +190,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: contain;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button,
@@ -190,12 +203,25 @@ select {
   color: inherit;
 }
 
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 button {
   cursor: pointer;
   border: none;
   background: none;
   padding: 0;
-  touch-action: manipulation;
 }
 
 button:focus-visible,
@@ -240,6 +266,60 @@ select:focus-visible {
 }
 
 /* ==========================================================================
+   Splash Overlay & Entry Fade-In
+   ========================================================================== */
+
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #eef2f6;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-splash {
+    background-color: #090a0b;
+  }
+}
+
+[data-theme='light'] .app-splash {
+  background-color: #eef2f6;
+}
+
+[data-theme='dark'] .app-splash {
+  background-color: #090a0b;
+}
+
+.app-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-splash-icon {
+  display: block;
+  width: 76px;
+  height: 76px;
+}
+
+@keyframes appFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
    App Shell & Symmetrical 3-Part Header
    ========================================================================== */
 
@@ -247,6 +327,11 @@ select:focus-visible {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  opacity: 0;
+}
+
+.app-root.is-ready {
+  animation: appFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .top-header {

@@ -2,19 +2,21 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-03
 
 ### Added
-- Workflow GitHub Actions `.github/workflows/deploy.yml` untuk deploy otomatis ke GitHub Pages setiap `push` ke branch `main` maupun trigger manual (`workflow_dispatch`), menggunakan staging direktori bersih tanpa file pengembangan.
-- Set ikon aplikasi berbasis desain kalender + jam (`schedule.png`) yang disesuaikan ke palet warna **myShift** (`#0f172a`, `#3b82f6`, `#2563eb`, `#f8fafc`, `#e2e8f0`, `#fbbf24`, `#f59e0b`, `#181b20`) dengan kotak-kotak tanggal warna-warni sesuai warna shift (`P` `#34d399`, `S` `#fb923c`, `M` `#a78bfa`, `OFF` `#fb7185`) dalam format `icon.svg`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` di `./assets/icons/`.
-- File `./manifest.webmanifest` dan `./.nojekyll` dengan referensi path relatif (`./...`) untuk kesiapan deployment di subpath GitHub Pages.
+- Integrasi endpoint Web App Google Apps Script Hub (`roles`, `schedules`, `logs`, `lastSync`) dengan pencocokan konsisten berbasis kombinasi `period`, `group`, dan `roleCode` (`jabatan`), termasuk pemetaan jabatan `MAGANG` (`"Magang"`).
+- Mekanisme cache `localStorage` (`myshift_urea1b_gas_cache_v0_2_0`) dengan fallback snapshot awal Januari 2027 sehingga kegagalan jaringan atau *cold start* tidak mengosongkan data aktif, serta informasi `Sinkronisasi terakhir` pada tab `Pengaturan`.
+- Splash screen statis iOS (`./assets/splash/`) untuk mode Terang (`#eef2f6`) dan Gelap (`#090a0b`) beserta overlay `#app-splash` dan animasi *fade-in* masuk aplikasi.
+- Workflow GitHub Actions `.github/workflows/deploy.yml` untuk deploy otomatis ke GitHub Pages setiap `push` ke branch `main` maupun `workflow_dispatch`.
+- Set ikon aplikasi gaya garis minimalis (`schedule simple`) dengan kotak shift warna-warni (`P`, `S`, `M`, `OFF`) pada `./assets/icons/` (`icon.svg`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) dan `./manifest.webmanifest` / `./.nojekyll`.
 
 ### Changed
-- Navigasi disederhanakan menjadi 3 tab bawah (`Shift Bulanan`, `Shift Tahunan`, `Pengaturan`) dengan tombol Riwayat/Back icon-only di pojok kiri atas dan tombol Sync icon-only di pojok kanan atas.
-- Format Month Picker bersifat kontekstual: nama bulan lengkap kapital (`JANUARI`–`DESEMBER`) pada tahun kalender real, serta singkatan + tahun (`JAN 2028`, `DES 2027`) di luar tahun real, dengan highlight bulan real khusus di dalam modal Month Picker.
-- Footer kartu kalender `Shift Bulanan` menampilkan satu ikon grup seragam untuk Grup `A`–`D` serta ikon jabatan di sebelah nama posisi lengkap; jarak vertikal isi kotak kalender dirapatkan dan border hari ini diperhalus (`1px`).
-- Tab `Shift Tahunan` menampilkan Year Picker di kiri atas, dropdown grup di kanan atas, serta daftar **Tanggal Merah** di bagian bawah tiap kartu bulan.
-- Penyeragaman teks UI ke bahasa sehari-hari yang ringkas, prefiks `"Diubah "` pada timestamp perubahan jadwal, penghapusan tulisan `"WIB"` dari tampilan UI (tetap memakai zona `Asia/Jakarta` secara internal), dan penghapusan subjudul tanggal berhari pada modal detail tanggal.
+- Pembaruan palet Light Mode lembut bebas `#ffffff` (`#eef2f6` kanvas, `#f7f9fc` permukaan, `#e5ebf2` elemen sekunder) dengan kontras kartu, border, dan pil shift tetap tajam.
+- Peningkatan nuansa aplikasi *native*: non-zoom viewport & gesture guard tanpa menghambat scroll normal, non-seleksi teks antarmuka (tetap aktif pada kolom input), serta penyembunyian visual scrollbar di seluruh browser.
+- Tombol refresh bulat di pojok kanan atas (`#btn-sync`) terhubung langsung ke endpoint GAS dengan indikator status dan toast jelas.
+- Navigasi disederhanakan menjadi 3 tab bawah (`Shift Bulanan`, `Shift Tahunan`, `Pengaturan`) dengan tombol Riwayat/Back icon-only di pojok kiri atas, Month Picker kontekstual (`JANUARI` di tahun real, `JAN 2028` di tahun lain, highlight bulan real khusus di modal), serta daftar **Tanggal Merah** di `Shift Tahunan`.
+- Penyeragaman waktu perubahan menjadi `Diubah DD/MM/YYYY HH:mm` berbasis zona WIB (`Asia/Jakarta`) tanpa menampilkan teks `"WIB"` di UI.
 
 ## [0.1.1] - 2026-12-03
 

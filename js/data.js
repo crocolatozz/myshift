@@ -1,10 +1,12 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * WIB Date Engine, Role Catalog, 28-Day Continuous Rotation & Dummy Dataset (v0.1.1)
- * Siap disambungkan ke Google Apps Script (GAS) Web App API pada tahap berikutnya.
+ * WIB Date Engine, Role Catalog (termasuk MAGANG), GAS Hub Normalizer & Baseline Snapshot (v0.2.0)
  */
 
-export const APP_VERSION = 'v0.1.1 (Data Contoh)';
+export const APP_VERSION = 'v0.2.0';
+export const GAS_ENDPOINT_URL =
+  'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
+
 export const MIN_YEAR = 2027;
 export const MIN_MONTH = 0; // Januari 2027 (0-indexed)
 export const MAX_PICKER_YEAR = 2030;
@@ -71,15 +73,6 @@ export const MONTH_UPPER_FULL_ID = [
 ];
 
 export const WEEKDAYS_SHORT_ID = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
-export const WEEKDAYS_FULL_ID = [
-  'Minggu',
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-];
 
 export const SHIFT_META = {
   P: { label: 'Pagi', hours: '07:00 – 15:00' },
@@ -95,338 +88,37 @@ export const SHIFT_META = {
 
 export const ROLE_FULL_NAME = {
   SPV: 'Supervisor Shift',
-  'ASS. SPV': 'Assistant Supervisor Shift',
-  'DCS 1': 'Operator DCS 1',
-  'DCS 2': 'Operator DCS 2',
-  'MGG DCS': 'Magang DCS',
+  'ASS. SPV': 'Assistant Supervisor',
+  'DCS 1': 'DCS 1',
+  'DCS 2': 'DCS 2',
+  'MGG DCS': 'Magang',
   KORLAP: 'Koordinator Lapangan',
-  'LAP 1': 'Operator Lapangan 1',
-  'LAP 2': 'Operator Lapangan 2',
-  'LAP 3': 'Operator Lapangan 3',
-  'MGG LAP': 'Magang Lapangan',
+  'LAP 1': 'Lapangan 1',
+  'LAP 2': 'Lapangan 2',
+  'LAP 3': 'Lapangan 3',
+  'MGG LAP': 'Magang',
+  MAGANG: 'Magang',
 };
 
-/**
- * Daftar mentah personil.
- * Filter ketat diterapkan: hanya personil TKO Shift dengan NIK numerik murni
- * serta mengecualikan jabatan normal day (AVP, JAVP) dan TKNO berawalan NIK "K".
- */
-const RAW_ROSTER = [
-  {
-    nik: '2170057',
-    nama: 'M. Aulia Fikri',
-    grup: 'C',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'LAP 1',
-      '2027-02': 'LAP 1',
-      '2027-03': 'KORLAP',
-    },
-  },
-  {
-    nik: '2074847',
-    nama: 'Samsul Arfi',
-    grup: 'A',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'SPV',
-      '2027-02': 'SPV',
-      '2027-03': 'SPV',
-    },
-  },
-  {
-    nik: '2180233',
-    nama: 'Frandika Oktavia N',
-    grup: 'A',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'DCS 1',
-      '2027-02': 'DCS 2',
-      '2027-03': 'DCS 1',
-    },
-  },
-  {
-    nik: '2170080',
-    nama: 'M. Rizal Dwi S.',
-    grup: 'A',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'DCS 2',
-      '2027-02': 'MGG DCS',
-      '2027-03': 'DCS 2',
-    },
-  },
-  {
-    nik: '2170074',
-    nama: 'Aris Zulfikri',
-    grup: 'C',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'KORLAP',
-      '2027-02': 'ASS. SPV',
-      '2027-03': 'SPV',
-    },
-  },
-  {
-    nik: '2180145',
-    nama: 'Hendra Wijaya',
-    grup: 'B',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'LAP 2',
-      '2027-02': 'LAP 2',
-      '2027-03': 'LAP 3',
-    },
-  },
-  {
-    nik: '2190312',
-    nama: 'Bagus Santoso',
-    grup: 'D',
-    status: 'TKO_SHIFT',
-    monthlyRoles: {
-      '2027-01': 'LAP 3',
-      '2027-02': 'MGG LAP',
-      '2027-03': 'LAP 1',
-    },
-  },
-  // Contoh data non-TKO Shift yang otomatis dikecualikan oleh sistem
-  {
-    nik: '1980112',
-    nama: 'Ir. Budi Hartono',
-    grup: 'ND',
-    status: 'NORMAL_DAY',
-    monthlyRoles: { '2027-01': 'AVP', '2027-02': 'AVP', '2027-03': 'AVP' },
-  },
-  {
-    nik: '2050411',
-    nama: 'Siti Rahmawati',
-    grup: 'ND',
-    status: 'NORMAL_DAY',
-    monthlyRoles: { '2027-01': 'JAVP', '2027-02': 'JAVP', '2027-03': 'JAVP' },
-  },
-  {
-    nik: 'K240118',
-    nama: 'Roni Saputra',
-    grup: 'C',
-    status: 'TKNO',
-    monthlyRoles: { '2027-01': 'LAP 3', '2027-02': 'LAP 3', '2027-03': 'LAP 3' },
-  },
-];
-
-export function isEligibleTkoShift(person) {
-  if (!person || typeof person.nik !== 'string') return false;
-  const isNumericNik = /^\d+$/.test(person.nik.trim());
-  if (!isNumericNik) return false; // kecualikan TKNO berawalan K
-  if (person.status !== 'TKO_SHIFT') return false;
-  const roles = Object.values(person.monthlyRoles || {});
-  if (roles.some((r) => r === 'AVP' || r === 'JAVP')) return false;
-  return true;
+export function normalizeRoleCode(code) {
+  return String(code ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
 }
 
-export const TKO_PERSONNEL = RAW_ROSTER.filter(isEligibleTkoShift);
-
-// Pola rotasi shift 28 hari kontinu per grup (A, B, C, D)
-const CYCLE_28_DAYS = [
-  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
-  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
-  'P', 'P', 'P', 'S', 'S', 'M', 'M', 'OFF',
-  'OFF', 'P', 'S', 'OFF',
-];
-
-const GROUP_OFFSETS = {
-  A: 0,
-  B: 7,
-  C: 14,
-  D: 21,
-};
-
-/**
- * Changelog dummy terstruktur per NIK (Januari 2027 & Februari 2027).
- * Maret 2027 sengaja dikosongkan (INITIAL baseline tanpa edit).
- */
-const DUMMY_CHANGELOGS_BY_NIK = {
-  '2170057': [
-    {
-      dateKey: '2027-01-05',
-      oldCode: 'P',
-      newCode: 'I',
-      editedAt: '03/01/2027 14:25',
-      note: 'Tukar jaga & lembur pagi unit',
-    },
-    {
-      dateKey: '2027-01-18',
-      oldCode: 'S',
-      newCode: 'I',
-      editedAt: '12/01/2027 16:10',
-      note: 'Penyesuaian kebutuhan personel pagi',
-    },
-    {
-      dateKey: '2027-01-18',
-      oldCode: 'I',
-      newCode: 'CUTI',
-      editedAt: '15/01/2027 09:40',
-      note: 'Pengajuan cuti disetujui atasan',
-    },
-    {
-      dateKey: '2027-01-24',
-      oldCode: 'P',
-      newCode: 'TRAINING',
-      editedAt: '20/01/2027 11:05',
-      note: 'Sertifikasi keselamatan kerja (HSE)',
-    },
-    {
-      dateKey: '2027-02-06',
-      oldCode: 'S',
-      newCode: 'II',
-      editedAt: '04/02/2027 19:15',
-      note: 'Lembur malam startup peralatan',
-    },
-    {
-      dateKey: '2027-02-19',
-      oldCode: 'P',
-      newCode: 'SAKIT',
-      editedAt: '19/02/2027 06:45',
-      note: 'Surat keterangan istirahat dokter',
-    },
-  ],
-  '2074847': [
-    {
-      dateKey: '2027-01-09',
-      oldCode: 'S',
-      newCode: 'I',
-      editedAt: '07/01/2027 10:15',
-      note: 'Pendampingan inspeksi pagi',
-    },
-    {
-      dateKey: '2027-01-21',
-      oldCode: 'M',
-      newCode: 'TRAINING',
-      editedAt: '18/01/2027 13:30',
-      note: 'Workshop kepemimpinan operasional',
-    },
-    {
-      dateKey: '2027-02-11',
-      oldCode: 'OFF',
-      newCode: 'II',
-      editedAt: '09/02/2027 20:05',
-      note: 'Backup supervisi malam',
-    },
-  ],
-  '2180233': [
-    {
-      dateKey: '2027-01-07',
-      oldCode: 'P',
-      newCode: 'I',
-      editedAt: '05/01/2027 15:50',
-      note: 'Lembur pagi kalibrasi panel',
-    },
-    {
-      dateKey: '2027-01-16',
-      oldCode: 'OFF',
-      newCode: 'P',
-      editedAt: '13/01/2027 08:20',
-      note: 'Pengganti operator berhalangan',
-    },
-    {
-      dateKey: '2027-01-16',
-      oldCode: 'P',
-      newCode: 'CUTI',
-      editedAt: '14/01/2027 17:00',
-      note: 'Penjadwalan ulang izin keluarga',
-    },
-    {
-      dateKey: '2027-02-14',
-      oldCode: 'M',
-      newCode: 'II',
-      editedAt: '12/02/2027 14:40',
-      note: 'Lembur malam monitoring DCS',
-    },
-  ],
-  '2170080': [
-    {
-      dateKey: '2027-01-11',
-      oldCode: 'S',
-      newCode: 'SAKIT',
-      editedAt: '11/01/2027 12:10',
-      note: 'Izin sakit mendadak',
-    },
-    {
-      dateKey: '2027-01-27',
-      oldCode: 'P',
-      newCode: 'I',
-      editedAt: '25/01/2027 16:45',
-      note: 'Lembur pagi persiapan turnaround',
-    },
-    {
-      dateKey: '2027-02-22',
-      oldCode: 'S',
-      newCode: 'TRAINING',
-      editedAt: '18/02/2027 09:00',
-      note: 'Simulasi panel kendali lanjutan',
-    },
-  ],
-  '2170074': [
-    {
-      dateKey: '2027-01-04',
-      oldCode: 'P',
-      newCode: 'I',
-      editedAt: '02/01/2027 17:30',
-      note: 'Koordinasi serah terima shift pagi',
-    },
-    {
-      dateKey: '2027-01-22',
-      oldCode: 'S',
-      newCode: 'CUTI',
-      editedAt: '19/01/2027 10:00',
-      note: 'Cuti tahunan terjadwal',
-    },
-    {
-      dateKey: '2027-02-08',
-      oldCode: 'M',
-      newCode: 'II',
-      editedAt: '06/02/2027 18:10',
-      note: 'Lembur malam pengawasan lapangan',
-    },
-  ],
-  '2180145': [
-    {
-      dateKey: '2027-01-13',
-      oldCode: 'P',
-      newCode: 'TRAINING',
-      editedAt: '10/01/2027 13:15',
-      note: 'Training tanggap darurat',
-    },
-    {
-      dateKey: '2027-02-03',
-      oldCode: 'OFF',
-      newCode: 'I',
-      editedAt: '01/02/2027 15:20',
-      note: 'Lembur pagi pemeliharaan area',
-    },
-  ],
-  '2190312': [
-    {
-      dateKey: '2027-01-19',
-      oldCode: 'M',
-      newCode: 'II',
-      editedAt: '17/01/2027 21:05',
-      note: 'Lembur malam pengecekan rutin',
-    },
-    {
-      dateKey: '2027-02-17',
-      oldCode: 'P',
-      newCode: 'CUTI',
-      editedAt: '14/02/2027 11:40',
-      note: 'Cuti tahunan disetujui',
-    },
-  ],
-};
-
-// Tanggal terbit jadwal dummy (Januari, Februari, Maret 2027)
-export const PUBLISHED_MONTHS = new Set(['2027-01', '2027-02', '2027-03']);
+export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
+  const normCode = normalizeRoleCode(roleCode);
+  const rawLabel = String(rawRoleLabel ?? '').trim();
+  if (normCode === 'MAGANG' || normCode.startsWith('MGG') || rawLabel.toUpperCase() === 'MAGANG') {
+    return 'Magang';
+  }
+  if (rawLabel) return rawLabel;
+  return ROLE_FULL_NAME[normCode] || normCode || 'Posisi belum tersedia';
+}
 
 /* ==========================================================================
-   WIB (Asia/Jakarta, UTC+7) Date & Time Helpers
+   WIB (Asia/Jakarta, UTC+7) Date & Time Parsers
    ========================================================================== */
 
 export function pad2(num) {
@@ -461,7 +153,6 @@ export function parseDateKey(dateKey) {
 }
 
 export function getDayOfWeekIndex(year, monthIndex, day) {
-  // Menggunakan UTC noon agar bebas pergeseran DST/browser timezone lokal
   return new Date(Date.UTC(year, monthIndex, day, 12, 0, 0)).getUTCDay();
 }
 
@@ -469,11 +160,92 @@ export function getDaysInMonth(year, monthIndex) {
   return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 }
 
+function extractWibPartsFromDate(dateObj) {
+  if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return null;
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const parts = {};
+  for (const part of fmt.formatToParts(dateObj)) {
+    if (part.type !== 'literal') parts[part.type] = part.value;
+  }
+  const hour = parts.hour === '24' ? '00' : parts.hour;
+  return {
+    year: Number(parts.year),
+    monthIndex: Number(parts.month) - 1,
+    day: Number(parts.day),
+    monthKey: `${parts.year}-${parts.month}`,
+    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+    formattedDate: `${parts.day}/${parts.month}/${parts.year}`,
+    formattedTimestamp: `${parts.day}/${parts.month}/${parts.year} ${hour}:${parts.minute}`,
+  };
+}
+
+export function normalizePeriodKey(input) {
+  if (!input) return null;
+  const str = String(input).trim();
+  const isoMatch = str.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    if (year >= MIN_YEAR && month >= 1 && month <= 12) {
+      return `${isoMatch[1]}-${isoMatch[2]}`;
+    }
+    return null;
+  }
+
+  const parsed = new Date(str);
+  const wib = extractWibPartsFromDate(parsed);
+  if (!wib || wib.year < MIN_YEAR) return null;
+  return wib.monthKey;
+}
+
+export function normalizeDateKeyWib(input) {
+  if (!input) return null;
+  const str = String(input).trim();
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    if (year < MIN_YEAR) return null;
+    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  }
+  const dmyMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (dmyMatch) {
+    const year = Number(dmyMatch[3]);
+    if (year < MIN_YEAR) return null;
+    return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+  }
+  const parsed = new Date(str);
+  const wib = extractWibPartsFromDate(parsed);
+  if (!wib || wib.year < MIN_YEAR) return null;
+  return wib.dateKey;
+}
+
+export function formatTimestampNoWib(input) {
+  if (!input) return '-';
+  const str = String(input)
+    .trim()
+    .replace(/\s+WIB$/i, '')
+    .replace(/^Diubah\s+/i, '');
+  const dmyTime = str.match(/^(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2})/);
+  if (dmyTime) return dmyTime[1];
+  const parsed = new Date(str);
+  const wib = extractWibPartsFromDate(parsed);
+  if (wib) return wib.formattedTimestamp;
+  return str || '-';
+}
+
 export function getRealCurrentContext() {
-  const now = new Date();
-  const rawYear = now.getFullYear();
-  const realYear = Math.max(MIN_YEAR, rawYear);
-  const realMonthIndex = rawYear < MIN_YEAR ? MIN_MONTH : now.getMonth();
+  const wib = getRealWibNow();
+  const [rawY, rawM] = wib.dateKey.split('-').map(Number);
+  const realYear = Math.max(MIN_YEAR, rawY);
+  const realMonthIndex = rawY < MIN_YEAR ? MIN_MONTH : rawM - 1;
   return {
     realYear,
     realMonthIndex,
@@ -490,33 +262,222 @@ export function formatMonthPickerLabel(year, monthIndex) {
 }
 
 export function getRealWibNow() {
-  const now = new Date();
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const parts = {};
-  for (const part of fmt.formatToParts(now)) {
-    if (part.type !== 'literal') parts[part.type] = part.value;
+  return (
+    extractWibPartsFromDate(new Date()) || {
+      dateKey: '2027-01-01',
+      formattedDate: '01/01/2027',
+      formattedTimestamp: '01/01/2027 00:00',
+    }
+  );
+}
+
+/* ==========================================================================
+   Baseline Fallback Snapshot (Data Nyata Januari 2027 dari GAS Hub)
+   Digunakan saat cold-start sebelum fetch pertama selesai atau saat offline.
+   ========================================================================== */
+
+const BASE_GROUP_DAYS_JAN_2027 = {
+  A: ['M','M','M','OFF','P','P','S','S','OFF','OFF','M','M','OFF','P','P','S','S','S','OFF','M','M','OFF','P','P','P','S','S','OFF','M','M','M'],
+  B: ['OFF','I','I','P','I','I','OFF','II','M','M','OFF','I','P','I','I','OFF','OFF','II','M','OFF','I','P','I','I','I','OFF','II','M','OFF','I','I'],
+  C: ['II','OFF','OFF','M','II','OFF','I','I','S','S','II','OFF','M','II','OFF','I','I','I','S','II','OFF','M','II','II','OFF','I','I','S','II','OFF','OFF'],
+  D: ['P','S','S','S','OFF','M','M','OFF','P','P','P','S','S','OFF','M','M','M','OFF','P','P','S','S','OFF','OFF','M','M','OFF','P','P','S','S'],
+};
+
+const BASE_ROLES_JAN_2027 = [
+  { group: 'A', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2170071', name: 'Achmad Ubaidillah' },
+  { group: 'A', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250019', name: 'Alit Ardhy Wijaya' },
+  { group: 'A', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2180233', name: 'Frandika Oktavia N' },
+  { group: 'A', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2170073', name: 'M. Naufal Ilham Trijaya' },
+  { group: 'A', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170080', name: 'M.Rizal Dwi S.' },
+  { group: 'A', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2074847', name: 'Samsul Arfi' },
+  { group: 'A', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2170079', name: 'Yusriel Isza Abdillah Achmad' },
+  { group: 'B', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170076', name: 'Ahmad Oky Adiyaksa' },
+  { group: 'B', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2074854', name: 'Erwin Indra Himawan' },
+  { group: 'B', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2146072', name: 'Humada Alfian Ardiansyah' },
+  { group: 'B', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2180241', name: 'Moch. Faisal Tsani' },
+  { group: 'B', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2170085', name: 'Muhammad Ardhi Wildan' },
+  { group: 'B', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180306', name: 'Nanang Dwi Kurniawan' },
+  { group: 'B', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250035', name: 'Zahid Muhammad Bilal' },
+  { group: 'C', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170074', name: 'Aris Zulfikri' },
+  { group: 'C', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2180174', name: 'Doddy Bagus Bimantoro' },
+  { group: 'C', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2125478', name: 'Dwi Ari Kurniawan' },
+  { group: 'C', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180198', name: 'Fahmy Aziz' },
+  { group: 'C', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2085011', name: "Jainul Ma'arif" },
+  { group: 'C', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2170057', name: 'M. Aulia Fikri' },
+  { group: 'C', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170062', name: 'Nauval Isyraghi' },
+  { group: 'C', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250032', name: 'Wahyu Amar Hafid' },
+  { group: 'D', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2170075', name: 'Andi Ahmad Fadli' },
+  { group: 'D', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2125486', name: 'Edwin Arif Kristanto' },
+  { group: 'D', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2180208', name: 'Khoirul Anam' },
+  { group: 'D', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170038', name: 'M. Iqbal Harriz Purnomo' },
+  { group: 'D', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250026', name: 'M. Taufik Ramadhan' },
+  { group: 'D', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180204', name: 'Moh. Agung Dwy Prasetiyo' },
+  { group: 'D', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2156347', name: 'Oksi Guntur Wicara' },
+  { group: 'D', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170054', name: 'Ryan Ramadhan Jaka Pratama' },
+];
+
+export const DEFAULT_RAW_HUB_PAYLOAD = {
+  ok: true,
+  app: 'myShift',
+  lastSync: '2026-03-12T14:06:00.000Z',
+  roles: BASE_ROLES_JAN_2027.map((r) => ({ period: '2027-01', ...r })),
+  schedules: BASE_ROLES_JAN_2027.map((r) => ({
+    period: '2027-01',
+    ...r,
+    days: BASE_GROUP_DAYS_JAN_2027[r.group],
+  })),
+  logs: [],
+};
+
+/* ==========================================================================
+   GAS Hub Normalizer & Strict TKO Shift Filtering
+   ========================================================================== */
+
+export function isEligibleTkoRoleEntry(entry) {
+  if (!entry) return false;
+  const nik = String(entry.nik ?? '').trim();
+  if (!/^\d+$/.test(nik)) return false; // kecualikan TKNO berawalan huruf K
+  const group = String(entry.group ?? entry.grup ?? '')
+    .trim()
+    .toUpperCase();
+  if (!SHIFT_GROUPS.includes(group)) return false;
+  const roleCode = normalizeRoleCode(entry.roleCode || entry.jabatan);
+  if (roleCode === 'AVP' || roleCode === 'JAVP') return false;
+  return true;
+}
+
+export function normalizeHubData(rawPayload) {
+  const source =
+    rawPayload && Array.isArray(rawPayload.roles) && Array.isArray(rawPayload.schedules)
+      ? rawPayload
+      : DEFAULT_RAW_HUB_PAYLOAD;
+
+  const roles = [];
+  for (const r of source.roles || []) {
+    if (!isEligibleTkoRoleEntry(r)) continue;
+    const period = normalizePeriodKey(r.period);
+    if (!period) continue;
+    const group = String(r.group ?? r.grup).trim().toUpperCase();
+    const roleCode = normalizeRoleCode(r.roleCode || r.jabatan);
+    const roleLabel = resolveRoleLabel(roleCode, r.roleLabel);
+    const nik = String(r.nik).trim();
+    const name = String(r.name ?? r.nama ?? '').trim() || `NIK ${nik}`;
+    roles.push({ period, group, roleCode, roleLabel, nik, name });
   }
-  const hour = parts.hour === '24' ? '00' : parts.hour;
+
+  const schedules = [];
+  for (const s of source.schedules || []) {
+    if (!isEligibleTkoRoleEntry(s)) continue;
+    const period = normalizePeriodKey(s.period);
+    if (!period) continue;
+    const group = String(s.group ?? s.grup).trim().toUpperCase();
+    const roleCode = normalizeRoleCode(s.roleCode || s.jabatan);
+    const roleLabel = resolveRoleLabel(roleCode, s.roleLabel);
+    const nik = String(s.nik).trim();
+    const name = String(s.name ?? s.nama ?? '').trim() || `NIK ${nik}`;
+    const days = Array.isArray(s.days)
+      ? s.days.map((d) => String(d ?? '').trim().toUpperCase())
+      : [];
+    schedules.push({ period, group, roleCode, roleLabel, nik, name, days });
+  }
+
+  const logs = [];
+  for (const l of source.logs || []) {
+    if (!l) continue;
+    const dateKey = normalizeDateKeyWib(l.dateKey || l.date || l.tanggal);
+    const period = normalizePeriodKey(l.period) || (dateKey ? dateKey.slice(0, 7) : null);
+    if (!period || !dateKey) continue;
+    const group = String(l.group ?? l.grup ?? '').trim().toUpperCase();
+    const roleCode = normalizeRoleCode(l.roleCode || l.jabatan);
+    const nik = String(l.nik ?? '').trim();
+    const oldCode = String(l.oldCode ?? l.oldValue ?? l.from ?? l.before ?? '').trim().toUpperCase();
+    const newCode = String(l.newCode ?? l.newValue ?? l.to ?? l.after ?? '').trim().toUpperCase();
+    if (!oldCode && !newCode) continue;
+    const editedAt = formatTimestampNoWib(l.editedAt || l.timestamp || l.updatedAt || l.createdAt);
+    const note = String(l.note ?? l.reason ?? l.keterangan ?? '').trim();
+    logs.push({
+      period,
+      dateKey,
+      group: SHIFT_GROUPS.includes(group) ? group : '',
+      roleCode,
+      nik,
+      oldCode: oldCode || '-',
+      newCode: newCode || '-',
+      editedAt,
+      note,
+    });
+  }
+
+  // Bangun daftar personil unik dari roles (prioritas periode terbaru, fallback schedules)
+  const personMap = new Map();
+  const sortedRoles = [...roles].sort((a, b) => a.period.localeCompare(b.period));
+  for (const r of sortedRoles) {
+    personMap.set(r.nik, {
+      nik: r.nik,
+      nama: r.name,
+      grup: r.group,
+      roleCode: r.roleCode,
+      roleLabel: r.roleLabel,
+    });
+  }
+  for (const s of schedules) {
+    if (!personMap.has(s.nik)) {
+      personMap.set(s.nik, {
+        nik: s.nik,
+        nama: s.name,
+        grup: s.group,
+        roleCode: s.roleCode,
+        roleLabel: s.roleLabel,
+      });
+    }
+  }
+
+  const personnel = Array.from(personMap.values()).sort((a, b) =>
+    a.nama.localeCompare(b.nama, 'id')
+  );
+
+  // Indeks jadwal grup per periode untuk Shift Tahunan
+  const groupScheduleByPeriod = new Map();
+  for (const s of schedules) {
+    const key = `${s.period}|${s.group}`;
+    if (!groupScheduleByPeriod.has(key) && s.days.length > 0) {
+      groupScheduleByPeriod.set(key, s.days);
+    }
+  }
+
+  const lastSyncFormatted = source.lastSync ? formatTimestampNoWib(source.lastSync) : '-';
+
   return {
-    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
-    formattedDate: `${parts.day}/${parts.month}/${parts.year}`,
-    formattedTimestamp: `${parts.day}/${parts.month}/${parts.year} ${hour}:${parts.minute}`,
+    lastSync: source.lastSync || null,
+    lastSyncFormatted,
+    roles,
+    schedules,
+    logs,
+    personnel,
+    publishedPeriods: new Set(schedules.map((s) => s.period)),
+    groupScheduleByPeriod,
   };
 }
 
-/**
- * Tanggal acuan rotasi 28 hari: Minggu 27/12/2026 sebagai indeks 0.
- * Menggunakan perhitungan UTC murni + modulo aman ((diff % 28) + 28) % 28
- * agar konsisten lintas tahun termasuk tahun kabisat.
- */
+/* ==========================================================================
+   28-Day Continuous Rotation (Acuan Minggu 27/12/2026) & Holiday Calendar
+   ========================================================================== */
+
+// Pola 28 hari kontinu pabrik Urea 1B (diturunkan dari rotasi nyata Grup A/D Jan 2027)
+const CYCLE_28_DAYS = [
+  'M', 'M', 'M', 'OFF', 'P', 'P', 'S', 'S',
+  'OFF', 'OFF', 'M', 'M', 'OFF', 'P', 'P', 'S',
+  'S', 'S', 'OFF', 'M', 'M', 'OFF', 'P', 'P',
+  'P', 'S', 'S', 'OFF',
+];
+
+const GROUP_OFFSETS = {
+  A: 23,
+  B: 2,
+  C: 9,
+  D: 16,
+};
+
 const ROTATION_ANCHOR_UTC = Date.UTC(2026, 11, 27);
 
 export function getGroupRotationShiftCode(grup, year, monthIndex, day) {
@@ -527,9 +488,16 @@ export function getGroupRotationShiftCode(grup, year, monthIndex, day) {
   return CYCLE_28_DAYS[idx];
 }
 
-/* ==========================================================================
-   Preview Tanggal Merah (Hari Libur Nasional) per Tahun
-   ========================================================================== */
+export function getYearlyDayShiftCode(grup, year, monthIndex, day, hubData = null) {
+  if (hubData?.groupScheduleByPeriod) {
+    const key = `${makeMonthKey(year, monthIndex)}|${grup}`;
+    const days = hubData.groupScheduleByPeriod.get(key);
+    if (days && days[day - 1]) {
+      return days[day - 1];
+    }
+  }
+  return getGroupRotationShiftCode(grup, year, monthIndex, day);
+}
 
 const NATIONAL_HOLIDAYS_BY_YEAR = {
   2027: [
@@ -586,13 +554,15 @@ const NATIONAL_HOLIDAYS_BY_YEAR = {
 };
 
 export function getHolidaysForYear(year) {
-  return NATIONAL_HOLIDAYS_BY_YEAR[year] || [
-    { dateKey: `${year}-01-01`, name: `Tahun Baru ${year} Masehi` },
-    { dateKey: `${year}-05-01`, name: 'Hari Buruh Internasional' },
-    { dateKey: `${year}-06-01`, name: 'Hari Lahir Pancasila' },
-    { dateKey: `${year}-08-17`, name: 'Hari Proklamasi Kemerdekaan RI' },
-    { dateKey: `${year}-12-25`, name: 'Kelahiran Yesus Kristus (Natal)' },
-  ];
+  return (
+    NATIONAL_HOLIDAYS_BY_YEAR[year] || [
+      { dateKey: `${year}-01-01`, name: `Tahun Baru ${year} Masehi` },
+      { dateKey: `${year}-05-01`, name: 'Hari Buruh Internasional' },
+      { dateKey: `${year}-06-01`, name: 'Hari Lahir Pancasila' },
+      { dateKey: `${year}-08-17`, name: 'Hari Proklamasi Kemerdekaan RI' },
+      { dateKey: `${year}-12-25`, name: 'Kelahiran Yesus Kristus (Natal)' },
+    ]
+  );
 }
 
 export function getHolidayMapForYear(year) {
@@ -609,85 +579,121 @@ export function getHolidaysForMonth(year, monthIndex) {
 }
 
 /* ==========================================================================
-   Schedule & Changelog Resolvers (Dummy Mode + GAS-Ready Contract)
+   Schedule, Role & Changelog Resolvers (Period + Group + RoleCode Matching)
    ========================================================================== */
 
-export function getPersonnelByNik(nik) {
-  return TKO_PERSONNEL.find((p) => p.nik === nik) || TKO_PERSONNEL[0];
+export function getPersonnelByNik(nik, hubData = null) {
+  const list = hubData?.personnel || normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD).personnel;
+  return list.find((p) => p.nik === nik) || list[0] || null;
 }
 
-export function getRoleForMonth(person, year, monthIndex) {
-  if (!person) return '-';
-  const key = makeMonthKey(year, monthIndex);
-  return person.monthlyRoles[key] || null;
-}
-
-export function isMonthPublished(year, monthIndex) {
-  return PUBLISHED_MONTHS.has(makeMonthKey(year, monthIndex));
-}
-
-export function getBaselineShiftCode(person, year, monthIndex, day) {
-  if (!person || !isMonthPublished(year, monthIndex)) return null;
-  if (year < MIN_YEAR) return null;
-  return getGroupRotationShiftCode(person.grup, year, monthIndex, day);
-}
-
-export function getChangelogForPersonnel(nik, dynamicEdits = []) {
-  const person = getPersonnelByNik(nik);
-  const raw = [...(DUMMY_CHANGELOGS_BY_NIK[nik] || []), ...dynamicEdits.filter((e) => e.nik === nik)];
-  const prevCodeByDate = {};
-
-  return raw.map((entry) => {
-    const { year, monthIndex, day } = parseDateKey(entry.dateKey);
-    const baseline = getBaselineShiftCode(person, year, monthIndex, day) || entry.oldCode;
-    const expectedOld = prevCodeByDate[entry.dateKey] || baseline;
-    const safeNew = entry.newCode === expectedOld ? (expectedOld === 'P' ? 'I' : 'P') : entry.newCode;
-    prevCodeByDate[entry.dateKey] = safeNew;
+export function getActiveAssignmentForMonth(person, year, monthIndex, hubData) {
+  if (!person || !hubData) return null;
+  const period = makeMonthKey(year, monthIndex);
+  const roleHit = hubData.roles.find((r) => r.period === period && r.nik === person.nik);
+  if (roleHit) {
     return {
-      ...entry,
-      oldCode: expectedOld,
-      newCode: safeNew,
+      period,
+      group: roleHit.group,
+      roleCode: roleHit.roleCode,
+      roleLabel: roleHit.roleLabel,
     };
+  }
+  const schedHit = hubData.schedules.find((s) => s.period === period && s.nik === person.nik);
+  if (schedHit) {
+    return {
+      period,
+      group: schedHit.group,
+      roleCode: schedHit.roleCode,
+      roleLabel: schedHit.roleLabel,
+    };
+  }
+  return null;
+}
+
+export function getScheduleRecordForMonth(person, year, monthIndex, hubData) {
+  if (!person || !hubData) return null;
+  const period = makeMonthKey(year, monthIndex);
+  const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+
+  if (assignment) {
+    // Pencocokan konsisten pada kombinasi period + group + roleCode
+    const exact = hubData.schedules.find(
+      (s) =>
+        s.period === assignment.period &&
+        s.group === assignment.group &&
+        s.roleCode === assignment.roleCode &&
+        s.nik === person.nik
+    );
+    if (exact) return exact;
+
+    const byPosition = hubData.schedules.find(
+      (s) =>
+        s.period === assignment.period &&
+        s.group === assignment.group &&
+        s.roleCode === assignment.roleCode
+    );
+    if (byPosition) return byPosition;
+  }
+
+  return hubData.schedules.find((s) => s.period === period && s.nik === person.nik) || null;
+}
+
+export function isMonthPublished(year, monthIndex, hubData) {
+  if (year < MIN_YEAR || !hubData) return false;
+  return hubData.publishedPeriods.has(makeMonthKey(year, monthIndex));
+}
+
+export function getChangelogForMonth(person, year, monthIndex, hubData) {
+  if (!person || !hubData || !Array.isArray(hubData.logs)) return [];
+  const period = makeMonthKey(year, monthIndex);
+  const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+
+  return hubData.logs.filter((log) => {
+    if (log.period !== period) return false;
+    if (log.nik && log.nik !== person.nik) return false;
+    if (assignment && log.group && log.roleCode) {
+      return log.group === assignment.group && log.roleCode === assignment.roleCode;
+    }
+    if (log.nik) return log.nik === person.nik;
+    return false;
   });
 }
 
-/**
- * Mengembalikan kode shift final dan daftar changelog kronologis untuk 1 tanggal spesifik.
- */
-export function getDayScheduleDetail(person, year, monthIndex, day, dynamicEdits = []) {
-  if (!person || !isMonthPublished(year, monthIndex)) {
+export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
+  const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
+  if (!person || !sched) {
     return { published: false, code: null, baselineCode: null, edits: [] };
   }
+
   const dateKey = makeDateKey(year, monthIndex, day);
-  const baselineCode = getBaselineShiftCode(person, year, monthIndex, day);
-  const edits = getChangelogForPersonnel(person.nik, dynamicEdits).filter(
+  const sheetCode = sched.days[day - 1] || null;
+  const monthEdits = getChangelogForMonth(person, year, monthIndex, hubData).filter(
     (entry) => entry.dateKey === dateKey
   );
 
-  const finalCode = edits.length > 0 ? edits[edits.length - 1].newCode : baselineCode;
+  const finalCode =
+    sheetCode || (monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].newCode : null);
+  const baselineCode = monthEdits.length > 0 ? monthEdits[0].oldCode : finalCode;
 
   return {
-    published: true,
+    published: Boolean(finalCode),
     dateKey,
     code: finalCode,
     baselineCode,
-    edits,
+    edits: monthEdits,
   };
 }
 
-/**
- * Membangun array semua tanggal untuk bulan aktif (untuk kalkulasi statistik & grid).
- */
-export function getMonthScheduleMap(person, year, monthIndex, dynamicEdits = []) {
-  const published = isMonthPublished(year, monthIndex);
+export function getMonthScheduleMap(person, year, monthIndex, hubData) {
+  const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
   const daysInMonth = getDaysInMonth(year, monthIndex);
   const result = {};
 
-  if (!published || !person) return result;
+  if (!sched || !person) return result;
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const detail = getDayScheduleDetail(person, year, monthIndex, d, dynamicEdits);
-    result[d] = detail;
+    result[d] = getDayScheduleDetail(person, year, monthIndex, d, hubData);
   }
   return result;
 }

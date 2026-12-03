@@ -1,38 +1,38 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.1.1 Dummy Mode)
+ * Main Application Controller (Pure Vanilla ES Module, v0.2.0 GAS Hub + Cache)
  */
 
 import {
   APP_VERSION,
+  GAS_ENDPOINT_URL,
   MAX_PICKER_YEAR,
   MIN_MONTH,
   MIN_YEAR,
   MONTH_UPPER_FULL_ID,
   MONTH_UPPER_SHORT_ID,
-  ROLE_FULL_NAME,
   SHIFT_GROUPS,
   SHIFT_META,
-  TKO_PERSONNEL,
   WEEKDAYS_SHORT_ID,
   formatDateDDMMYYYY,
   formatDateShortUpper,
   formatMonthPickerLabel,
-  getChangelogForPersonnel,
+  getActiveAssignmentForMonth,
+  getChangelogForMonth,
   getDayOfWeekIndex,
   getDayScheduleDetail,
   getDaysInMonth,
-  getGroupRotationShiftCode,
   getHolidayMapForYear,
   getHolidaysForMonth,
   getMonthScheduleMap,
   getPersonnelByNik,
   getRealCurrentContext,
   getRealWibNow,
-  getRoleForMonth,
+  getYearlyDayShiftCode,
   isMonthPublished,
   makeDateKey,
   makeMonthKey,
+  normalizeHubData,
   parseDateKey,
 } from './data.js';
 import { getRoleIconName, iconSvg } from './icons.js';
@@ -40,22 +40,27 @@ import {
   DEFAULT_SIMULATED_TODAY,
   applyThemeAttributes,
   clearAppState,
+  clearGasCache,
   createDefaultState,
   isDateUnread,
   loadAppState,
+  loadGasCache,
   makeReadKey,
   sanitizeGroup,
   saveAppState,
+  saveGasCache,
 } from './state.js';
 
-let state = loadAppState();
+let hubData = loadGasCache();
+let state = loadAppState(hubData);
 let isSyncing = false;
 let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson' | 'resetConfirm', payload?: any }
 let onboardingSearch = '';
-let onboardingSelectedNik = TKO_PERSONNEL[0]?.nik || '';
+let onboardingSelectedNik = hubData.personnel[0]?.nik || '';
 let modalSearchQuery = '';
 let monthPickerYear = state.viewYear;
 let toastTimer = null;
+let splashDismissed = false;
 
 const appEl = document.getElementById('app');
 const modalRootEl = document.getElementById('modal-root');
@@ -96,12 +101,17 @@ function updateState(patch, shouldRender = true) {
   if (shouldRender) render();
 }
 
+function getHubDataSignature(data) {
+  return JSON.stringify({
+    roles: data?.roles || [],
+    schedules: data?.schedules || [],
+    logs: data?.logs || [],
+  });
+}
+
 function hasUnreadChangesInMonth(person, year, monthIndex) {
-  if (!person || !isMonthPublished(year, monthIndex)) return false;
-  const prefix = makeMonthKey(year, monthIndex);
-  const allEdits = getChangelogForPersonnel(person.nik, state.dynamicEdits).filter((e) =>
-    e.dateKey.startsWith(prefix)
-  );
+  if (!person || !isMonthPublished(year, monthIndex, hubData)) return false;
+  const allEdits = getChangelogForMonth(person, year, monthIndex, hubData);
   const countByDate = {};
   for (const e of allEdits) {
     countByDate[e.dateKey] = (countByDate[e.dateKey] || 0) + 1;
@@ -113,7 +123,7 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
 
 function markDateEditsReadAndOpenModal(person, dateKey) {
   const { year, monthIndex, day } = parseDateKey(dateKey);
-  const detail = getDayScheduleDetail(person, year, monthIndex, day, state.dynamicEdits);
+  const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
   let nextReadMap = state.readEditsByDate;
 
   if (detail.published && detail.edits.length > 0) {
@@ -168,7 +178,7 @@ function showToast(type, message) {
 }
 
 /* ==========================================================================
-   Navigation & Sync Logic
+   Navigation & Google Apps Script Hub Sync
    ========================================================================== */
 
 function navigateMonth(delta) {
@@ -209,71 +219,69 @@ function navigateYearlyYear(delta) {
   updateState({ yearlyViewYear: nextYear });
 }
 
-function handleManualSync() {
-  if (isSyncing || !state.lockedNik) return;
+async function syncWithGas({ silent = false } = {}) {
+  if (isSyncing) return;
   isSyncing = true;
   render();
 
-  setTimeout(() => {
-    isSyncing = false;
-    const nextClick = (state.syncClickCount || 0) + 1;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    // Bergantian antara simulasi "sudah paling baru" & injeksi 1 pembaruan jadwal dinamis
-    if (nextClick % 2 === 1) {
-      updateState({ syncClickCount: nextClick });
-      showToast('info', 'Jadwal sudah paling baru (belum ada perubahan).');
-      return;
-    }
-
-    const person = getPersonnelByNik(state.lockedNik);
-    const targetYear = isMonthPublished(state.viewYear, state.viewMonth) ? state.viewYear : 2027;
-    const targetMonth = isMonthPublished(state.viewYear, state.viewMonth) ? state.viewMonth : 0;
-    const candidateDays = [8, 12, 16, 20, 25, 27];
-    const pickedDay =
-      candidateDays[(nextClick / 2 - 1) % candidateDays.length] || 12;
-
-    const currentDetail = getDayScheduleDetail(
-      person,
-      targetYear,
-      targetMonth,
-      pickedDay,
-      state.dynamicEdits
-    );
-    const oldCode = currentDetail.code || 'P';
-    const nextCodeCycle = {
-      P: 'I',
-      S: 'II',
-      M: 'TRAINING',
-      OFF: 'P',
-      I: 'CUTI',
-      II: 'OFF',
-      CUTI: 'P',
-      SAKIT: 'P',
-      TRAINING: 'S',
-    };
-    const newCode = nextCodeCycle[oldCode] || 'I';
-    const wibNow = getRealWibNow();
-    const dateKey = makeDateKey(targetYear, targetMonth, pickedDay);
-
-    const newEdit = {
-      nik: person.nik,
-      dateKey,
-      oldCode,
-      newCode,
-      editedAt: wibNow.formattedTimestamp,
-      note: 'Pembaruan jadwal hasil sinkronisasi',
-    };
-
-    updateState({
-      syncClickCount: nextClick,
-      dynamicEdits: [...state.dynamicEdits, newEdit],
+  try {
+    const response = await fetch(GAS_ENDPOINT_URL, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
     });
 
-    showToast(
-      'success',
-      `1 perubahan jadwal pada ${formatDateShortUpper(dateKey)}: ${oldCode} → ${newCode}`
-    );
-  }, 680);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = await response.json();
+    if (
+      !payload ||
+      payload.ok === false ||
+      !Array.isArray(payload.roles) ||
+      !Array.isArray(payload.schedules)
+    ) {
+      throw new Error('Respons server jadwal tidak valid');
+    }
+
+    const prevSig = getHubDataSignature(hubData);
+    const nextHub = normalizeHubData(payload);
+    const nextSig = getHubDataSignature(nextHub);
+
+    saveGasCache(payload);
+    hubData = nextHub;
+
+    if (
+      !state.lockedNik &&
+      !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
+    ) {
+      onboardingSelectedNik = hubData.personnel[0]?.nik || '';
+    }
+
+    if (!silent) {
+      if (nextSig !== prevSig) {
+        showToast('success', 'Data jadwal terbaru berhasil dimuat.');
+      } else {
+        showToast('info', 'Jadwal sudah paling baru (belum ada perubahan).');
+      }
+    }
+  } catch (err) {
+    if (!silent) {
+      const msg =
+        err && err.name === 'AbortError'
+          ? 'Koneksi timeout. Menampilkan data cache terakhir.'
+          : 'Gagal mengambil data terbaru. Menampilkan data cache terakhir.';
+      showToast('warning', msg);
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    isSyncing = false;
+    render();
+  }
 }
 
 /* ==========================================================================
@@ -282,7 +290,7 @@ function handleManualSync() {
 
 function renderOnboarding() {
   const query = onboardingSearch.trim().toLowerCase();
-  const filtered = TKO_PERSONNEL.filter(
+  const filtered = hubData.personnel.filter(
     (p) => p.nama.toLowerCase().includes(query) || p.nik.includes(query)
   );
 
@@ -460,12 +468,12 @@ function renderHeader(person) {
 function renderMonthlyTab(person) {
   const year = state.viewYear;
   const monthIndex = state.viewMonth;
-  const published = isMonthPublished(year, monthIndex);
+  const published = isMonthPublished(year, monthIndex, hubData);
   const daysInMonth = getDaysInMonth(year, monthIndex);
   const firstWeekday = getDayOfWeekIndex(year, monthIndex, 1);
   const todayKey = getEffectiveTodayKey();
 
-  const currentMap = getMonthScheduleMap(person, year, monthIndex, state.dynamicEdits);
+  const currentMap = getMonthScheduleMap(person, year, monthIndex, hubData);
 
   // Soft Preview bulan sebelumnya & berikutnya
   const prevYear = monthIndex === 0 ? year - 1 : year;
@@ -473,12 +481,12 @@ function renderMonthlyTab(person) {
   const canShowPrevAdjacent = prevYear >= MIN_YEAR; // Januari 2027 tidak menampilkan sisa Desember 2026
   const prevDaysInMonth = getDaysInMonth(prevYear, prevMonth);
   const prevMap = canShowPrevAdjacent
-    ? getMonthScheduleMap(person, prevYear, prevMonth, state.dynamicEdits)
+    ? getMonthScheduleMap(person, prevYear, prevMonth, hubData)
     : {};
 
   const nextYear = monthIndex === 11 ? year + 1 : year;
   const nextMonth = monthIndex === 11 ? 0 : monthIndex + 1;
-  const nextMap = getMonthScheduleMap(person, nextYear, nextMonth, state.dynamicEdits);
+  const nextMap = getMonthScheduleMap(person, nextYear, nextMonth, hubData);
 
   const cellsHtml = [];
 
@@ -548,11 +556,10 @@ function renderMonthlyTab(person) {
     (day, idx) => `<div class="weekday-cell ${idx === 0 || idx === 6 ? 'is-weekend' : ''}">${day}</div>`
   ).join('');
 
-  const activeGroup = person?.grup || '-';
-  const activeRoleCode = getRoleForMonth(person, year, monthIndex);
-  const activeRoleFull = activeRoleCode
-    ? ROLE_FULL_NAME[activeRoleCode] || activeRoleCode
-    : 'Posisi belum tersedia';
+  const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+  const activeGroup = assignment?.group || person?.grup || '-';
+  const activeRoleCode = assignment?.roleCode || '';
+  const activeRoleFull = assignment?.roleLabel || 'Posisi belum tersedia';
 
   return `
     <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
@@ -565,7 +572,7 @@ function renderMonthlyTab(person) {
               ${iconSvg('tab-calendar', 28)}
               <h2 class="empty-month-title">Jadwal ${escapeHtml(formatMonthPickerLabel(year, monthIndex))} Belum Tersedia</h2>
               <p class="empty-month-desc">
-                Data contoh saat ini mencakup jadwal untuk ${escapeHtml(formatMonthPickerLabel(2027, 0))}, ${escapeHtml(formatMonthPickerLabel(2027, 1))}, dan ${escapeHtml(formatMonthPickerLabel(2027, 2))}.
+                Jadwal resmi untuk bulan ini belum dipublikasikan di server. Ketuk tombol refresh di kanan atas untuk memeriksa pembaruan terbaru.
               </p>
             </div>
           `
@@ -600,19 +607,14 @@ function renderMonthlyTab(person) {
 }
 
 function renderHistoryTab(person) {
-  const activeMonthPrefix = makeMonthKey(state.viewYear, state.viewMonth);
-  const allEdits = getChangelogForPersonnel(person.nik, state.dynamicEdits);
+  const allEdits = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
 
-  // Hitung total edit per dateKey untuk sinkronisasi read status
   const editCountByDate = {};
   for (const e of allEdits) {
     editCountByDate[e.dateKey] = (editCountByDate[e.dateKey] || 0) + 1;
   }
 
-  const filtered = allEdits
-    .filter((item) => item.dateKey.startsWith(activeMonthPrefix))
-    .slice()
-    .reverse();
+  const filtered = allEdits.slice().reverse();
 
   return `
     ${
@@ -663,7 +665,7 @@ function renderYearlyTab(person) {
   const year = state.yearlyViewYear;
   const isMinYear = year <= MIN_YEAR;
   const todayKey = getEffectiveTodayKey();
-  const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik);
+  const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
   const holidayMap = getHolidayMapForYear(year);
 
   const monthsHtml = MONTH_UPPER_FULL_ID.map((monthUpperName, mIdx) => {
@@ -680,7 +682,7 @@ function renderYearlyTab(person) {
       const dateKey = makeDateKey(year, mIdx, d);
       const isToday = dateKey === todayKey;
       const holidayName = holidayMap[dateKey];
-      const code = getGroupRotationShiftCode(activeGroup, year, mIdx, d);
+      const code = getYearlyDayShiftCode(activeGroup, year, mIdx, d, hubData);
       const cls = getShiftPillClass(code);
       const titleText = holidayName
         ? `${formatDateShortUpper(dateKey)}: ${code} (${holidayName})`
@@ -815,7 +817,7 @@ function renderSettingsTab(person) {
       <section class="surface-card">
         <h2 class="settings-group-title">${iconSvg('trash', 17)}<span>Reset Data</span></h2>
         <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);">
-          Hapus riwayat pembaruan, status baca, dan pilihan profil untuk mengulang pengaturan awal.
+          Hapus cache jadwal, status baca, dan pilihan profil untuk mengulang pengaturan awal.
         </p>
         <button type="button" id="btn-open-reset-confirm" class="btn-danger" style="width:100%;">
           ${iconSvg('trash', 16)}
@@ -829,6 +831,10 @@ function renderSettingsTab(person) {
           <div class="about-version-row">
             <span>myShift — Schedule Shift Urea 1B</span>
             <span class="mono">${escapeHtml(APP_VERSION)}</span>
+          </div>
+          <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
+            <span>Sinkronisasi terakhir</span>
+            <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
           </div>
           <div>Jadwal aktif dimulai Januari 2027.</div>
           <div class="about-credit">©2026 — Developed by FIKRI</div>
@@ -930,7 +936,7 @@ function renderModal(person) {
   } else if (activeModal.type === 'dayDetail') {
     const dateKey = activeModal.payload;
     const { year, monthIndex, day } = parseDateKey(dateKey);
-    const detail = getDayScheduleDetail(person, year, monthIndex, day, state.dynamicEdits);
+    const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
     const shiftInfo = detail.code ? SHIFT_META[detail.code] : null;
 
     bodyHtml = `
@@ -1000,7 +1006,7 @@ function renderModal(person) {
     `;
   } else if (activeModal.type === 'switchPerson') {
     const q = modalSearchQuery.trim().toLowerCase();
-    const list = TKO_PERSONNEL.filter(
+    const list = hubData.personnel.filter(
       (p) => p.nama.toLowerCase().includes(q) || p.nik.includes(q)
     );
 
@@ -1054,7 +1060,7 @@ function renderModal(person) {
         <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
       </div>
       <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">
-        Profil aktif, status baca, pilihan tampilan, dan riwayat pembaruan akan dihapus. Anda akan kembali ke pengaturan awal.
+        Profil aktif, status baca, pilihan tampilan, dan cache jadwal akan dihapus. Anda akan kembali ke pengaturan awal.
       </p>
       <div class="modal-actions-row">
         <button type="button" class="btn-secondary" data-close-modal>Batal</button>
@@ -1071,8 +1077,23 @@ function renderModal(person) {
 }
 
 /* ==========================================================================
-   Main Render Cycle
+   Main Render Cycle & Splash Reveal
    ========================================================================== */
+
+function revealAppFromSplash() {
+  if (splashDismissed) return;
+  splashDismissed = true;
+  const splashEl = document.getElementById('app-splash');
+  requestAnimationFrame(() => {
+    appEl.classList.add('is-ready');
+    if (splashEl) {
+      splashEl.classList.add('is-hidden');
+      setTimeout(() => {
+        splashEl.remove();
+      }, 320);
+    }
+  });
+}
 
 function render() {
   applyThemeAttributes(state);
@@ -1085,7 +1106,15 @@ function render() {
     return;
   }
 
-  const person = getPersonnelByNik(state.lockedNik);
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  if (!person) {
+    document.body.classList.add('no-top-header');
+    document.body.classList.remove('is-history-page');
+    appEl.innerHTML = renderOnboarding();
+    modalRootEl.innerHTML = '';
+    return;
+  }
+
   const isHistoryView = state.activeTab === 'history';
   const showTopHeader = state.activeTab === 'monthly' || isHistoryView;
   document.body.classList.toggle('no-top-header', !showTopHeader);
@@ -1113,7 +1142,7 @@ function render() {
 appEl.addEventListener('change', (e) => {
   const target = e.target;
   if (target instanceof HTMLSelectElement && target.id === 'select-yearly-group') {
-    const validGroup = sanitizeGroup(target.value, state.lockedNik);
+    const validGroup = sanitizeGroup(target.value, state.lockedNik, hubData);
     updateState({ yearlySelectedGroup: validGroup });
   }
 });
@@ -1140,7 +1169,7 @@ appEl.addEventListener('input', (e) => {
     }
     const { year, monthIndex } = parseDateKey(val);
     updateState({ simulatedTodayKey: val, viewYear: year, viewMonth: monthIndex });
-    showToast('info', `Simulasi hari ini diatur ke ${formatDateShortUpper(val)}`);
+    showToast('info', `Simulasi hari ini diatur ke ${formatDateShortUpper(val)}.`);
   }
 });
 
@@ -1162,12 +1191,13 @@ appEl.addEventListener('click', (e) => {
       showToast('warning', 'Silakan pilih 1 personil TKO Shift terlebih dahulu.');
       return;
     }
-    const chosen = getPersonnelByNik(onboardingSelectedNik);
+    const chosen = getPersonnelByNik(onboardingSelectedNik, hubData);
+    if (!chosen) return;
     updateState({
       lockedNik: chosen.nik,
       activeTab: 'monthly',
       previousView: 'monthly',
-      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik),
+      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) berhasil dikunci.`);
     return;
@@ -1197,7 +1227,7 @@ appEl.addEventListener('click', (e) => {
     return;
   }
   if (target.closest('#btn-sync')) {
-    handleManualSync();
+    syncWithGas({ silent: false });
     return;
   }
   if (target.closest('#btn-prev-month')) {
@@ -1211,7 +1241,7 @@ appEl.addEventListener('click', (e) => {
   if (target.closest('#btn-open-month-picker')) {
     monthPickerYear = state.viewYear;
     activeModal = { type: 'monthPicker' };
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
     return;
   }
 
@@ -1228,7 +1258,7 @@ appEl.addEventListener('click', (e) => {
   if (dayBtn) {
     const dateKey = dayBtn.getAttribute('data-open-day');
     if (dateKey && state.lockedNik) {
-      markDateEditsReadAndOpenModal(getPersonnelByNik(state.lockedNik), dateKey);
+      markDateEditsReadAndOpenModal(getPersonnelByNik(state.lockedNik, hubData), dateKey);
     }
     return;
   }
@@ -1247,7 +1277,7 @@ appEl.addEventListener('click', (e) => {
   if (target.closest('#btn-open-switch-person')) {
     modalSearchQuery = '';
     activeModal = { type: 'switchPerson' };
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
     return;
   }
 
@@ -1267,8 +1297,7 @@ appEl.addEventListener('click', (e) => {
 
   if (target.closest('#btn-open-reset-confirm')) {
     activeModal = { type: 'resetConfirm' };
-    renderModal(getPersonnelByNik(state.lockedNik));
-    return;
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
   }
 });
 
@@ -1278,7 +1307,7 @@ modalRootEl.addEventListener('input', (e) => {
   if (target instanceof HTMLInputElement && target.id === 'modal-person-search') {
     modalSearchQuery = target.value;
     const caret = target.selectionStart;
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
     const reInput = document.getElementById('modal-person-search');
     if (reInput instanceof HTMLInputElement) {
       reInput.focus();
@@ -1293,7 +1322,7 @@ modalRootEl.addEventListener('click', (e) => {
 
   if (target.id === 'modal-backdrop' || target.closest('[data-close-modal]')) {
     activeModal = null;
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
     return;
   }
 
@@ -1310,7 +1339,7 @@ modalRootEl.addEventListener('click', (e) => {
       return;
     }
     monthPickerYear = nextYear;
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
     return;
   }
 
@@ -1325,11 +1354,12 @@ modalRootEl.addEventListener('click', (e) => {
   const switchBtn = target.closest('[data-switch-nik]');
   if (switchBtn) {
     const nik = switchBtn.getAttribute('data-switch-nik');
-    const chosen = getPersonnelByNik(nik);
+    const chosen = getPersonnelByNik(nik, hubData);
+    if (!chosen) return;
     activeModal = null;
     updateState({
       lockedNik: chosen.nik,
-      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik),
+      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
     return;
@@ -1337,14 +1367,17 @@ modalRootEl.addEventListener('click', (e) => {
 
   if (target.closest('#btn-confirm-reset')) {
     clearAppState();
+    clearGasCache();
+    hubData = loadGasCache();
     activeModal = null;
     onboardingSearch = '';
-    onboardingSelectedNik = TKO_PERSONNEL[0]?.nik || '';
+    onboardingSelectedNik = hubData.personnel[0]?.nik || '';
     state = createDefaultState();
     state.simulatedTodayKey = DEFAULT_SIMULATED_TODAY;
     applyThemeAttributes(state);
     render();
     showToast('info', 'Data aplikasi berhasil direset.');
+    syncWithGas({ silent: true });
   }
 });
 
@@ -1352,9 +1385,13 @@ modalRootEl.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && activeModal) {
     activeModal = null;
-    renderModal(getPersonnelByNik(state.lockedNik));
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
   }
 });
+
+// Block iOS Safari pinch-zoom gestures without blocking vertical scroll
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 
 // Live listener for Auto theme (prefers-color-scheme)
 if (window.matchMedia) {
@@ -1365,6 +1402,8 @@ if (window.matchMedia) {
   });
 }
 
-// Initial boot
+// Initial boot & background GAS sync
 applyThemeAttributes(state);
 render();
+setTimeout(revealAppFromSplash, 160);
+syncWithGas({ silent: true });
