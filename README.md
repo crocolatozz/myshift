@@ -29,11 +29,14 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 ## Struktur File Utama
 
 ```text
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
 ├── index.html                  # Entry point HTML5 semantik (favicon & manifest relatif)
 ├── manifest.webmanifest        # Manifest aplikasi web statis (path relatif ./...)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── assets/
-│   └── icons/                  # Ikon aplikasi (icon.svg, favicon-32, 192x192, 512x512, apple-touch-icon)
+│   └── icons/                  # Ikon aplikasi berwarna shift (icon.svg, favicon-32, 192, 512, apple-touch-icon)
 ├── css/
 │   └── styles.css              # Sistem desain monochrome-surface & pastel shift CSS murni
 ├── js/
@@ -52,8 +55,8 @@ Aplikasi menggunakan path relatif (`./...`) tanpa dependensi build step di brows
 
 1. Push repository ke GitHub (`main` branch).
 2. Buka **Settings → Pages** pada repository GitHub.
-3. Pada **Build and deployment**, pilih **Deploy from a branch**, pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
-4. Aplikasi siap diakses langsung melalui URL GitHub Pages.
+3. Pada **Build and deployment → Source**, pilih **GitHub Actions** agar workflow `.github/workflows/deploy.yml` berjalan otomatis setiap `push` ke `main` (atau jalankan manual via tab **Actions → Run workflow**).
+4. Setelah workflow selesai, aplikasi langsung aktif di URL GitHub Pages.
 
 ---
 

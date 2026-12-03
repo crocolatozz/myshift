@@ -23,25 +23,25 @@
     <rect x="48" y="68" width="32" height="96" fill="#2563eb" />
 
     <!-- Subtle Cast Shadow from Overlapping Clock -->
-    <circle cx="352" cy="356" r="126" fill="#cbd5e1" fill-opacity="0.55" />
+    <circle cx="352" cy="356" r="126" fill="#e2e8f0" fill-opacity="0.85" />
   </g>
 
-  <!-- Calendar Grid Cells (2x3 with stylized open edges near clock) -->
-  <!-- Row 1, Col 1 -->
-  <rect x="104" y="206" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
-  <!-- Row 1, Col 2 -->
-  <rect x="200" y="206" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
-  <!-- Row 1, Col 3 (stylized open bottom-right) -->
-  <rect x="296" y="206" width="56" height="56" rx="11" fill="#bae6fd" />
+  <!-- Calendar Grid Cells (Shift Palette: P Hijau, S Oranye, M Ungu, OFF Rose, P Hijau) -->
+  <!-- Row 1, Col 1: P (Pagi - Hijau) -->
+  <rect x="104" y="206" width="56" height="56" rx="11" fill="#34d399" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 1, Col 2: S (Sore - Oranye-Amber) -->
+  <rect x="200" y="206" width="56" height="56" rx="11" fill="#fb923c" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 1, Col 3: M (Malam - Ungu) -->
+  <rect x="296" y="206" width="56" height="56" rx="11" fill="#a78bfa" />
   <path d="M296 248 V217 A11 11 0 0 1 307 206 H341 A11 11 0 0 1 352 217 V232" stroke="#0f172a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Row 2, Col 1 -->
-  <rect x="104" y="300" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
-  <!-- Row 2, Col 2 (stylized open right edge) -->
-  <rect x="200" y="300" width="56" height="56" rx="11" fill="#bae6fd" />
+  <!-- Row 2, Col 1: OFF (Rose) -->
+  <rect x="104" y="300" width="56" height="56" rx="11" fill="#fb7185" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 2, Col 2: P (Pagi - Hijau) -->
+  <rect x="200" y="300" width="56" height="56" rx="11" fill="#34d399" />
   <path d="M242 300 H211 A11 11 0 0 0 200 311 V345 A11 11 0 0 0 211 356 H240" stroke="#0f172a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Calendar Divider & Outer Frame (stylized gap around clock) -->
+  <!-- Calendar Divider & Outer Frame -->
   <path d="M48 164 H412" stroke="#0f172a" stroke-width="24" stroke-linecap="round" />
   <path d="M244 416 H96 A48 48 0 0 1 48 368 V116 A48 48 0 0 1 96 68 H364 A48 48 0 0 1 412 116 V236" stroke="#0f172a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
 
@@ -52,7 +52,6 @@
   <!-- Overlapping Clock Badge -->
   <g clip-path="url(#clock-clip)">
     <circle cx="364" cy="360" r="106" fill="#fbbf24" />
-    <!-- Inner Warm Amber Crescent Shadow -->
     <path d="M262 332 A106 106 0 0 0 462 396 A114 114 0 0 1 262 332 Z" fill="#f59e0b" />
     <path d="M280 280 A106 106 0 0 0 448 432 A106 106 0 0 1 280 280 Z" fill="#f59e0b" fill-opacity="0.7" />
   </g>

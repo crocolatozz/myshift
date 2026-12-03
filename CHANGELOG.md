@@ -5,7 +5,8 @@ Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dic
 ## [Unreleased]
 
 ### Added
-- Set ikon aplikasi berbasis desain kalender + jam (`schedule.png`) yang disesuaikan ke palet warna **myShift** (`#0f172a`, `#3b82f6`, `#2563eb`, `#f8fafc`, `#bae6fd`, `#fbbf24`, `#f59e0b`, `#181b20`) dalam format `icon.svg`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` di `./assets/icons/`.
+- Workflow GitHub Actions `.github/workflows/deploy.yml` untuk deploy otomatis ke GitHub Pages setiap `push` ke branch `main` maupun trigger manual (`workflow_dispatch`), menggunakan staging direktori bersih tanpa file pengembangan.
+- Set ikon aplikasi berbasis desain kalender + jam (`schedule.png`) yang disesuaikan ke palet warna **myShift** (`#0f172a`, `#3b82f6`, `#2563eb`, `#f8fafc`, `#e2e8f0`, `#fbbf24`, `#f59e0b`, `#181b20`) dengan kotak-kotak tanggal warna-warni sesuai warna shift (`P` `#34d399`, `S` `#fb923c`, `M` `#a78bfa`, `OFF` `#fb7185`) dalam format `icon.svg`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` di `./assets/icons/`.
 - File `./manifest.webmanifest` dan `./.nojekyll` dengan referensi path relatif (`./...`) untuk kesiapan deployment di subpath GitHub Pages.
 
 ### Changed
