@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <clipPath id="cal-clip">
+      <rect x="48" y="68" width="364" height="348" rx="48" />
+    </clipPath>
+    <clipPath id="clock-clip">
+      <circle cx="364" cy="360" r="106" />
+    </clipPath>
+  </defs>
+
+  <!-- Calendar Base Card -->
+  <g clip-path="url(#cal-clip)">
+    <!-- Paper Body -->
+    <rect x="48" y="68" width="364" height="348" fill="#f8fafc" />
+    <!-- Left Paper Depth Shading -->
+    <rect x="48" y="164" width="32" height="252" fill="#e2e8f0" />
+    <!-- Bottom Paper Depth Shading -->
+    <rect x="48" y="388" width="364" height="28" fill="#e2e8f0" />
+
+    <!-- Top Header Band -->
+    <rect x="48" y="68" width="364" height="96" fill="#3b82f6" />
+    <!-- Left Header Shading -->
+    <rect x="48" y="68" width="32" height="96" fill="#2563eb" />
+
+    <!-- Subtle Cast Shadow from Overlapping Clock -->
+    <circle cx="352" cy="356" r="126" fill="#cbd5e1" fill-opacity="0.55" />
+  </g>
+
+  <!-- Calendar Grid Cells (2x3 with stylized open edges near clock) -->
+  <!-- Row 1, Col 1 -->
+  <rect x="104" y="206" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 1, Col 2 -->
+  <rect x="200" y="206" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 1, Col 3 (stylized open bottom-right) -->
+  <rect x="296" y="206" width="56" height="56" rx="11" fill="#bae6fd" />
+  <path d="M296 248 V217 A11 11 0 0 1 307 206 H341 A11 11 0 0 1 352 217 V232" stroke="#0f172a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Row 2, Col 1 -->
+  <rect x="104" y="300" width="56" height="56" rx="11" fill="#bae6fd" stroke="#0f172a" stroke-width="22" stroke-linejoin="round" />
+  <!-- Row 2, Col 2 (stylized open right edge) -->
+  <rect x="200" y="300" width="56" height="56" rx="11" fill="#bae6fd" />
+  <path d="M242 300 H211 A11 11 0 0 0 200 311 V345 A11 11 0 0 0 211 356 H240" stroke="#0f172a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Calendar Divider & Outer Frame (stylized gap around clock) -->
+  <path d="M48 164 H412" stroke="#0f172a" stroke-width="24" stroke-linecap="round" />
+  <path d="M244 416 H96 A48 48 0 0 1 48 368 V116 A48 48 0 0 1 96 68 H364 A48 48 0 0 1 412 116 V236" stroke="#0f172a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Top Binder Rings -->
+  <rect x="122" y="34" width="38" height="72" rx="19" fill="#fbbf24" stroke="#0f172a" stroke-width="22" />
+  <rect x="298" y="34" width="38" height="72" rx="19" fill="#fbbf24" stroke="#0f172a" stroke-width="22" />
+
+  <!-- Overlapping Clock Badge -->
+  <g clip-path="url(#clock-clip)">
+    <circle cx="364" cy="360" r="106" fill="#fbbf24" />
+    <!-- Inner Warm Amber Crescent Shadow -->
+    <path d="M262 332 A106 106 0 0 0 462 396 A114 114 0 0 1 262 332 Z" fill="#f59e0b" />
+    <path d="M280 280 A106 106 0 0 0 448 432 A106 106 0 0 1 280 280 Z" fill="#f59e0b" fill-opacity="0.7" />
+  </g>
+  <circle cx="364" cy="360" r="106" stroke="#0f172a" stroke-width="26" />
+
+  <!-- Clock Hands -->
+  <path d="M364 304 V360 L394 388" stroke="#0f172a" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
