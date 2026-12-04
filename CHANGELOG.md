@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.1] - 2026-12-04
+
+### Fixed
+- **Freeze Tab Navigasi Bawah di iOS & Android**: Memindahkan elemen `.bottom-nav` ke kontainer sibling independen (`#bottom-nav-root`) di luar `#app` dan menghapus properti `transform` dari animasi `appFadeIn` sehingga `position: fixed; bottom: 0; left: 0; right: 0; z-index: 40` mengacu langsung ke viewport utama tanpa gangguan ancestor `overflow`, `transform`, `filter`, atau `backdrop-filter`.
+- **Padding Konten Bawah & Ruang Modal Mobile**: Menambah bottom clearance `.main-content` dan `.year-grid` (`Shift Tahunan`) agar baris/kartu terbawah tidak tertutup bottom bar, menghapus `backdrop-filter` blur bertumpuk, serta merapatkan seluruh modal mobile tepat ke dasar layar tanpa ruang kosong berlebih (tetap mempertahankan tinggi stabil modal pencarian personil).
+
+### Changed
+- **Penyederhanaan Ikon Aplikasi & Swatch Coklat Kayu**: Mengembalikan komposisi ikon garis terbuka kalender + jam yang lega dengan 4 pil warna shift berbeda (`#10b981`, `#f59e0b`, `#8b5cf6`, `#f43f5e`) dan nada monokrom bervariasi yang jelas terlihat pada Light Mode maupun Dark Mode; menghilangkan bingkai tebal pada ikon dan wadahnya, membiarkan masking iOS/Android bekerja alami, memperbarui seluruh `./assets/icons/`, `./assets/splash/`, serta mengubah ikon swatch legenda menjadi coklat kayu (`#8b5a2b` / `#92400e`).
+- **Ikon SVG Tombol Wizard & Panduan Install Khusus HP**: Menambahkan ikon SVG `currentColor` kontras tinggi pada seluruh tombol wizard 4 langkah (`Mulai Pengaturan`, `Kembali`, `Lanjut`, `Selesai & Masuk`) dan memfokuskan halaman panduan pemasangan khusus HP (**iPhone Safari** & **Android Chrome**) lengkap dengan ikon SVG per langkah.
+- **Bahasa Operator & Penghapusan Simbol Titik (`•`)**: Menyederhanakan istilah teknis ke bahasa operator yang lugas, menghapus simbol titik (`•`) di seluruh teks/subjudul/pratinjau, menyeragamkan banner status menjadi `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)`, serta memperbarui Service Worker `./sw.js` ke `myshift-urea1b-v0.4.1`.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

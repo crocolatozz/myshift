@@ -171,10 +171,10 @@ export function iconSvg(name, size = 18) {
     case 'palette':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.8C21 6.8 17 3 12 3z" fill="#f3e5ab" fill-opacity="0.28" stroke="#fde68a" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.8C21 6.8 17 3 12 3z" fill="#8b5a2b" fill-opacity="0.28" stroke="#92400e" stroke-width="1.9" stroke-linejoin="round"/>
           <circle cx="7.5" cy="10.5" r="1.4" fill="#10b981"/>
           <circle cx="11.5" cy="7.5" r="1.4" fill="#f59e0b"/>
-          <circle cx="15.5" cy="10.5" r="1.4" fill="#38bdf8"/>
+          <circle cx="15.5" cy="10.5" r="1.4" fill="#8b5cf6"/>
         </svg>
       `);
 
@@ -199,6 +199,15 @@ export function iconSvg(name, size = 18) {
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'menu-dots':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <circle cx="12" cy="5.5" r="2" fill="#f59e0b"/>
+          <circle cx="12" cy="12" r="2" fill="#f59e0b"/>
+          <circle cx="12" cy="18.5" r="2" fill="#f59e0b"/>
         </svg>
       `);
 
@@ -230,6 +239,27 @@ export function iconSvg(name, size = 18) {
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <path d="M5 12h14M13 6l6 6-6 6" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'btn-arrow-right':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'btn-arrow-left':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'btn-check':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       `);
 

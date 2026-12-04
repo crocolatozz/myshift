@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.0)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.1)
    ========================================================================== */
 
 :root {
@@ -327,11 +327,9 @@ html.skip-custom-splash .app-root {
 @keyframes appFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -347,15 +345,15 @@ html.skip-custom-splash .app-root {
 }
 
 .app-root.is-ready {
-  animation: appFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: appFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .top-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 6px);
-  padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 10px);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -486,15 +484,15 @@ html.skip-custom-splash .app-root {
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 16px 12px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 46px);
+  padding: 16px 12px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 56px);
 }
 
 body.no-top-header .main-content {
-  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
 }
 
 body.is-history-page .main-content {
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
 }
 
 .page-header-row {
@@ -1169,6 +1167,7 @@ body.is-history-page .main-content {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
+  padding-bottom: 14px;
 }
 
 .mini-month-card {
@@ -1569,22 +1568,24 @@ body.is-history-page .main-content {
 .install-gate-wrap {
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 .install-gate-card {
   width: 100%;
   max-width: 520px;
+  margin: 0 auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
-  padding: 24px 20px;
+  padding: 22px 18px;
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .install-brand-row {
@@ -1594,11 +1595,6 @@ body.is-history-page .main-content {
 }
 
 .install-brand-badge {
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1607,8 +1603,8 @@ body.is-history-page .main-content {
 
 .install-brand-img {
   display: block;
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 
@@ -1783,21 +1779,20 @@ body.is-history-page .main-content {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-  padding: 12px 4px;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 8px 2px 4px;
 }
 
 .wizard-hero-icon {
-  width: 76px;
-  height: 76px;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-sm);
+  justify-content: flex-start;
+}
+
+.wizard-hero-icon .install-brand-img {
+  width: 72px;
+  height: 72px;
 }
 
 .wizard-heading {
@@ -1978,7 +1973,7 @@ body.is-history-page .main-content {
   width: 100%;
   max-width: 580px;
   margin: 0 auto;
-  padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-canvas);
   display: flex;
@@ -2092,22 +2087,22 @@ body.is-history-page .main-content {
   inset: 0;
   z-index: 60;
   background: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 0 0;
 }
 
 .modal-panel {
   width: 100%;
-  max-width: 480px;
-  max-height: 86dvh;
+  max-width: 520px;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  padding: 18px;
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow-lg);
 }
 
@@ -2384,6 +2379,15 @@ body.no-top-header .toast-root {
 @media (min-width: 640px) {
   .modal-backdrop {
     align-items: center;
+    padding: 16px;
+  }
+
+  .modal-panel {
+    max-width: 480px;
+    max-height: 86dvh;
+    border-radius: var(--radius-xl);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 18px;
   }
 
   .day-cell {
@@ -2418,7 +2422,7 @@ body.no-top-header .toast-root {
 
 @media (min-width: 900px) {
   .main-content {
-    padding: 20px 20px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 50px);
+    padding: 20px 20px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 60px);
   }
 
   .year-grid {
