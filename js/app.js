@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.1)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.2)
  */
 
 import {
@@ -38,7 +38,7 @@ import {
   normalizeHubData,
   parseDateKey,
 } from './data.js';
-import { getRoleIconName, iconSvg } from './icons.js';
+import { getRoleIconName, iconSvg, inlineStepIcon } from './icons.js';
 import {
   applyThemeAttributes,
   isDateUnread,
@@ -591,6 +591,56 @@ function renderInstallGate() {
   const ios = isIosDevice();
   const hasPrompt = Boolean(deferredInstallPrompt);
 
+  const iphoneStepsHtml = `
+    <div class="install-steps-card">
+      <h2 class="install-steps-heading">
+        ${iconSvg('device-iphone', 19)}
+        <span>${ios ? 'Pasang di iPhone (Safari)' : 'Untuk Pengguna iPhone (Safari)'}</span>
+      </h2>
+      <ol class="install-step-list">
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">1</span>
+          <span>Ketuk ikon ${inlineStepIcon('step-page-menu')}<strong>Menu Halaman</strong> di sebelah kiri bilah alamat Safari.</span>
+        </li>
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">2</span>
+          <span>Pilih ${inlineStepIcon('step-share')}<strong>Bagikan</strong>.</span>
+        </li>
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">3</span>
+          <span>Gulir ke bawah lalu pilih ${inlineStepIcon('step-add-home')}<strong>Tambah ke Layar Utama</strong>.</span>
+        </li>
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">4</span>
+          <span>Ketuk <strong>Tambah</strong> di kanan atas, lalu buka ${inlineStepIcon('step-myshift')}<strong>myShift</strong> dari Layar Utama HP.</span>
+        </li>
+      </ol>
+    </div>
+  `;
+
+  const androidStepsHtml = `
+    <div class="install-steps-card">
+      <h2 class="install-steps-heading">
+        ${iconSvg('device-android', 19)}
+        <span>Pasang di Android (Chrome)</span>
+      </h2>
+      <ol class="install-step-list">
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">1</span>
+          <span>Ketuk ${inlineStepIcon('step-install-dl')}<strong>Install Aplikasi</strong> di atas, atau buka ${inlineStepIcon('step-dots-v')}<strong>menu titik tiga</strong> Chrome di kanan atas.</span>
+        </li>
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">2</span>
+          <span>Pilih ${inlineStepIcon('step-shortcut')}<strong>Pasang dan buat pintasan</strong> atau <strong>Tambahkan ke layar utama</strong>.</span>
+        </li>
+        <li class="install-step-item">
+          <span class="install-step-num" aria-hidden="true">3</span>
+          <span>Ketuk konfirmasi pasang, lalu buka ${inlineStepIcon('step-myshift')}<strong>myShift</strong> dari Layar Utama HP.</span>
+        </li>
+      </ol>
+    </div>
+  `;
+
   return `
     <div class="install-gate-wrap">
       <section class="install-gate-card" aria-label="Panduan Pasang Aplikasi myShift di HP">
@@ -619,79 +669,85 @@ function renderInstallGate() {
             : ''
         }
 
-        ${
-          ios
-            ? `
-              <div class="install-steps-card">
-                <h2 class="install-steps-heading">
-                  ${iconSvg('share-ios', 18)}
-                  <span>Pasang di iPhone (Safari)</span>
-                </h2>
-                <ol class="install-step-list">
-                  <li class="install-step-item">
-                    ${iconSvg('share-ios', 17)}
-                    <span>1. Ketuk tombol <strong>Bagikan</strong> di bar bawah Safari.</span>
-                  </li>
-                  <li class="install-step-item">
-                    ${iconSvg('plus-square', 17)}
-                    <span>2. Pilih <strong>Tambah ke Layar Utama</strong>.</span>
-                  </li>
-                  <li class="install-step-item">
-                    ${iconSvg('check', 17)}
-                    <span>3. Ketuk <strong>Tambah</strong> di kanan atas, lalu buka <strong>myShift</strong> dari Layar Utama HP.</span>
-                  </li>
-                </ol>
-              </div>
-            `
-            : `
-              <div class="install-steps-card">
-                <h2 class="install-steps-heading">
-                  ${iconSvg('download', 18)}
-                  <span>Pasang di Android (Chrome)</span>
-                </h2>
-                <ol class="install-step-list">
-                  <li class="install-step-item">
-                    ${iconSvg(hasPrompt ? 'download' : 'menu-dots', 17)}
-                    <span>1. ${
-                      hasPrompt
-                        ? 'Ketuk tombol <strong>Install Aplikasi</strong> di atas, atau buka menu titik tiga Chrome.'
-                        : 'Ketuk ikon <strong>titik tiga</strong> di pojok kanan atas Chrome.'
-                    }</span>
-                  </li>
-                  <li class="install-step-item">
-                    ${iconSvg('plus-square', 17)}
-                    <span>2. Pilih <strong>Install aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</span>
-                  </li>
-                  <li class="install-step-item">
-                    ${iconSvg('check', 17)}
-                    <span>3. Ketuk <strong>Install</strong>, lalu buka ikon <strong>myShift</strong> dari Layar Utama HP.</span>
-                  </li>
-                </ol>
-              </div>
-
-              <div class="install-steps-card">
-                <h2 class="install-steps-heading">
-                  ${iconSvg('share-ios', 18)}
-                  <span>Untuk Pengguna iPhone (Safari)</span>
-                </h2>
-                <ol class="install-step-list">
-                  <li class="install-step-item">
-                    ${iconSvg('share-ios', 17)}
-                    <span>1. Buka tautan ini lewat <strong>Safari</strong>, lalu ketuk tombol <strong>Bagikan</strong>.</span>
-                  </li>
-                  <li class="install-step-item">
-                    ${iconSvg('plus-square', 17)}
-                    <span>2. Pilih <strong>Tambah ke Layar Utama</strong> lalu ketuk <strong>Tambah</strong>.</span>
-                  </li>
-                </ol>
-              </div>
-            `
-        }
+        ${ios ? iphoneStepsHtml : `${androidStepsHtml}${iphoneStepsHtml}`}
 
         <div class="about-credit">© 2026 — Developed by FIKRI</div>
       </section>
     </div>
   `;
+}
+
+function renderWizardPersonnelListHtml() {
+  const listAll = Array.isArray(hubData?.personnel) ? hubData.personnel : [];
+  const query = onboardingSearch.trim().toLowerCase();
+  const filtered = listAll.filter(
+    (p) =>
+      (p.nama || '').toLowerCase().includes(query) ||
+      String(p.nik || '').includes(query)
+  );
+
+  if (listAll.length === 0) {
+    return `
+      <div class="wizard-empty-guard">
+        <div>Daftar personil belum termuat.</div>
+        <button type="button" id="btn-wizard-reload-data" class="btn-secondary" ${isSyncing ? 'disabled' : ''}>
+          ${iconSvg('refresh', 16)}
+          <span>${isSyncing ? 'Memuat Data...' : 'Muat Ulang Data'}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (filtered.length === 0) {
+    return `<div class="wizard-empty-guard">Nama atau NIK tidak ditemukan.</div>`;
+  }
+
+  return filtered
+    .map((p) => {
+      const isSel = p.nik === onboardingSelectedNik;
+      return `
+        <button
+          type="button"
+          class="personnel-option-btn ${isSel ? 'is-selected' : ''}"
+          data-select-onboarding-nik="${escapeHtml(p.nik)}"
+          role="option"
+          aria-selected="${isSel ? 'true' : 'false'}"
+        >
+          <div>
+            <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
+            <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
+          </div>
+          ${isSel ? iconSvg('check', 18) : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function renderSwitchPersonListHtml(currentNik) {
+  const q = modalSearchQuery.trim().toLowerCase();
+  const list = (hubData.personnel || []).filter(
+    (p) => (p.nama || '').toLowerCase().includes(q) || String(p.nik || '').includes(q)
+  );
+
+  if (list.length === 0) {
+    return `<div class="wizard-empty-guard">Tidak ada hasil cocok.</div>`;
+  }
+
+  return list
+    .map((p) => {
+      const isCurrent = p.nik === currentNik;
+      return `
+        <button type="button" class="personnel-option-btn ${isCurrent ? 'is-selected' : ''}" data-switch-nik="${escapeHtml(p.nik)}">
+          <div>
+            <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
+            <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
+          </div>
+          ${isCurrent ? iconSvg('check', 18) : ''}
+        </button>
+      `;
+    })
+    .join('');
 }
 
 /* ==========================================================================
@@ -747,14 +803,6 @@ function renderSetupWizard() {
       </button>
     `;
   } else if (setupStep === 2) {
-    const listAll = Array.isArray(hubData?.personnel) ? hubData.personnel : [];
-    const query = onboardingSearch.trim().toLowerCase();
-    const filtered = listAll.filter(
-      (p) =>
-        (p.nama || '').toLowerCase().includes(query) ||
-        String(p.nik || '').includes(query)
-    );
-
     bodyHtml = `
       <div>
         <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil TKO Shift</h1>
@@ -773,44 +821,15 @@ function renderSetupWizard() {
             placeholder="Cari nama atau NIK..."
             value="${escapeHtml(onboardingSearch)}"
             autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
           />
         </div>
 
-        <div class="wizard-personnel-list" role="listbox" aria-label="Daftar personil TKO Shift">
-          ${
-            listAll.length === 0
-              ? `
-                <div class="wizard-empty-guard">
-                  <div>Daftar personil belum termuat.</div>
-                  <button type="button" id="btn-wizard-reload-data" class="btn-secondary" ${isSyncing ? 'disabled' : ''}>
-                    ${iconSvg('refresh', 16)}
-                    <span>${isSyncing ? 'Memuat Data...' : 'Muat Ulang Data'}</span>
-                  </button>
-                </div>
-              `
-              : filtered.length === 0
-                ? `<div class="wizard-empty-guard">Nama atau NIK tidak ditemukan.</div>`
-                : filtered
-                    .map((p) => {
-                      const isSel = p.nik === onboardingSelectedNik;
-                      return `
-                        <button
-                          type="button"
-                          class="personnel-option-btn ${isSel ? 'is-selected' : ''}"
-                          data-select-onboarding-nik="${escapeHtml(p.nik)}"
-                          role="option"
-                          aria-selected="${isSel ? 'true' : 'false'}"
-                        >
-                          <div>
-                            <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
-                            <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
-                          </div>
-                          ${isSel ? iconSvg('check', 18) : ''}
-                        </button>
-                      `;
-                    })
-                    .join('')
-          }
+        <div id="wizard-personnel-list" class="wizard-personnel-list" role="listbox" aria-label="Daftar personil TKO Shift">
+          ${renderWizardPersonnelListHtml()}
         </div>
       </div>
     `;
@@ -1679,12 +1698,14 @@ function renderModal(person) {
       }
     `;
   } else if (activeModal.type === 'switchPerson') {
-    panelExtraClass = 'is-fixed-picker';
-    const q = modalSearchQuery.trim().toLowerCase();
-    const list = (hubData.personnel || []).filter(
-      (p) => (p.nama || '').toLowerCase().includes(q) || String(p.nik || '').includes(q)
-    );
+    const existingInput = document.getElementById('modal-person-search');
+    const existingList = document.getElementById('modal-personnel-list');
+    if (existingInput && existingList) {
+      existingList.innerHTML = renderSwitchPersonListHtml(person.nik);
+      return;
+    }
 
+    panelExtraClass = 'is-fixed-picker';
     bodyHtml = `
       <div class="modal-header">
         <div>
@@ -1702,27 +1723,14 @@ function renderModal(person) {
           placeholder="Cari nama atau NIK..."
           value="${escapeHtml(modalSearchQuery)}"
           autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
         />
       </div>
-      <div class="personnel-picker-list">
-        ${
-          list.length === 0
-            ? `<div class="wizard-empty-guard">Tidak ada hasil cocok.</div>`
-            : list
-                .map((p) => {
-                  const isCurrent = p.nik === person.nik;
-                  return `
-                    <button type="button" class="personnel-option-btn ${isCurrent ? 'is-selected' : ''}" data-switch-nik="${escapeHtml(p.nik)}">
-                      <div>
-                        <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
-                        <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
-                      </div>
-                      ${isCurrent ? iconSvg('check', 18) : ''}
-                    </button>
-                  `;
-                })
-                .join('')
-        }
+      <div id="modal-personnel-list" class="personnel-picker-list">
+        ${renderSwitchPersonListHtml(person.nik)}
       </div>
     `;
   }
@@ -1827,12 +1835,10 @@ appEl.addEventListener('input', (e) => {
 
   if (target.id === 'onboarding-search') {
     onboardingSearch = target.value;
-    const caret = target.selectionStart;
-    render();
-    const reInput = document.getElementById('onboarding-search');
-    if (reInput instanceof HTMLInputElement) {
-      reInput.focus();
-      if (caret !== null) reInput.setSelectionRange(caret, caret);
+    const listEl = document.getElementById('wizard-personnel-list');
+    if (listEl) {
+      listEl.innerHTML = renderWizardPersonnelListHtml();
+      listEl.scrollTop = 0;
     }
   }
 });
@@ -1897,11 +1903,20 @@ appEl.addEventListener('click', (e) => {
     return;
   }
 
-  // Onboarding / Setup personnel selection
+  // Onboarding / Setup personnel selection (update DOM list without remounting search input)
   const onboardBtn = target.closest('[data-select-onboarding-nik]');
   if (onboardBtn) {
     onboardingSelectedNik = onboardBtn.getAttribute('data-select-onboarding-nik') || '';
-    render();
+    const listEl = document.getElementById('wizard-personnel-list');
+    if (listEl) {
+      const prevScroll = listEl.scrollTop;
+      listEl.innerHTML = renderWizardPersonnelListHtml();
+      listEl.scrollTop = prevScroll;
+    }
+    const nextBtn = appEl.querySelector('[data-wizard-next="3"]');
+    if (nextBtn instanceof HTMLButtonElement) {
+      nextBtn.disabled = !onboardingSelectedNik;
+    }
     return;
   }
 
@@ -2000,17 +2015,6 @@ appEl.addEventListener('click', (e) => {
     return;
   }
 
-  // Bottom Navigation Tabs (3 tabs)
-  const tabBtn = target.closest('[data-tab]');
-  if (tabBtn) {
-    const tabId = tabBtn.getAttribute('data-tab');
-    if (tabId && tabId !== state.activeTab) {
-      updateState({ activeTab: tabId });
-      pushNavEntry();
-    }
-    return;
-  }
-
   // Open Day Detail Modal & immediately mark edits on that date as read
   const dayBtn = target.closest('[data-open-day]');
   if (dayBtn) {
@@ -2060,12 +2064,11 @@ modalRootEl.addEventListener('input', (e) => {
   const target = e.target;
   if (target instanceof HTMLInputElement && target.id === 'modal-person-search') {
     modalSearchQuery = target.value;
-    const caret = target.selectionStart;
-    renderModal(getPersonnelByNik(state.lockedNik, hubData));
-    const reInput = document.getElementById('modal-person-search');
-    if (reInput instanceof HTMLInputElement) {
-      reInput.focus();
-      if (caret !== null) reInput.setSelectionRange(caret, caret);
+    const person = getPersonnelByNik(state.lockedNik, hubData);
+    const listEl = document.getElementById('modal-personnel-list');
+    if (listEl) {
+      listEl.innerHTML = renderSwitchPersonListHtml(person?.nik);
+      listEl.scrollTop = 0;
     }
   }
 });
@@ -2163,7 +2166,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.1)
+// Service Worker registration for offline asset caching & cache busting (v0.4.2)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

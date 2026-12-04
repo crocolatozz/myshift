@@ -2,23 +2,23 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.4.1` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan tab navigasi bawah terkunci di viewport, gerbang pasang aplikasi khusus HP, wizard setup awal 4 langkah layar penuh, notifikasi perubahan jadwal & pengingat H-1, integrasi Google Apps Script (GAS) Hub, *history stack* navigasi, parser sel non-templat bebas duplikasi, serta Service Worker (`./sw.js`).
+> **Status Rilis:** `v0.4.2` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan tab navigasi bawah terkunci di viewport (`viewport-fit=cover`), panduan install HP berbahasa Indonesia penuh dengan ikon SVG inline, input pencarian stabil bebas reset keyboard mobile, wizard setup awal 4 langkah layar penuh, notifikasi perubahan jadwal & pengingat H-1, integrasi Google Apps Script (GAS) Hub, *history stack* navigasi, parser sel non-templat bebas duplikasi, serta Service Worker (`./sw.js`).
 
 ## Fitur Utama
 
 1. **Panduan Pasang Aplikasi Khusus HP & Setup Wizard 4 Langkah (`100dvh`)**
-   - Membuka aplikasi lewat browser HP menampilkan panduan pemasangan ringkas untuk **iPhone (Safari)** dan **Android (Chrome)** lengkap dengan ikon per langkah. Mode aplikasi layar penuh di iOS menampilkan splash screen khusus tanpa memicu *double splash* di Android/Samsung.
-   - Saat pertama kali dibuka setelah terpasang, pengguna dipandu melalui 4 langkah layar penuh dengan ikon tombol kontras tinggi: sambutan, pemilihan personil TKO Shift dengan pencarian langsung, tema (`Otomatis`, `Gelap`, `Terang` dengan pratinjau langsung), serta preferensi notifikasi (dapat dibuka ulang dari tab `Pengaturan`).
+   - Membuka aplikasi lewat browser HP menampilkan panduan pemasangan berbahasa Indonesia penuh untuk **iPhone (Safari)** (4 langkah bernomor) dan **Android (Chrome)** (3 langkah bernomor) lengkap dengan ikon header iPhone perak / Android hijau dan ikon SVG inline di depan kata kunci berhuruf tebal. Mode aplikasi layar penuh di iOS menampilkan splash screen khusus tanpa memicu *double splash* di Android/Samsung.
+   - Saat pertama kali dibuka setelah terpasang, pengguna dipandu melalui 4 langkah layar penuh dengan ikon tombol kontras tinggi dan input pencarian stabil tanpa *remount* DOM: sambutan, pemilihan personil TKO Shift, tema (`Otomatis`, `Gelap`, `Terang` dengan pratinjau langsung), serta preferensi notifikasi (dapat dibuka ulang dari tab `Pengaturan`).
 
 2. **Sinkronisasi GAS Hub, Deteksi Perubahan & Cache Lokal (`sw.js`)**
    - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan timeout 15 detik, anti-spam 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
    - Mendeteksi perubahan jadwal saat sinkronisasi dan pengingat jadwal H-1 secara otomatis saat aplikasi dibuka atau disegarkan di HP.
-   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_1`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_2`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
 
 3. **Shift Bulanan & Parser Sel Non-Templat**
-   - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel lega dan lencana kode shift tertata di bagian bawah sel.
+   - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel padat proporsional dan jarak rapat antara nomor tanggal dan lencana kode shift.
    - Mendukung parse otomatis kode tukar shift (`I/II`, `P/S`), lembur 4 jam (`+`, seperti `M+` / `P+` dengan jam `15:00–19:00` atau `19:00–23:00`), perubahan posisi non-templat (`*`), `CUBES` (*Cuti Besar*), teks bebas bersih tanpa keterangan tambahan (`LIBURAN`, `PATIGENI`, `SINERGI`), serta mempertahankan `rawValue` asli di detail tanggal.
-   - Legenda ringkas (`OFF` berlabel `Libur`) dengan ikon swatch coklat kayu (`#8b5a2b` / `#92400e`), dan informasi grup/posisi aktif di bagian bawah kartu kalender.
+   - Legenda ringkas (`OFF` berlabel `Libur`) dengan ikon tag dua nada biru-zamrud kontras tinggi di Light & Dark Mode, dan informasi grup/posisi aktif di bagian bawah kartu kalender.
    - Indikator dot merah untuk perubahan jadwal yang belum dibaca; otomatis hilang setelah tanggal dibuka dan tersimpan di `localStorage`.
 
 4. **Riwayat (Halaman Penuh) & History Stack**
@@ -27,7 +27,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 
 5. **Shift Tahunan (Rotasi Tetap 28 Hari)**
    - Independen dari jadwal GAS Hub dan tidak pernah menampilkan kode lembur `I`/`II`; menghitung pola tetap 28 hari kontinu (`P`, `S`, `M`, `OFF`) untuk Grup `A`–`D` berbasis `Date.UTC` (acuan `2027-01-01`).
-   - Year Picker (`>= 2027`), dropdown pilih grup, serta daftar **Tanggal Merah** per kartu bulan (prioritas `holidays` dari GAS Hub dengan fallback bawaan).
+   - Year Picker (`>= 2027`), dropdown pilih grup, kotak tanggal dengan *outline* `1px solid` dan skala font lebih mudah dibaca, serta daftar **Tanggal Merah** per kartu bulan (prioritas `holidays` dari GAS Hub dengan fallback bawaan).
 
 6. **Pengaturan & Pengalaman Native iOS 13+ / Android**
    - Bottom navigation berada pada lapisan terpisah di luar `#app` sehingga benar-benar terkunci di dasar layar pada iOS dan Android tanpa tertutup baris/kartu terbawah.
@@ -40,20 +40,20 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
-├── index.html                  # Entry point HTML5 semantik (splash iOS-only, #bottom-nav-root terpisah, safe-area)
+├── index.html                  # Entry point HTML5 semantik (viewport-fit=cover, splash iOS-only, #bottom-nav-root terpisah)
 ├── manifest.webmanifest        # Manifest PWA (path relatif ./..., termasuk icon maskable)
-├── sw.js                       # Service Worker & cache versioning (v0.4.1)
+├── sw.js                       # Service Worker & cache versioning (v0.4.2)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── assets/
 │   ├── icons/                  # Ikon kalender garis terbuka 4 warna shift (SVG, PNG, maskable, apple-touch)
 │   └── splash/                 # Splash screen statis iOS >= 1170x2532 (Light #eef2f6 & Dark #090a0b)
 ├── css/
-│   └── styles.css              # Sistem desain CSS murni (tab bawah terkunci viewport, modal flush bawah, wizard, Light bebas #ffffff)
+│   └── styles.css              # Sistem desain CSS murni (tab bawah freeze, outline Shift Tahunan, skala font mobile, Light bebas #ffffff)
 ├── js/
-│   ├── app.js                  # Controller UI, panduan install HP, wizard setup, notifikasi, history stack, sinkronisasi GAS, & SW
+│   ├── app.js                  # Controller UI, panduan install HP Bahasa Indonesia, search anti-reset, wizard, notifikasi, history stack, & SW
 │   ├── data.js                 # Mesin tanggal WIB, parser sel bersih, deteksi perubahan, & rotasi 28 hari
-│   ├── icons.js                # Pustaka ikon SVG inline berwarna (termasuk swatch coklat kayu & ikon tombol wizard)
-│   └── state.js                # Manajemen state, preferensi notifikasi/setup, & cache localStorage (v0_4_1)
+│   ├── icons.js                # Pustaka ikon SVG inline berwarna & ikon panduan install inline currentColor
+│   └── state.js                # Manajemen state, preferensi notifikasi/setup, & cache localStorage (v0_4_2)
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
 ├── CHANGELOG.md                 # Catatan perubahan versi
 └── README.md                   # Dokumentasi utama repository

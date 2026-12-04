@@ -171,10 +171,8 @@ export function iconSvg(name, size = 18) {
     case 'palette':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.8C21 6.8 17 3 12 3z" fill="#8b5a2b" fill-opacity="0.28" stroke="#92400e" stroke-width="1.9" stroke-linejoin="round"/>
-          <circle cx="7.5" cy="10.5" r="1.4" fill="#10b981"/>
-          <circle cx="11.5" cy="7.5" r="1.4" fill="#f59e0b"/>
-          <circle cx="15.5" cy="10.5" r="1.4" fill="#8b5cf6"/>
+          <path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h4.38a3 3 0 0 1 2.12.88l5.12 5.12a2.5 2.5 0 0 1 0 3.54l-5.58 5.58a2.5 2.5 0 0 1-3.54 0L4.88 14A3 3 0 0 1 4 11.88V7.5Z" fill="#0ea5e9" fill-opacity="0.16" stroke="#0284c7" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="8.75" cy="8.75" r="1.65" fill="#10b981"/>
         </svg>
       `);
 
@@ -216,6 +214,25 @@ export function iconSvg(name, size = 18) {
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <path d="M12 3v11m0-11l-3.5 3.5M12 3l3.5 3.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M8 9H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'device-iphone':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="6.5" y="2.5" width="11" height="19" rx="2.7" fill="#cbd5e1" fill-opacity="0.35" stroke="#64748b" stroke-width="1.8"/>
+          <rect x="10" y="4.8" width="4" height="1.2" rx="0.6" fill="#64748b"/>
+          <path d="M10.5 19h3" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'device-android':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M7.5 8.5L5.8 5.6M16.5 8.5l1.7-2.9" stroke="#10b981" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M4.5 16.5a7.5 7.5 0 0 1 15 0v1.2a1.3 1.3 0 0 1-1.3 1.3H5.8a1.3 1.3 0 0 1-1.3-1.3v-1.2Z" fill="#3ddc84" fill-opacity="0.26" stroke="#10b981" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="9.2" cy="14" r="1.15" fill="#10b981"/>
+          <circle cx="14.8" cy="14" r="1.15" fill="#10b981"/>
         </svg>
       `);
 
@@ -327,6 +344,77 @@ export function iconSvg(name, size = 18) {
           <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/>
         </svg>
       `);
+  }
+}
+
+export function inlineStepIcon(name, size = 15) {
+  const wrap = (inner) =>
+    `<span class="inline-step-svg" aria-hidden="true">${inner}</span>`;
+
+  switch (name) {
+    case 'step-page-menu':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3" y="5" width="7" height="14" rx="1.8" stroke="currentColor" stroke-width="2"/>
+          <path d="M13 7.5h8M13 12h8M13 16.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'step-share':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 3v11m0-11l-3.5 3.5M12 3l3.5 3.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 9.5H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'step-add-home':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3.5" y="3.5" width="17" height="17" rx="3.8" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'step-install-dl':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 19.5h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'step-dots-v':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <circle cx="12" cy="5.5" r="2" fill="currentColor"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          <circle cx="12" cy="18.5" r="2" fill="currentColor"/>
+        </svg>
+      `);
+
+    case 'step-shortcut':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="4" y="3" width="16" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7.5v7m0 0l-3-3m3 3l3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'step-myshift':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M11 20H6.5A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5V11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 3.2V6.2M12 3.2V6.2M16 3.2V6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <rect x="7" y="9.5" width="4" height="2" rx="1" fill="#10b981"/>
+          <rect x="12.5" y="9.5" width="3.5" height="2" rx="1" fill="#f59e0b"/>
+          <circle cx="16.5" cy="16.5" r="4.5" stroke="currentColor" stroke-width="1.9"/>
+          <path d="M16.5 14.3v2.3l1.6 1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    default:
+      return '';
   }
 }
 

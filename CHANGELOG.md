@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.2] - 2026-12-04
+
+### Fixed
+- **Stabilitas Ketikan Pencarian Personil (Anti-Reset Keyboard Mobile)**: Memisahkan render wadah daftar personil (`#wizard-personnel-list` dan `#modal-personnel-list`) agar elemen `<input>` (`#onboarding-search` dan `#modal-person-search`) tetap terpasang di DOM tanpa *remount* maupun pemanggilan `.focus()`/`.setSelectionRange()` paksa setiap ketikan, mencegah keyboard angka/huruf di Android dan iOS melompat atau ter-reset saat mencari NIK/nama.
+- **Viewport Safe-Area & Bottom Bar iPhone**: Menetapkan `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">`, menambahkan `scroll-padding-bottom` pada `html`, serta menaikkan ukuran font `.text-input` ke `16px` agar kolom pencarian tidak memicu *auto-zoom* di iOS Safari.
+
+### Changed
+- **Kerapatan Sel Shift Bulanan & Outline Kotak Shift Tahunan**: Merapatkan tinggi sel kalender bulanan (`58px` mobile / `68px` desktop) dengan jarak angka tanggal dan pil shift lebih proporsional tanpa mengecilkan font `Shift Bulanan`, serta memberi *outline* `1px solid` dan peningkatan skala font pada seluruh kartu `Shift Tahunan` (termasuk judul bulan `15.5px`, kode tanggal/shift, dan daftar tanggal merah).
+- **Skala Readability Label Mobile & Ikon Legenda Baru**: Memperbesar label tab bawah (`12px`), legenda (`13px`), banner cache (`12.5px`), footer kalender (`13px`), riwayat, dan detail modal agar lebih nyaman dibaca di layar HP, serta memperbarui ikon `Keterangan Kode Shift` menjadi swatch tag biru-zamrud dua nada berkontras tinggi untuk Light & Dark Mode.
+- **Panduan Install HP Bahasa Indonesia Penuh**: Menyusun ulang panduan pemasangan khusus HP (iPhone Safari 4 langkah & Android Chrome 3 langkah) dengan nomor urut `1`–`4`/`1`–`3`, ikon header iPhone perak dan Android hijau, serta ikon SVG inline `currentColor` tepat di depan kata kunci berhuruf tebal.
+- **Versi & Service Worker (`v0.4.2`)**: Memperbarui `APP_VERSION` ke `v0.4.2`, cache Service Worker `./sw.js` ke `myshift-urea1b-v0.4.2`, dan migrasi kunci `localStorage` dari `v0_4_1` ke `v0_4_2`.
+
 ## [0.4.1] - 2026-12-04
 
 ### Fixed
