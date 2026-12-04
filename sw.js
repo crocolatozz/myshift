@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myshift-urea1b-v0.3.0';
+const CACHE_NAME = 'myshift-urea1b-v0.4.0';
 
 const PRECACHE_URLS = [
   './',
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   './assets/icons/favicon-32.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/icons/icon-maskable-512.png',
   './assets/icons/apple-touch-icon.png',
 ];
 

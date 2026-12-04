@@ -2,6 +2,19 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.0] - 2026-12-03
+
+### Added
+- **Gerbang Install PWA (`standalone` vs Browser Biasa)**: Saat dibuka melalui browser biasa, aplikasi menampilkan poster panduan instalasi (iOS Safari *Add to Home Screen* serta tombol install `beforeinstallprompt` untuk Android/Desktop). Splash screen kustom (`#app-splash` + `apple-touch-startup-image`) kini khusus berjalan pada PWA iOS ter-install sehingga Android/Samsung bebas *double splash*.
+- **Wizard Setup Awal Layar Penuh 4 Langkah (`100dvh`)**: Menggantikan pop-up onboarding dengan alur terpadu: (1) sambutan `myShift`, (2) pilih profil personil TKO Shift dengan pencarian langsung, (3) pemilih tema (`Gelap`/`Terang`/`Otomatis`) lengkap dengan pratinjau kartu langsung, dan (4) pengaturan notifikasi perubahan jadwal + pengingat H-1 (mencoba izin notifikasi browser dengan aman serta penjelasan transparan batasan web statis tanpa push server), disertai tombol **"Buka Ulang Setup Awal"** di tab `Pengaturan`.
+- **Deteksi Perubahan Jadwal & Pengingat H-1**: Membandingkan snapshot GAS Hub sebelumnya vs terbaru saat sinkronisasi (`detectPersonScheduleChanges`) serta mengecek jadwal besok (`checkHMinus1Reminder`), menampilkan toast dalam aplikasi dan notifikasi sistem bila diaktifkan serta diizinkan.
+- **Ikon Multi-Warna Baru & Maskable Icon**: Pembaruan `./assets/icons/` (termasuk `./assets/icons/icon-maskable-512.png`) bergaya kalender cool slate (`#cbd5e1`/`#94a3b8` + stroke `#334155`, tanpa putih `#ffffff` maupun hitam pekat), cincin metalik, jam perak, dan pil jadwal multi-warna (`#10b981`, `#38bdf8`, `#f59e0b`, `#fb7185`), serta regen set splash iOS `1170x2532`+.
+
+### Changed
+- **Penyempurnaan Layout iOS 13+**: Header diturunkan lebih aman di bawah *notch* (`env(safe-area-inset-top)` + padding tambahan), `backdrop-filter` blur bertumpuk pada header dan bottom bar dihapus agar *scrolling* mulus, serta modal pencarian ganti personil dikunci ke tinggi tetap (`height: min(72dvh, 560px)`) agar tidak menyusut saat mengetik.
+- **Pembersihan Teks Deskripsi Shift & Legenda**: Menghapus seluruh karakter pemisah `"•"` dan kata `"Posisi"` berulang pada keterangan shift/riwayat (`Lembur 4 Jam ...`), menghapus duplikasi judul kode dengan deskripsi (`TRAINING`, `SPPD`), tidak menambahkan keterangan ekstra pada sel teks bebas (`LIBURAN`, `PATIGENI`, `SINERGI`), merangkum legenda `OFF` menjadi `"Libur"`, serta mengubah ikon palet legenda menjadi krem (`#f3e5ab` / `#fde68a`).
+- **Service Worker & Cache Schema (`v0.4.0`)**: Pembaruan `CACHE_NAME` menjadi `myshift-urea1b-v0.4.0` dengan precache `icon-maskable-512.png` dan migrasi otomatis kunci `localStorage` ke `v0_4_0`.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

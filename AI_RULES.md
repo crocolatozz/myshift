@@ -18,18 +18,23 @@ Panduan pengembangan dan batasan arsitektur untuk proyek **myShift — Schedule 
   - Menu pilih/ganti personil hanya menampilkan **Nama** dan **NIK** saja tanpa mengunci grup atau jabatan statis.
 - **Shift Tahunan Independen (Rotasi Tetap 28 Hari)**:
   - Tab `Shift Tahunan` dilarang membaca jadwal GAS Hub atau menampilkan kode `I`/`II`.
-  - Gunakan rotasi deterministik 28 hari (`P`, `S`, `M`, `OFF`) berbasis `Math.floor(Date.UTC(year, monthIndex, day) / 86400000)` dengan acuan `2027-01-01` (Grup `A` = `P`, `B` = `S`, `C` = `M`, `D` = `OFF`).
+  - Gunakan rotasi deterministik 28 hari (`P`, `S`, `M`, `OFF`) berbasis `Math.floor(Date.UTC(year, monthIndex, day) / 86400000)` dengan acuan `2027-01-01` (Grup `A` = `M`, `B` = `OFF`, `C` = `S`, `D` = `P`, menggunakan modulo aman untuk semua offset).
 - **Parser Sel Non-Templat & Hari Libur**:
   - Pertahankan `rawValue` pada detail tanggal & riwayat. Dukung tukar murni (`I/II`), lembur 4 jam (`+` dengan jam `15:00–19:00` untuk `P` dan `19:00–23:00` untuk `M`), posisi non-templat (`*`), serta kelompok cuti/izin (`CUTI`, `CUBES`/*Cuti Besar*, `SAKIT`, `IZIN`, `DISPEN`, `SPPD`).
+  - Dilarang memakai karakter `"•"` atau pengulangan kata `"Posisi"` dalam deskripsi shift, hindari duplikasi deskripsi yang sama persis dengan kode pil (`TRAINING`, `SPPD`), serta tampilkan sel teks bebas custom (`LIBURAN`, `PATIGENI`, `SINERGI`) secara bersih tanpa keterangan tambahan.
   - Prioritaskan `holidays` dari JSON GAS Hub bila valid, dengan fallback daftar libur bawaan mulai 2027.
 - **Zona Waktu & Format Tanggal**:
   - Kunci seluruh parsing periode GAS, hari aktif, dan timestamp di zona **WIB (`Asia/Jakarta`, UTC+7)** tanpa menampilkan tulisan `"WIB"` di UI.
   - Format tanggal detail/kalender: `DD/MM/YYYY`, format daftar riwayat: `01 JAN 2027`, dan format waktu edit: `Diubah DD/MM/YYYY HH:mm`.
 
 ## 3. Aturan Visual, UI & Interaksi
-- **Nama & Navigasi**: Aplikasi bernama **myShift** (subtitle **Schedule Shift Urea 1B**) dengan 3 tab bawah `fixed` (`Shift Bulanan`, `Shift Tahunan`, `Pengaturan`) serta halaman penuh `Riwayat`. Gunakan *history stack* (`pushState`/`replaceState`/`popstate`) agar tombol Back menutup modal/halaman secara bersih.
-- **Baseline iOS 13+ (iPhone 13+)**: Gunakan `env(safe-area-inset-top)` pada header, `env(safe-area-inset-bottom)` pada bottom navigation, padding bawah memadai pada konten utama, non-zoom tanpa memblokir klik cepat, non-seleksi teks antarmuka, dan hidden visual scrollbar.
-- **Light Mode Tanpa `#ffffff` & Kontras Dark Mode**: Light Mode wajib bebas warna putih murni `#ffffff` (`#eef2f6`/`#f7f9fc`), dengan sel kalender lega dan lencana kode shift merapat di tepi bawah sel serta kontras lencana yang tajam di Dark Mode.
+- **Gerbang PWA & Wizard Setup 4 Langkah**:
+  - Aplikasi membedakan mode browser biasa (menampilkan halaman panduan instalasi PWA) dan mode ter-install/standalone (menjalankan aplikasi utama).
+  - Splash screen kustom (`#app-splash` + `apple-touch-startup-image`) hanya aktif di iOS PWA ter-install; browser biasa dan Android/Samsung tidak menampilkan splash ganda.
+  - Onboarding menggunakan wizard layar penuh 4 langkah (`100dvh`): sambutan, pilih personil, tema dengan pratinjau langsung, dan preferensi notifikasi (dapat dibuka ulang dari `Pengaturan`).
+- **Nama & Navigasi**: Aplikasi bernama **myShift** (subtitle **Schedule Shift Urea 1B**) dengan 3 tab bawah `fixed` (`Shift Bulanan`, `Shift Tahunan`, `Pengaturan`) serta halaman penuh `Riwayat`. Gunakan *history stack* (`pushState`/`replaceState`/`popstate`) agar tombol Back menutup modal/halaman secara bersih, serta jaga modal pencarian personil memiliki tinggi tetap agar tidak menyusut saat mengetik.
+- **Baseline iOS 13+ (iPhone 13+)**: Gunakan `env(safe-area-inset-top)` + jarak aman notch pada header tanpa `backdrop-filter` blur bertumpuk, `env(safe-area-inset-bottom)` pada bottom navigation, padding bawah memadai pada konten utama, `touch-action: manipulation` untuk anti-zoom tanpa memblokir klik cepat, non-seleksi teks antarmuka, dan hidden visual scrollbar.
+- **Light Mode Tanpa `#ffffff` & Kontras Dark Mode**: Light Mode dan ikon aplikasi wajib bebas warna putih murni `#ffffff` (`#eef2f6`/`#f7f9fc` pada UI; slate `#cbd5e1`/`#94a3b8` + `#334155` pada ikon), sel kalender lega dengan kode merapat di tepi bawah, kontras lencana tajam di Dark Mode, legenda `OFF` berlabel `Libur`, dan ikon palet legenda krem (`#f3e5ab`/`#fde68a`).
 - **Toast & Aksi Aman**: Gunakan satu slot toast terpusat di bawah header dengan reset timer otomatis. Tidak ada fitur simulasi tanggal uji maupun reset data di halaman Pengaturan.
 - **Ikonografi & Dialog**: Gunakan SVG inline berwarna atau aset ikon/splash resmi di `./assets/` (dilarang memakai emoji mentah sebagai ikon UI). Dilarang menggunakan `window.alert()`, `window.confirm()`, atau `window.prompt()`.
 - **Kredit Wajib**: Tampilkan kredit di footer/tentang aplikasi dengan format tepat: `© 2026 — Developed by FIKRI`.

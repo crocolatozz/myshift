@@ -1,44 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
-  <style>
-    .ink-stroke { stroke: #0f172a; }
-    .pill-a { fill: #059669; }
-    .pill-b { fill: #10b981; }
-    .pill-c { fill: #34d399; }
-    @media (prefers-color-scheme: dark) {
-      .ink-stroke { stroke: #f8fafc; }
-      .pill-a { fill: #10b981; }
-      .pill-b { fill: #34d399; }
-      .pill-c { fill: #6ee7b7; }
-    }
-  </style>
+  <!-- Calendar Card Base (Neutral Cool Slate, Non-#ffffff) -->
+  <rect x="48" y="82" width="416" height="374" rx="54" fill="#cbd5e1" />
 
-  <!-- Calendar Outer Frame (Open bottom-right around the clock badge) -->
+  <!-- Top Metallic Calendar Header Strip -->
   <path
-    class="ink-stroke"
-    d="M 238 468 H 104 A 56 56 0 0 1 48 412 V 134 A 56 56 0 0 1 104 78 H 408 A 56 56 0 0 1 464 134 V 242"
-    stroke-width="38"
-    stroke-linecap="round"
+    d="M 48 136 A 54 54 0 0 1 102 82 H 410 A 54 54 0 0 1 464 136 V 166 H 48 Z"
+    fill="#94a3b8"
+  />
+  <line x1="48" y1="166" x2="464" y2="166" stroke="#334155" stroke-width="22" />
+
+  <!-- Calendar Outer Frame Border -->
+  <rect
+    x="48"
+    y="82"
+    width="416"
+    height="374"
+    rx="54"
+    stroke="#334155"
+    stroke-width="24"
     stroke-linejoin="round"
   />
 
-  <!-- Top 3 Binding Pegs (Calendar.png foundation) -->
-  <line class="ink-stroke" x1="142" y1="36" x2="142" y2="108" stroke-width="38" stroke-linecap="round" />
-  <line class="ink-stroke" x1="256" y1="36" x2="256" y2="108" stroke-width="38" stroke-linecap="round" />
-  <line class="ink-stroke" x1="370" y1="36" x2="370" y2="108" stroke-width="38" stroke-linecap="round" />
+  <!-- Top 3 Metallic Spiral Binding Rings -->
+  <rect x="132" y="34" width="32" height="76" rx="16" fill="#94a3b8" stroke="#334155" stroke-width="18" />
+  <rect x="240" y="34" width="32" height="76" rx="16" fill="#94a3b8" stroke="#334155" stroke-width="18" />
+  <rect x="348" y="34" width="32" height="76" rx="16" fill="#94a3b8" stroke="#334155" stroke-width="18" />
 
-  <!-- Clean Connected Colored Pills (Shift Accent, Zero Stray Dots) -->
-  <rect class="pill-b" x="108" y="176" width="152" height="40" rx="20" />
-  <rect class="pill-c" x="284" y="176" width="118" height="40" rx="20" />
-  <rect class="pill-c" x="108" y="254" width="134" height="40" rx="20" />
-  <rect class="pill-a" x="108" y="332" width="112" height="40" rx="20" />
+  <!-- Multi-Color Shift Grid Pills (Emerald, Sky, Amber, Rose) -->
+  <rect x="94" y="204" width="124" height="40" rx="20" fill="#10b981" />
+  <rect x="236" y="204" width="90" height="40" rx="20" fill="#38bdf8" />
+  <rect x="344" y="204" width="74" height="40" rx="20" fill="#f59e0b" />
 
-  <!-- Overlapping Monochrome Clock Badge -->
-  <circle class="ink-stroke" cx="378" cy="378" r="96" stroke-width="38" />
+  <rect x="94" y="274" width="76" height="40" rx="20" fill="#f59e0b" />
+  <rect x="188" y="274" width="72" height="40" rx="20" fill="#fb7185" />
+
+  <rect x="94" y="344" width="144" height="40" rx="20" fill="#10b981" />
+
+  <!-- Bottom-Right Silvery Gray Clock Badge with Contrasting Hands -->
+  <circle cx="378" cy="378" r="98" fill="#cbd5e1" stroke="#334155" stroke-width="24" />
+  <circle cx="378" cy="378" r="76" fill="#e2e8f0" />
   <path
-    class="ink-stroke"
-    d="M 378 332 V 378 L 414 396"
-    stroke-width="36"
+    d="M 378 326 V 378"
+    stroke="#0f172a"
+    stroke-width="22"
     stroke-linecap="round"
-    stroke-linejoin="round"
   />
+  <path
+    d="M 378 378 L 418 400"
+    stroke="#059669"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+  <circle cx="378" cy="378" r="14" fill="#0f172a" />
 </svg>

@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.3.0)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.0)
  */
 
 import {
@@ -13,6 +13,8 @@ import {
   MONTH_UPPER_SHORT_ID,
   SHIFT_GROUPS,
   WEEKDAYS_SHORT_ID,
+  detectPersonScheduleChanges,
+  formatCleanShiftDescription,
   formatDateDDMMYYYY,
   formatDateShortUpper,
   formatMonthPickerLabel,
@@ -28,6 +30,7 @@ import {
   getRealCurrentContext,
   getRealWibNow,
   getShiftCategoryClass,
+  getTomorrowWibDateKey,
   getYearlyDayShiftCode,
   isMonthPublished,
   makeDateKey,
@@ -56,16 +59,45 @@ let isSyncing = false;
 let isUsingCacheFallback = hubData.sourceMode !== 'live';
 let lastSyncCompletedAt = 0;
 let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson', payload?: any }
+let setupStep = 1; // 1 | 2 | 3 | 4
 let onboardingSearch = '';
-let onboardingSelectedNik = hubData.personnel[0]?.nik || '';
+let onboardingSelectedNik = state.lockedNik || hubData.personnel[0]?.nik || '';
 let modalSearchQuery = '';
 let monthPickerYear = state.viewYear;
 let toastTimer = null;
 let splashDismissed = false;
+let deferredInstallPrompt = null;
 
 const appEl = document.getElementById('app');
 const modalRootEl = document.getElementById('modal-root');
 const toastRootEl = document.getElementById('toast-root');
+
+/* ==========================================================================
+   PWA Standalone Detection & Platform Helpers
+   ========================================================================== */
+
+function isStandalonePwa() {
+  try {
+    const mqlStandalone =
+      window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    const navStandalone = window.navigator && window.navigator.standalone === true;
+    return Boolean(mqlStandalone || navStandalone);
+  } catch {
+    return false;
+  }
+}
+
+function isIosDevice() {
+  try {
+    const ua = (window.navigator?.userAgent || '').toLowerCase();
+    return (
+      /iphone|ipad|ipod/.test(ua) ||
+      (window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1)
+    );
+  } catch {
+    return false;
+  }
+}
 
 /* ==========================================================================
    Helpers & Security Escaping
@@ -122,6 +154,126 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
 }
 
 /* ==========================================================================
+   Notification API & Safe H-1 / Change Alert Helpers
+   ========================================================================== */
+
+function getNotificationPermissionStatus() {
+  try {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return 'unsupported';
+    }
+    return window.Notification.permission || 'default';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+function getNotificationStatusLabel(status) {
+  switch (status) {
+    case 'granted':
+      return 'Diizinkan';
+    case 'denied':
+      return 'Diblokir';
+    case 'default':
+      return 'Belum Diizinkan';
+    default:
+      return 'Tidak Didukung';
+  }
+}
+
+async function requestNotificationPermissionSafely() {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    showToast('warning', 'Perangkat atau browser ini belum mendukung notifikasi web.');
+    return 'unsupported';
+  }
+  try {
+    let result = window.Notification.permission;
+    if (result === 'default') {
+      const req = window.Notification.requestPermission();
+      if (req && typeof req.then === 'function') {
+        result = await req;
+      } else {
+        result = await new Promise((resolve) => {
+          try {
+            window.Notification.requestPermission(resolve);
+          } catch {
+            resolve('default');
+          }
+        });
+      }
+    }
+
+    if (result === 'granted') {
+      showToast('success', 'Izin notifikasi berhasil diaktifkan.');
+      showSystemNotification('myShift Aktif', 'Notifikasi perubahan jadwal & pengingat H-1 siap digunakan.');
+    } else if (result === 'denied') {
+      showToast('warning', 'Izin notifikasi ditolak. Aktifkan melalui pengaturan aplikasi/perangkat.');
+    } else {
+      showToast('info', 'Permintaan izin notifikasi belum disetujui.');
+    }
+    render();
+    return result;
+  } catch {
+    showToast('warning', 'Izin notifikasi tidak dapat diminta pada konteks ini.');
+    render();
+    return getNotificationPermissionStatus();
+  }
+}
+
+async function showSystemNotification(title, body) {
+  if (getNotificationPermissionStatus() !== 'granted') return;
+  const options = {
+    body,
+    icon: './assets/icons/icon-192.png',
+    badge: './assets/icons/favicon-32.png',
+    tag: 'myshift-urea1b-alert',
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, options);
+        return;
+      }
+    }
+  } catch {
+    // Fallback ke constructor Notification standar
+  }
+  try {
+    // eslint-disable-next-line no-new
+    new window.Notification(title, options);
+  } catch {
+    // Abaikan jika browser mewajibkan SW notification
+  }
+}
+
+function checkHMinus1Reminder() {
+  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik || !state.notifyHMinus1) {
+    return;
+  }
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  if (!person) return;
+
+  const tomorrowKey = getTomorrowWibDateKey();
+  if (state.lastHMinus1NotifiedDateKey === tomorrowKey) return;
+
+  const { year, monthIndex, day } = parseDateKey(tomorrowKey);
+  if (!isMonthPublished(year, monthIndex, hubData)) return;
+
+  const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+  if (!detail.published || !detail.code) return;
+
+  const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
+  const labelText = cleanDesc ? `${detail.code} (${cleanDesc})` : detail.code;
+  const hoursSuffix = detail.hours && detail.hours !== '-' ? ` (${detail.hours})` : '';
+  const body = `Besok ${formatDateDDMMYYYY(tomorrowKey)}: ${labelText}${hoursSuffix}`;
+
+  updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
+  showToast('info', `Pengingat H-1: ${body}`);
+  showSystemNotification('Pengingat Shift Besok', body);
+}
+
+/* ==========================================================================
    History Stack Manager (history.replaceState / pushState / popstate)
    ========================================================================== */
 
@@ -132,6 +284,8 @@ function buildNavSnapshot(depthOverride = null) {
       : Number(window.history.state?.depth || 0);
   return {
     __myshift: true,
+    setupCompleted: Boolean(state.setupCompleted),
+    setupStep,
     activeTab: state.activeTab,
     previousView: state.previousView,
     modal: activeModal
@@ -144,6 +298,8 @@ function buildNavSnapshot(depthOverride = null) {
 function isSameNavSnapshot(a, b) {
   if (!a || !b) return false;
   return (
+    a.setupCompleted === b.setupCompleted &&
+    a.setupStep === b.setupStep &&
     a.activeTab === b.activeTab &&
     JSON.stringify(a.modal || null) === JSON.stringify(b.modal || null)
   );
@@ -151,8 +307,7 @@ function isSameNavSnapshot(a, b) {
 
 function initHistoryStack() {
   try {
-    const snap = buildNavSnapshot(0);
-    window.history.replaceState(snap, '', window.location.href);
+    window.history.replaceState(buildNavSnapshot(0), '', window.location.href);
   } catch {
     // Abaikan jika history API dibatasi sandbox
   }
@@ -195,6 +350,9 @@ window.addEventListener('popstate', (event) => {
     if (activeModal?.type === 'monthPicker') {
       monthPickerYear = state.viewYear;
     }
+    if (!state.setupCompleted && typeof snap.setupStep === 'number') {
+      setupStep = Math.max(1, Math.min(4, snap.setupStep));
+    }
     state = {
       ...state,
       activeTab: snap.activeTab || 'monthly',
@@ -207,6 +365,12 @@ window.addEventListener('popstate', (event) => {
   }
 
   // Jaga agar tombol back tidak menutup aplikasi secara tidak sengaja dan tanpa loop
+  if (!state.setupCompleted && setupStep > 1) {
+    setupStep = Math.max(1, setupStep - 1);
+    render();
+    replaceNavEntry(0);
+    return;
+  }
   if (activeModal !== null || state.activeTab !== 'monthly') {
     activeModal = null;
     state = { ...state, activeTab: 'monthly', previousView: 'monthly' };
@@ -272,11 +436,11 @@ function showToast(type, message) {
   toastTimer = setTimeout(() => {
     if (toastRootEl) toastRootEl.innerHTML = '';
     toastTimer = null;
-  }, 3000);
+  }, 3200);
 }
 
 /* ==========================================================================
-   Navigation & Google Apps Script Hub Sync (With Anti-Spam & Timeout Guard)
+   Navigation & Google Apps Script Hub Sync (With Diff Alert & Anti-Spam)
    ========================================================================== */
 
 function navigateMonth(delta) {
@@ -360,7 +524,8 @@ async function syncWithGas({ silent = false } = {}) {
       throw new Error('Respons server jadwal tidak valid');
     }
 
-    const prevSig = getHubDataSignature(hubData);
+    const prevHub = hubData;
+    const prevSig = getHubDataSignature(prevHub);
     const nextHub = normalizeHubData(payload, 'live');
     const nextSig = getHubDataSignature(nextHub);
 
@@ -369,13 +534,28 @@ async function syncWithGas({ silent = false } = {}) {
     isUsingCacheFallback = false;
 
     if (
-      !state.lockedNik &&
+      (!state.setupCompleted || !state.lockedNik) &&
       !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
     ) {
       onboardingSelectedNik = hubData.personnel[0]?.nik || '';
     }
 
-    if (!silent) {
+    const activePerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
+    const personDiff =
+      state.setupCompleted && activePerson
+        ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
+        : { count: 0, changedDates: [] };
+
+    if (personDiff.count > 0) {
+      const msg =
+        personDiff.count === 1
+          ? `Perubahan jadwal terdeteksi pada ${formatDateShortUpper(personDiff.changedDates[0].dateKey)}.`
+          : `Terdeteksi ${personDiff.count} perubahan jadwal baru untuk Anda.`;
+      showToast('info', msg);
+      if (state.notifyOnScheduleChange) {
+        showSystemNotification('myShift — Perubahan Jadwal', msg);
+      }
+    } else if (!silent) {
       if (nextSig !== prevSig) {
         showToast('success', 'Data jadwal terbaru berhasil dimuat.');
       } else {
@@ -398,54 +578,206 @@ async function syncWithGas({ silent = false } = {}) {
       lastSyncCompletedAt = Date.now();
     }
     render();
+    checkHMinus1Reminder();
   }
 }
 
 /* ==========================================================================
-   Onboarding Renderer
+   Gerbang Install PWA (Tampil di Browser Biasa Sebelum Di-Install)
    ========================================================================== */
 
-function renderOnboarding() {
-  const query = onboardingSearch.trim().toLowerCase();
-  const filtered = hubData.personnel.filter(
-    (p) => p.nama.toLowerCase().includes(query) || p.nik.includes(query)
-  );
+function renderInstallGate() {
+  const ios = isIosDevice();
+  const hasPrompt = Boolean(deferredInstallPrompt);
 
   return `
-    <div class="onboarding-wrap">
-      <section class="onboarding-card" aria-label="Pengaturan Awal Profil">
-        <div class="onboarding-header">
-          <div class="onboarding-brand-icon">
-            <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="28" height="28" class="onboarding-brand-img" />
+    <div class="install-gate-wrap">
+      <section class="install-gate-card" aria-label="Panduan Instalasi Aplikasi myShift">
+        <div class="install-brand-row">
+          <div class="install-brand-badge">
+            <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="42" height="42" class="install-brand-img" />
           </div>
           <div>
-            <h1 class="onboarding-title">myShift</h1>
-            <p class="onboarding-desc">
-              Schedule Shift Urea 1B — Pilih 1 personil TKO Shift untuk memantau jadwal.
-            </p>
+            <h1 class="install-brand-title">myShift</h1>
+            <p class="install-brand-subtitle">Schedule Shift Urea 1B • ${escapeHtml(APP_VERSION)}</p>
           </div>
         </div>
 
-        <div class="form-field">
-          <label class="form-label" for="onboarding-search">
-            ${iconSvg('user', 16)}
-            <span>Personil TKO Shift</span>
-          </label>
-          <div class="search-input-wrap">
-            <span class="search-input-icon">${iconSvg('search', 16)}</span>
-            <input
-              id="onboarding-search"
-              type="search"
-              class="text-input"
-              placeholder="Cari nama atau NIK..."
-              value="${escapeHtml(onboardingSearch)}"
-              autocomplete="off"
-            />
+        <div class="install-notice-box">
+          Aplikasi ini dirancang khusus dijalankan setelah dipasang ke Layar Utama (mode aplikasi ter-install) untuk tampilan layar penuh bebas bilah browser, cache offline, dan dukungan izin notifikasi jadwal.
+        </div>
+
+        ${
+          hasPrompt
+            ? `
+              <button type="button" id="btn-pwa-install" class="btn-emerald" style="width:100%;">
+                ${iconSvg('download', 18)}
+                <span>Install Aplikasi Sekarang</span>
+              </button>
+            `
+            : ''
+        }
+
+        ${
+          ios
+            ? `
+              <div class="install-steps-card">
+                <h2 class="install-steps-heading">
+                  ${iconSvg('share-ios', 18)}
+                  <span>Cara Pasang di iPhone / iPad (Safari)</span>
+                </h2>
+                <ol class="install-step-list">
+                  <li class="install-step-item">
+                    <span class="install-step-num">1</span>
+                    <span>Ketuk ikon <strong>Bagikan (Share)</strong> berbentuk kotak panah ke atas pada bilah Safari.</span>
+                  </li>
+                  <li class="install-step-item">
+                    <span class="install-step-num">2</span>
+                    <span>Gulir ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</span>
+                  </li>
+                  <li class="install-step-item">
+                    <span class="install-step-num">3</span>
+                    <span>Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas, lalu buka <strong>myShift</strong> dari Layar Utama.</span>
+                  </li>
+                </ol>
+              </div>
+            `
+            : `
+              <div class="install-steps-card">
+                <h2 class="install-steps-heading">
+                  ${iconSvg('plus-square', 18)}
+                  <span>Cara Pasang di Browser (${ios ? 'Safari' : 'Chrome / Edge / Android'})</span>
+                </h2>
+                <ol class="install-step-list">
+                  <li class="install-step-item">
+                    <span class="install-step-num">1</span>
+                    <span>Ketuk tombol <strong>Install Aplikasi</strong> di atas jika tersedia, atau buka menu browser (ikon titik tiga).</span>
+                  </li>
+                  <li class="install-step-item">
+                    <span class="install-step-num">2</span>
+                    <span>Pilih <strong>Install aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</span>
+                  </li>
+                  <li class="install-step-item">
+                    <span class="install-step-num">3</span>
+                    <span>Setelah terpasang, buka aplikasi <strong>myShift</strong> dari ikon layar utama untuk memulai setup awal.</span>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="install-steps-card">
+                <h2 class="install-steps-heading">
+                  ${iconSvg('share-ios', 18)}
+                  <span>Pengguna iPhone / Safari</span>
+                </h2>
+                <div class="install-step-item">
+                  <span>Buka halaman ini di <strong>Safari</strong>, ketuk ikon <strong>Bagikan</strong>, lalu pilih <strong>Tambah ke Layar Utama</strong>.</span>
+                </div>
+              </div>
+            `
+        }
+
+        <div class="about-credit">© 2026 — Developed by FIKRI</div>
+      </section>
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   Setup Wizard 4 Halaman Full-Screen (100dvh, Aman Keyboard & Safe Area)
+   ========================================================================== */
+
+function renderSetupWizard() {
+  const stepTitles = [
+    'Selamat Datang',
+    'Pilih Personil TKO Shift',
+    'Atur Tema Tampilan',
+    'Notifikasi & Pengingat',
+  ];
+  const progressBars = [1, 2, 3, 4]
+    .map((n) => `<span class="wizard-progress-seg ${n <= setupStep ? 'is-active' : ''}"></span>`)
+    .join('');
+
+  let bodyHtml = '';
+  let footerHtml = '';
+
+  if (setupStep === 1) {
+    bodyHtml = `
+      <div class="wizard-hero-card">
+        <div class="wizard-hero-icon">
+          <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="48" height="48" class="install-brand-img" />
+        </div>
+        <div>
+          <h1 class="wizard-heading">Selamat datang di myShift</h1>
+          <p class="wizard-lead" style="margin-top:8px;">
+            Schedule Shift Urea 1B — Pantau jadwal shift bulanan, riwayat perubahan, dan rotasi 28 hari tahunan mulai Januari 2027 dalam satu tampilan ringan.
+          </p>
+        </div>
+        <div class="wizard-feature-list">
+          <div class="wizard-feature-row">
+            ${iconSvg('tab-calendar', 20)}
+            <span>Kalender shift bulanan sinkron langsung dengan GAS Hub</span>
           </div>
-          <div class="personnel-picker-list" role="listbox" aria-label="Daftar personil TKO Shift">
-            ${
-              filtered.length === 0
-                ? `<div style="padding:14px;font-size:13.5px;color:var(--text-secondary);text-align:center;">Personil tidak ditemukan.</div>`
+          <div class="wizard-feature-row">
+            ${iconSvg('tab-yearly', 20)}
+            <span>Rotasi tetap 28 hari untuk Grup A, B, C, dan D mulai 2027</span>
+          </div>
+          <div class="wizard-feature-row">
+            ${iconSvg('bell', 20)}
+            <span>Notifikasi perubahan jadwal dan pengingat shift H-1</span>
+          </div>
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-emerald" data-wizard-next="2">
+        <span>Mulai Pengaturan</span>
+        ${iconSvg('arrow-right', 17)}
+      </button>
+    `;
+  } else if (setupStep === 2) {
+    const listAll = Array.isArray(hubData?.personnel) ? hubData.personnel : [];
+    const query = onboardingSearch.trim().toLowerCase();
+    const filtered = listAll.filter(
+      (p) =>
+        (p.nama || '').toLowerCase().includes(query) ||
+        String(p.nik || '').includes(query)
+    );
+
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil TKO Shift</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Pilih 1 profil personil yang akan dikunci sebagai jadwal utama Anda.
+        </p>
+      </div>
+
+      <div class="wizard-step2-wrap">
+        <div class="search-input-wrap">
+          <span class="search-input-icon">${iconSvg('search', 16)}</span>
+          <input
+            id="onboarding-search"
+            type="search"
+            class="text-input"
+            placeholder="Cari nama atau NIK..."
+            value="${escapeHtml(onboardingSearch)}"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="wizard-personnel-list" role="listbox" aria-label="Daftar personil TKO Shift">
+          ${
+            listAll.length === 0
+              ? `
+                <div class="wizard-empty-guard">
+                  <div>Data personil belum termuat atau kosong.</div>
+                  <button type="button" id="btn-wizard-reload-data" class="btn-secondary" ${isSyncing ? 'disabled' : ''}>
+                    ${iconSvg('refresh', 16)}
+                    <span>${isSyncing ? 'Memuat Data...' : 'Muat Ulang Data'}</span>
+                  </button>
+                </div>
+              `
+              : filtered.length === 0
+                ? `<div class="wizard-empty-guard">Tidak ada personil yang cocok dengan pencarian Anda.</div>`
                 : filtered
                     .map((p) => {
                       const isSel = p.nik === onboardingSelectedNik;
@@ -466,32 +798,152 @@ function renderOnboarding() {
                       `;
                     })
                     .join('')
-            }
+          }
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="1">Kembali</button>
+      <button type="button" class="btn-emerald" data-wizard-next="3" ${onboardingSelectedNik ? '' : 'disabled'}>
+        <span>Lanjut</span>
+      </button>
+    `;
+  } else if (setupStep === 3) {
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Atur Tema Tampilan</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Pilih tampilan Gelap, Terang bebas putih silau, atau Ikuti Perangkat dengan pratinjau langsung.
+        </p>
+      </div>
+
+      <div class="segmented-control" role="group" aria-label="Pilihan tema">
+        <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
+      </div>
+
+      <div class="theme-preview-card" aria-label="Pratinjau langsung tema">
+        <div class="theme-preview-header">
+          <span>Pratinjau Langsung • JANUARI</span>
+          <span class="about-source-pill is-live">Urea 1B</span>
+        </div>
+        <div class="theme-preview-row">
+          <div class="theme-preview-cell">
+            <span class="day-num">1</span>
+            ${renderShiftPill('P', 'P')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">2</span>
+            ${renderShiftPill('S', 'S')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">3</span>
+            ${renderShiftPill('M', 'M')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">4</span>
+            ${renderShiftPill('OFF', 'OFF')}
           </div>
         </div>
-
-        <div class="form-field">
-          <div class="form-label">
-            ${iconSvg('theme', 16)}
-            <span>Tema Tampilan</span>
-          </div>
-          <div class="segmented-control" role="group" aria-label="Pilihan tema">
-            <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
-            <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
-            <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
-          </div>
+        <div style="font-size:12.5px;color:var(--text-secondary);">
+          Tema ini dapat diubah kapan saja melalui tab Pengaturan.
         </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="2">Kembali</button>
+      <button type="button" class="btn-emerald" data-wizard-next="4">
+        <span>Lanjut</span>
+      </button>
+    `;
+  } else {
+    const permStatus = getNotificationPermissionStatus();
+    const permLabel = getNotificationStatusLabel(permStatus);
 
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Notifikasi &amp; Pengingat</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Atur pemberitahuan perubahan jadwal dan pengingat shift hari berikutnya.
+        </p>
+      </div>
+
+      <div class="toggle-card">
+        <div class="toggle-card-info">
+          <div class="toggle-card-title">Notifikasi Perubahan Jadwal</div>
+          <div class="toggle-card-desc">Beri tahu setiap kali sinkronisasi mendeteksi perubahan jadwal.</div>
+        </div>
         <button
           type="button"
-          id="btn-onboarding-save"
-          class="btn-primary"
-          style="width:100%;"
-          ${onboardingSelectedNik ? '' : 'disabled'}
+          class="switch-btn ${state.notifyOnScheduleChange ? 'is-on' : ''}"
+          data-toggle-notify="change"
+          role="switch"
+          aria-checked="${state.notifyOnScheduleChange ? 'true' : 'false'}"
+          aria-label="Notifikasi perubahan jadwal"
         >
-          <span>Simpan Profil</span>
+          <span class="switch-knob"></span>
         </button>
-      </section>
+      </div>
+
+      <div class="toggle-card">
+        <div class="toggle-card-info">
+          <div class="toggle-card-title">Pengingat Shift H-1</div>
+          <div class="toggle-card-desc">Ingatkan jadwal shift hari berikutnya saat aplikasi dibuka pada hari H-1.</div>
+        </div>
+        <button
+          type="button"
+          class="switch-btn ${state.notifyHMinus1 ? 'is-on' : ''}"
+          data-toggle-notify="h1"
+          role="switch"
+          aria-checked="${state.notifyHMinus1 ? 'true' : 'false'}"
+          aria-label="Pengingat shift H-1"
+        >
+          <span class="switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="notif-status-box">
+        <div class="about-version-row">
+          <span>Status Izin Perangkat</span>
+          <span class="about-source-pill ${permStatus === 'granted' ? 'is-live' : 'is-cache'}">${escapeHtml(permLabel)}</span>
+        </div>
+        <button
+          type="button"
+          id="btn-request-notif-permission"
+          class="btn-secondary"
+          style="width:100%;"
+          ${permStatus === 'unsupported' ? 'disabled' : ''}
+        >
+          ${iconSvg('bell', 17)}
+          <span>${permStatus === 'granted' ? 'Izin Notifikasi Sudah Aktif' : 'Aktifkan Izin Notifikasi'}</span>
+        </button>
+        <div style="font-size:12px;line-height:1.5;color:var(--text-secondary);">
+          Catatan: Sebagai aplikasi web statis tanpa push server eksternal, deteksi perubahan jadwal berjalan saat sinkronisasi atau aplikasi aktif, dan pengingat H-1 berjalan saat aplikasi dibuka/dicek pada hari H-1.
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="3">Kembali</button>
+      <button type="button" id="btn-onboarding-save" class="btn-emerald" ${onboardingSelectedNik ? '' : 'disabled'}>
+        <span>Selesai &amp; Masuk</span>
+      </button>
+    `;
+  }
+
+  return `
+    <div class="wizard-screen" aria-label="Setup Awal Aplikasi">
+      <div class="wizard-topbar">
+        <div class="wizard-step-meta">
+          <span>Langkah ${setupStep} dari 4</span>
+          <span>${escapeHtml(stepTitles[setupStep - 1] || '')}</span>
+        </div>
+        <div class="wizard-progress-track" aria-hidden="true">${progressBars}</div>
+      </div>
+
+      <div class="wizard-body">${bodyHtml}</div>
+
+      <div class="wizard-footer">${footerHtml}</div>
     </div>
   `;
 }
@@ -685,7 +1137,7 @@ function renderMonthlyTab(person) {
     ? `
       <div class="cache-status-strip" role="status">
         <span class="cache-status-dot" aria-hidden="true"></span>
-        <span>Menampilkan cache lokal${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` • Sync ${escapeHtml(hubData.lastSyncFormatted)}` : ''}</span>
+        <span>Menampilkan cache lokal${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` — Sync ${escapeHtml(hubData.lastSyncFormatted)}` : ''}</span>
       </div>
     `
     : '';
@@ -730,7 +1182,7 @@ function renderMonthlyTab(person) {
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur, Cuti, CUBES, Sakit, Izin, Dispen, SPPD</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
         <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
       </div>
     </section>
@@ -908,6 +1360,8 @@ function renderSettingsTab(person) {
       : hubData.sourceMode === 'cache' || isUsingCacheFallback
         ? 'Cache Lokal'
         : 'Snapshot Awal';
+  const permStatus = getNotificationPermissionStatus();
+  const permLabel = getNotificationStatusLabel(permStatus);
 
   return `
     <div class="page-header-row">
@@ -939,6 +1393,61 @@ function renderSettingsTab(person) {
       </section>
 
       <section class="surface-card">
+        <h2 class="settings-group-title">${iconSvg('bell', 17)}<span>Notifikasi &amp; Pengingat</span></h2>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
+            <div class="toggle-card-info">
+              <div class="toggle-card-title" style="font-size:13.5px;">Notifikasi Perubahan Jadwal</div>
+              <div class="toggle-card-desc">Berjalan saat sinkronisasi / aplikasi aktif</div>
+            </div>
+            <button
+              type="button"
+              class="switch-btn ${state.notifyOnScheduleChange ? 'is-on' : ''}"
+              data-toggle-notify="change"
+              role="switch"
+              aria-checked="${state.notifyOnScheduleChange ? 'true' : 'false'}"
+              aria-label="Notifikasi perubahan jadwal"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
+            <div class="toggle-card-info">
+              <div class="toggle-card-title" style="font-size:13.5px;">Pengingat Shift H-1</div>
+              <div class="toggle-card-desc">Berjalan saat aplikasi dibuka pada hari H-1</div>
+            </div>
+            <button
+              type="button"
+              class="switch-btn ${state.notifyHMinus1 ? 'is-on' : ''}"
+              data-toggle-notify="h1"
+              role="switch"
+              aria-checked="${state.notifyHMinus1 ? 'true' : 'false'}"
+              aria-label="Pengingat shift H-1"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="about-version-row" style="font-size:13px;padding-top:2px;">
+            <span>Izin Notifikasi Browser</span>
+            <span class="about-source-pill ${permStatus === 'granted' ? 'is-live' : 'is-cache'}">${escapeHtml(permLabel)}</span>
+          </div>
+
+          <button
+            type="button"
+            id="btn-request-notif-permission"
+            class="btn-secondary"
+            style="width:100%;"
+            ${permStatus === 'unsupported' ? 'disabled' : ''}
+          >
+            ${iconSvg('bell', 16)}
+            <span>${permStatus === 'granted' ? 'Uji &amp; Verifikasi Notifikasi' : 'Aktifkan Izin Notifikasi'}</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="surface-card">
         <h2 class="settings-group-title">${iconSvg('toast-info', 17)}<span>Tentang Aplikasi</span></h2>
         <div class="about-footer-box">
           <div class="about-version-row">
@@ -953,7 +1462,12 @@ function renderSettingsTab(person) {
             <span>Sinkronisasi terakhir</span>
             <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
           </div>
-          <div>Jadwal aktif dimulai Januari 2027.</div>
+          <div style="margin-top:6px;">
+            <button type="button" id="btn-reopen-setup" class="btn-secondary" style="width:100%;">
+              <span>Buka Ulang Setup Awal</span>
+            </button>
+          </div>
+          <div style="margin-top:4px;">Jadwal aktif dimulai Januari 2027.</div>
           <div class="about-credit">© 2026 — Developed by FIKRI</div>
         </div>
       </section>
@@ -996,12 +1510,13 @@ function renderBottomNav() {
    ========================================================================== */
 
 function renderModal(person) {
-  if (!activeModal) {
+  if (!activeModal || !isStandalonePwa() || !state.setupCompleted) {
     modalRootEl.innerHTML = '';
     return;
   }
 
   let bodyHtml = '';
+  let panelExtraClass = '';
 
   if (activeModal.type === 'monthPicker') {
     const isMinYear = monthPickerYear <= MIN_YEAR;
@@ -1054,6 +1569,7 @@ function renderModal(person) {
     const dateKey = activeModal.payload;
     const { year, monthIndex, day } = parseDateKey(dateKey);
     const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+    const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
 
     bodyHtml = `
       <div class="modal-header">
@@ -1072,7 +1588,7 @@ function renderModal(person) {
                 <span class="detail-kv-key">Status Shift</span>
                 <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
                   ${renderShiftPill(detail.code, detail.category, 'is-lg')}
-                  <span>${escapeHtml(detail.description || detail.code)}</span>
+                  ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
                 </span>
               </div>
               <div class="detail-kv-row">
@@ -1139,9 +1655,10 @@ function renderModal(person) {
       }
     `;
   } else if (activeModal.type === 'switchPerson') {
+    panelExtraClass = 'is-fixed-picker';
     const q = modalSearchQuery.trim().toLowerCase();
-    const list = hubData.personnel.filter(
-      (p) => p.nama.toLowerCase().includes(q) || p.nik.includes(q)
+    const list = (hubData.personnel || []).filter(
+      (p) => (p.nama || '').toLowerCase().includes(q) || String(p.nik || '').includes(q)
     );
 
     bodyHtml = `
@@ -1163,10 +1680,10 @@ function renderModal(person) {
           autocomplete="off"
         />
       </div>
-      <div class="personnel-picker-list" style="margin-top:10px;max-height:280px;">
+      <div class="personnel-picker-list">
         ${
           list.length === 0
-            ? `<div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:13.5px;">Tidak ada hasil cocok.</div>`
+            ? `<div class="wizard-empty-guard">Tidak ada hasil cocok.</div>`
             : list
                 .map((p) => {
                   const isCurrent = p.nik === person.nik;
@@ -1188,7 +1705,7 @@ function renderModal(person) {
 
   modalRootEl.innerHTML = `
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
-      <div class="modal-panel">${bodyHtml}</div>
+      <div class="modal-panel ${panelExtraClass}">${bodyHtml}</div>
     </div>
   `;
 }
@@ -1215,10 +1732,20 @@ function revealAppFromSplash() {
 function render() {
   applyThemeAttributes(state);
 
-  if (!state.lockedNik) {
+  // 1. Gerbang Install PWA jika dibuka di browser biasa (non-standalone)
+  if (!isStandalonePwa()) {
     document.body.classList.add('no-top-header');
     document.body.classList.remove('is-history-page');
-    appEl.innerHTML = renderOnboarding();
+    appEl.innerHTML = renderInstallGate();
+    modalRootEl.innerHTML = '';
+    return;
+  }
+
+  // 2. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
+  if (!state.setupCompleted || !state.lockedNik) {
+    document.body.classList.add('no-top-header');
+    document.body.classList.remove('is-history-page');
+    appEl.innerHTML = renderSetupWizard();
     modalRootEl.innerHTML = '';
     return;
   }
@@ -1227,7 +1754,7 @@ function render() {
   if (!person) {
     document.body.classList.add('no-top-header');
     document.body.classList.remove('is-history-page');
-    appEl.innerHTML = renderOnboarding();
+    appEl.innerHTML = renderSetupWizard();
     modalRootEl.innerHTML = '';
     return;
   }
@@ -1284,7 +1811,63 @@ appEl.addEventListener('click', (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (!target) return;
 
-  // Onboarding personnel selection
+  // PWA Install button (Browser non-standalone)
+  if (target.closest('#btn-pwa-install')) {
+    if (!deferredInstallPrompt) {
+      showToast('info', 'Gunakan menu browser untuk menambahkan ke Layar Utama.');
+      return;
+    }
+    const promptRef = deferredInstallPrompt;
+    promptRef
+      .prompt()
+      .then(() => promptRef.userChoice)
+      .then((choice) => {
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          showToast('success', 'Aplikasi berhasil dipasang. Buka myShift dari Layar Utama.');
+        }
+      })
+      .catch(() => {
+        showToast('warning', 'Prompt instalasi tidak tersedia. Gunakan menu browser.');
+      })
+      .finally(() => {
+        render();
+      });
+    return;
+  }
+
+  // Setup Wizard navigation & controls
+  const nextStepBtn = target.closest('[data-wizard-next]');
+  if (nextStepBtn) {
+    const targetStep = Number(nextStepBtn.getAttribute('data-wizard-next'));
+    if (targetStep === 3 && !onboardingSelectedNik) {
+      showToast('warning', 'Silakan pilih 1 personil TKO Shift terlebih dahulu.');
+      return;
+    }
+    if (targetStep >= 1 && targetStep <= 4) {
+      setupStep = targetStep;
+      pushNavEntry();
+      render();
+    }
+    return;
+  }
+
+  const prevStepBtn = target.closest('[data-wizard-prev]');
+  if (prevStepBtn) {
+    const targetStep = Number(prevStepBtn.getAttribute('data-wizard-prev'));
+    navigateBackViaHistoryOrFallback(() => {
+      setupStep = Math.max(1, Math.min(4, targetStep || setupStep - 1));
+      render();
+    });
+    return;
+  }
+
+  if (target.closest('#btn-wizard-reload-data')) {
+    syncWithGas({ silent: false });
+    return;
+  }
+
+  // Onboarding / Setup personnel selection
   const onboardBtn = target.closest('[data-select-onboarding-nik]');
   if (onboardBtn) {
     onboardingSelectedNik = onboardBtn.getAttribute('data-select-onboarding-nik') || '';
@@ -1292,7 +1875,7 @@ appEl.addEventListener('click', (e) => {
     return;
   }
 
-  // Save onboarding
+  // Finish Setup Wizard
   if (target.closest('#btn-onboarding-save')) {
     if (!onboardingSelectedNik) {
       showToast('warning', 'Silakan pilih 1 personil TKO Shift terlebih dahulu.');
@@ -1301,21 +1884,51 @@ appEl.addEventListener('click', (e) => {
     const chosen = getPersonnelByNik(onboardingSelectedNik, hubData);
     if (!chosen) return;
     updateState({
+      setupCompleted: true,
       lockedNik: chosen.nik,
       activeTab: 'monthly',
       previousView: 'monthly',
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     replaceNavEntry(0);
-    showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) berhasil dikunci.`);
+    showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
+    checkHMinus1Reminder();
     return;
   }
 
-  // Theme toggles (Onboarding & Settings)
+  // Theme toggles (Setup Wizard & Settings)
   const themeBtn = target.closest('[data-set-theme]');
   if (themeBtn) {
     const mode = themeBtn.getAttribute('data-set-theme');
     updateState({ themeMode: mode });
+    return;
+  }
+
+  // Notification toggle switches (Setup Wizard & Settings)
+  const notifToggleBtn = target.closest('[data-toggle-notify]');
+  if (notifToggleBtn) {
+    const kind = notifToggleBtn.getAttribute('data-toggle-notify');
+    if (kind === 'change') {
+      updateState({ notifyOnScheduleChange: !state.notifyOnScheduleChange });
+    } else if (kind === 'h1') {
+      updateState({ notifyHMinus1: !state.notifyHMinus1 });
+    }
+    return;
+  }
+
+  // Request Notification permission safely
+  if (target.closest('#btn-request-notif-permission')) {
+    requestNotificationPermissionSafely();
+    return;
+  }
+
+  // Reopen Setup Wizard from Settings
+  if (target.closest('#btn-reopen-setup')) {
+    setupStep = 1;
+    onboardingSearch = '';
+    onboardingSelectedNik = state.lockedNik || hubData.personnel[0]?.nik || '';
+    updateState({ setupCompleted: false });
+    replaceNavEntry(0);
     return;
   }
 
@@ -1482,16 +2095,30 @@ document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: 
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
 
-// Live listener for Auto theme (prefers-color-scheme)
+// PWA install prompt & standalone display-mode change listeners
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!isStandalonePwa()) render();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  render();
+});
+
 if (window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (state.themeMode === 'auto') {
       applyThemeAttributes(state);
     }
   });
+  window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
+    render();
+  });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.3.0)
+// Service Worker registration for offline asset caching & cache busting (v0.4.0)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1503,4 +2130,6 @@ applyThemeAttributes(state);
 initHistoryStack();
 render();
 setTimeout(revealAppFromSplash, 160);
-syncWithGas({ silent: true });
+if (isStandalonePwa()) {
+  syncWithGas({ silent: true });
+}

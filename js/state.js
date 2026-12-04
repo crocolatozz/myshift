@@ -1,7 +1,7 @@
 /**
- * State & LocalStorage Persistence Manager (v0.3.0)
- * Mengelola profil terkunci, preferensi tema, status baca riwayat perubahan,
- * grup rotasi tahunan, serta cache JSON Google Apps Script.
+ * State & LocalStorage Persistence Manager (v0.4.0)
+ * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
+ * status baca riwayat perubahan, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
 
 import {
@@ -13,15 +13,26 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_3_0';
-const LEGACY_STATE_KEYS = ['myshift_urea1b_state_v0_2_0', 'myshift_urea1b_state_v0_1_1'];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_3_0';
-const LEGACY_GAS_CACHE_KEY = 'myshift_urea1b_gas_cache_v0_2_0';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_4_0';
+const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_3_0',
+  'myshift_urea1b_state_v0_2_0',
+  'myshift_urea1b_state_v0_1_1',
+];
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_4_0';
+const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_3_0',
+  'myshift_urea1b_gas_cache_v0_2_0',
+];
 
 export function createDefaultState() {
   return {
-    lockedNik: null, // null memicu Onboarding wajib pada buka pertama
+    setupCompleted: false,
+    lockedNik: null,
     themeMode: 'auto', // 'auto' | 'dark' | 'light'
+    notifyOnScheduleChange: true,
+    notifyHMinus1: true,
+    lastHMinus1NotifiedDateKey: null,
     activeTab: 'monthly', // 'monthly' | 'history' | 'yearly' | 'settings'
     previousView: 'monthly', // 'monthly' | 'yearly' | 'settings'
     viewYear: MIN_YEAR,
@@ -43,9 +54,16 @@ export function sanitizeGroup(grup, fallbackNik = null, hubData = null) {
 
 export function loadGasCache() {
   try {
-    const raw =
-      window.localStorage.getItem(GAS_CACHE_STORAGE_KEY) ||
-      window.localStorage.getItem(LEGACY_GAS_CACHE_KEY);
+    let raw = window.localStorage.getItem(GAS_CACHE_STORAGE_KEY);
+    if (!raw) {
+      for (const oldKey of LEGACY_GAS_CACHE_KEYS) {
+        const legacyRaw = window.localStorage.getItem(oldKey);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          break;
+        }
+      }
+    }
     if (!raw) return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD, 'baseline');
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.roles) && Array.isArray(parsed.schedules)) {
@@ -72,7 +90,9 @@ export function saveGasCache(rawPayload) {
       holidays: Array.isArray(rawPayload.holidays) ? rawPayload.holidays : [],
     };
     window.localStorage.setItem(GAS_CACHE_STORAGE_KEY, JSON.stringify(envelope));
-    window.localStorage.removeItem(LEGACY_GAS_CACHE_KEY);
+    for (const oldKey of LEGACY_GAS_CACHE_KEYS) {
+      window.localStorage.removeItem(oldKey);
+    }
   } catch {
     // Abaikan jika storage penuh
   }
@@ -100,6 +120,9 @@ export function loadAppState(hubData = null) {
       ? parsed.lockedNik
       : null;
 
+    // Setup wizard wajib berjalan pada buka pertama hingga setupCompleted tersimpan true
+    const setupCompleted = Boolean(parsed.setupCompleted === true && validNik);
+
     const viewYear = Math.max(MIN_YEAR, Number(parsed.viewYear) || MIN_YEAR);
     const viewMonth =
       viewYear === MIN_YEAR
@@ -123,8 +146,16 @@ export function loadAppState(hubData = null) {
 
     return {
       ...defaults,
+      setupCompleted,
       lockedNik: validNik,
       themeMode,
+      notifyOnScheduleChange:
+        typeof parsed.notifyOnScheduleChange === 'boolean' ? parsed.notifyOnScheduleChange : true,
+      notifyHMinus1: typeof parsed.notifyHMinus1 === 'boolean' ? parsed.notifyHMinus1 : true,
+      lastHMinus1NotifiedDateKey:
+        typeof parsed.lastHMinus1NotifiedDateKey === 'string'
+          ? parsed.lastHMinus1NotifiedDateKey
+          : null,
       activeTab,
       previousView,
       viewYear,

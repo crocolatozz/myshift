@@ -171,10 +171,10 @@ export function iconSvg(name, size = 18) {
     case 'palette':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.8C21 6.8 17 3 12 3z" stroke="#ec4899" stroke-width="1.9" stroke-linejoin="round"/>
-          <circle cx="7.5" cy="10.5" r="1.3" fill="#22c55e"/>
-          <circle cx="11.5" cy="7.5" r="1.3" fill="#f59e0b"/>
-          <circle cx="15.5" cy="10.5" r="1.3" fill="#8b5cf6"/>
+          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.8C21 6.8 17 3 12 3z" fill="#f3e5ab" fill-opacity="0.28" stroke="#fde68a" stroke-width="1.9" stroke-linejoin="round"/>
+          <circle cx="7.5" cy="10.5" r="1.4" fill="#10b981"/>
+          <circle cx="11.5" cy="7.5" r="1.4" fill="#f59e0b"/>
+          <circle cx="15.5" cy="10.5" r="1.4" fill="#38bdf8"/>
         </svg>
       `);
 
@@ -183,6 +183,38 @@ export function iconSvg(name, size = 18) {
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <circle cx="12" cy="12" r="4.5" fill="#fbbf24" fill-opacity="0.25" stroke="#f59e0b" stroke-width="1.8"/>
           <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'bell':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#10b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'download':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'share-ios':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 3v11m0-11l-3.5 3.5M12 3l3.5 3.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 9H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+
+    case 'plus-square':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-width="1.9"/>
+          <path d="M12 8v8M8 12h8" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
         </svg>
       `);
 

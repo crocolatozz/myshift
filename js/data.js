@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Non-Template Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback) & Holiday Resolver (v0.3.0)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.4.0)
  */
 
-export const APP_VERSION = 'v0.3.0';
+export const APP_VERSION = 'v0.4.0';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -202,7 +202,7 @@ export function parseShiftCell(rawInput) {
       hours = '19:00 – 07:00 (+4 Jam)';
     }
 
-    const description = position ? `${baseDesc} • ${position}` : baseDesc;
+    const description = position ? `${baseDesc} ${position}` : baseDesc;
 
     return {
       rawValue,
@@ -252,7 +252,7 @@ export function parseShiftCell(rawInput) {
     return {
       rawValue,
       badge: upper,
-      description: meta.label,
+      description: formatCleanShiftDescription(upper, meta.label),
       hours: meta.hours,
       category: isShift ? upper : 'OFF',
       isCustom: false,
@@ -268,7 +268,7 @@ export function parseShiftCell(rawInput) {
     return {
       rawValue,
       badge: `${baseCode}*`,
-      description: position ? `${baseLabel} • ${position}` : baseLabel,
+      description: position ? `${baseLabel} ${position}` : baseLabel,
       hours: SHIFT_META[baseCode]?.hours || '-',
       category: baseCode,
       isCustom: true,
@@ -280,10 +280,11 @@ export function parseShiftCell(rawInput) {
     if (upper.startsWith(kw)) {
       const badge = kw === 'CUTI BESAR' ? 'CUBES' : kw;
       const meta = SHIFT_META[badge];
+      const rawDesc = meta ? meta.label : '';
       return {
         rawValue,
         badge,
-        description: meta ? meta.label : rawValue,
+        description: formatCleanShiftDescription(badge, rawDesc),
         hours: meta?.hours || 'Tidak bertugas',
         category: 'OFF',
         isCustom: true,
@@ -291,15 +292,29 @@ export function parseShiftCell(rawInput) {
     }
   }
 
-  // 6. Fallback aman untuk input tak dikenal
+  // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI, SINERGI) tanpa keterangan tambahan
   return {
     rawValue,
     badge: upper,
-    description: rawValue,
+    description: '',
     hours: '-',
     category: 'NONE',
     isCustom: true,
   };
+}
+
+export function formatCleanShiftDescription(badge, rawDescription) {
+  const clean = String(rawDescription ?? '')
+    .replace(/\s*•\s*/g, ' ')
+    .replace(/\bposisi\s+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return '';
+  const badgeNorm = String(badge ?? '').trim().toLowerCase();
+  if (badgeNorm && clean.toLowerCase() === badgeNorm) {
+    return '';
+  }
+  return clean;
 }
 
 /* ==========================================================================
@@ -1037,3 +1052,66 @@ export function getMonthScheduleMap(person, year, monthIndex, hubData) {
   }
   return result;
 }
+
+export function getTomorrowWibDateKey() {
+  const today = getRealWibNow().dateKey;
+  const { year, monthIndex, day } = parseDateKey(today);
+  const nextUtc = new Date(Date.UTC(year, monthIndex, day + 1, 12, 0, 0));
+  return makeDateKey(nextUtc.getUTCFullYear(), nextUtc.getUTCMonth(), nextUtc.getUTCDate());
+}
+
+export function detectPersonScheduleChanges(person, prevHub, nextHub) {
+  if (!person || !prevHub || !nextHub) {
+    return { count: 0, changedDates: [] };
+  }
+
+  const changedMap = new Map();
+
+  // 1. Cek log baru yang masuk untuk personil ini
+  const prevLogKeys = new Set();
+  for (const period of prevHub.publishedPeriods || []) {
+    const { year, monthIndex } = parseDateKey(`${period}-01`);
+    for (const l of getChangelogForMonth(person, year, monthIndex, prevHub)) {
+      prevLogKeys.add(`${l.dateKey}|${l.editedAt}|${l.oldRaw}|${l.newRaw}`);
+    }
+  }
+
+  for (const period of nextHub.publishedPeriods || []) {
+    const { year, monthIndex } = parseDateKey(`${period}-01`);
+    for (const l of getChangelogForMonth(person, year, monthIndex, nextHub)) {
+      const k = `${l.dateKey}|${l.editedAt}|${l.oldRaw}|${l.newRaw}`;
+      if (!prevLogKeys.has(k)) {
+        changedMap.set(l.dateKey, {
+          dateKey: l.dateKey,
+          oldRaw: l.oldRaw,
+          newRaw: l.newRaw,
+        });
+      }
+    }
+  }
+
+  // 2. Cek sel jadwal yang berubah antar snapshot pada periode yang sama-sama tersedia
+  for (const period of nextHub.publishedPeriods || []) {
+    if (!prevHub.publishedPeriods?.has(period)) continue;
+    const { year, monthIndex } = parseDateKey(`${period}-01`);
+    const prevSched = getScheduleRecordForMonth(person, year, monthIndex, prevHub);
+    const nextSched = getScheduleRecordForMonth(person, year, monthIndex, nextHub);
+    if (!prevSched || !nextSched) continue;
+
+    const maxDays = Math.max(prevSched.days?.length || 0, nextSched.days?.length || 0);
+    for (let i = 0; i < maxDays; i++) {
+      const oldVal = String(prevSched.days?.[i] ?? '').trim();
+      const newVal = String(nextSched.days?.[i] ?? '').trim();
+      if (oldVal !== newVal) {
+        const dateKey = makeDateKey(year, monthIndex, i + 1);
+        changedMap.set(dateKey, { dateKey, oldRaw: oldVal || '-', newRaw: newVal || '-' });
+      }
+    }
+  }
+
+  const changedDates = Array.from(changedMap.values()).sort((a, b) =>
+    a.dateKey.localeCompare(b.dateKey)
+  );
+  return { count: changedDates.length, changedDates };
+}
+
