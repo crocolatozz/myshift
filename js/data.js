@@ -1,9 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * WIB Date Engine, Role Catalog (termasuk MAGANG), GAS Hub Normalizer & Baseline Snapshot (v0.2.0)
+ * WIB Date Engine, Fixed 28-Day Yearly Rotation, Non-Template Shift Parser,
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback) & Holiday Resolver (v0.3.0)
  */
 
-export const APP_VERSION = 'v0.2.0';
+export const APP_VERSION = 'v0.3.0';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -75,15 +76,20 @@ export const MONTH_UPPER_FULL_ID = [
 export const WEEKDAYS_SHORT_ID = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
 
 export const SHIFT_META = {
-  P: { label: 'Pagi', hours: '07:00 – 15:00' },
-  I: { label: 'Lembur Pagi', hours: '07:00 – 19:00' },
-  S: { label: 'Sore', hours: '15:00 – 23:00' },
-  M: { label: 'Malam', hours: '23:00 – 07:00' },
-  II: { label: 'Lembur Malam', hours: '19:00 – 07:00' },
-  OFF: { label: 'Libur', hours: 'Tidak bertugas' },
-  CUTI: { label: 'Cuti', hours: 'Izin cuti resmi' },
-  SAKIT: { label: 'Sakit', hours: 'Izin sakit' },
-  TRAINING: { label: 'Training', hours: '08:00 – 16:00' },
+  P: { label: 'Pagi', shiftName: 'Shift Pagi', shortName: 'Pagi (P)', hours: '07:00 – 15:00' },
+  I: { label: 'Lembur Pagi', shiftName: 'Lembur Pagi', shortName: 'Lembur Pagi (I)', hours: '07:00 – 19:00' },
+  S: { label: 'Sore', shiftName: 'Shift Sore', shortName: 'Sore (S)', hours: '15:00 – 23:00' },
+  M: { label: 'Malam', shiftName: 'Shift Malam', shortName: 'Malam (M)', hours: '23:00 – 07:00' },
+  II: { label: 'Lembur Malam', shiftName: 'Lembur Malam', shortName: 'Lembur Malam (II)', hours: '19:00 – 07:00' },
+  OFF: { label: 'Libur', shiftName: 'Libur', shortName: 'Libur', hours: 'Tidak bertugas' },
+  CUTI: { label: 'Cuti', shiftName: 'Cuti', shortName: 'Cuti', hours: 'Izin cuti resmi' },
+  CUBES: { label: 'Cuti Besar', shiftName: 'Cuti Besar', shortName: 'Cuti Besar', hours: 'Cuti besar resmi' },
+  SAKIT: { label: 'Sakit', shiftName: 'Sakit', shortName: 'Sakit', hours: 'Izin sakit' },
+  IZIN: { label: 'Izin', shiftName: 'Izin', shortName: 'Izin', hours: 'Izin resmi' },
+  DISPEN: { label: 'Dispensasi', shiftName: 'Dispensasi', shortName: 'Dispensasi', hours: 'Dispensasi dinas' },
+  DISPENSASI: { label: 'Dispensasi', shiftName: 'Dispensasi', shortName: 'Dispensasi', hours: 'Dispensasi dinas' },
+  SPPD: { label: 'SPPD', shiftName: 'SPPD', shortName: 'SPPD', hours: 'Perjalanan dinas' },
+  TRAINING: { label: 'Training', shiftName: 'Training', shortName: 'Training', hours: '08:00 – 16:00' },
 };
 
 export const ROLE_FULL_NAME = {
@@ -107,6 +113,15 @@ export function normalizeRoleCode(code) {
     .toUpperCase();
 }
 
+export function normalizePersonName(name) {
+  return String(name ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
   const normCode = normalizeRoleCode(roleCode);
   const rawLabel = String(rawRoleLabel ?? '').trim();
@@ -115,6 +130,176 @@ export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
   }
   if (rawLabel) return rawLabel;
   return ROLE_FULL_NAME[normCode] || normCode || 'Posisi belum tersedia';
+}
+
+/* ==========================================================================
+   Parser & Standar Badge Cell Shift Non-Template
+   ========================================================================== */
+
+const LEAVE_KEYWORDS = ['CUBES', 'CUTI BESAR', 'CUTI', 'SAKIT', 'IZIN', 'DISPENSASI', 'DISPEN', 'SPPD', 'TRAINING', 'OFF'];
+const SHIFT_CODES = ['II', 'I', 'P', 'S', 'M'];
+
+export function getShiftCategoryClass(category) {
+  switch (category) {
+    case 'P':
+      return 'shift-cat-P';
+    case 'I':
+      return 'shift-cat-I';
+    case 'S':
+      return 'shift-cat-S';
+    case 'M':
+      return 'shift-cat-M';
+    case 'II':
+      return 'shift-cat-II';
+    case 'OFF':
+      return 'shift-cat-OFF';
+    default:
+      return 'shift-cat-NONE';
+  }
+}
+
+function cleanPositionLabel(rawPos) {
+  return String(rawPos ?? '')
+    .trim()
+    .replace(/^posisi\s+/i, '')
+    .replace(/^[:\-•]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseShiftCell(rawInput) {
+  const rawValue = String(rawInput ?? '').trim();
+  if (!rawValue) {
+    return {
+      rawValue: '',
+      badge: null,
+      description: 'Belum tersedia',
+      hours: '-',
+      category: 'NONE',
+      isCustom: false,
+    };
+  }
+
+  const upper = rawValue.toUpperCase().replace(/\s+/g, ' ').trim();
+
+  // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS"
+  const fourHourPattern = /(?:^|\s)4\s*J(?:AM)?(?:\s|$)/i;
+  if (fourHourPattern.test(upper)) {
+    const leadMatch = upper.match(/^(II|I|P|S|M)(?:\s*\/\s*(?:II|I|P|S|M))?(?:\s+(.*))?$/);
+    const baseCode = leadMatch ? leadMatch[1] : 'P';
+    const tail = leadMatch ? (leadMatch[2] || '') : upper;
+    const position = cleanPositionLabel(
+      tail.replace(/(?:^|\s)4\s*J(?:AM)?(?:\s|$)/gi, ' ').trim()
+    );
+
+    let baseDesc = 'Lembur 4 Jam';
+    let hours = SHIFT_META[baseCode]?.hours ? `${SHIFT_META[baseCode].hours} (+4 Jam)` : '+4 Jam';
+    if (baseCode === 'P') {
+      baseDesc = 'Lembur 4 Jam (15:00–19:00)';
+      hours = '07:00 – 19:00 (+4 Jam)';
+    } else if (baseCode === 'M') {
+      baseDesc = 'Lembur 4 Jam (19:00–23:00)';
+      hours = '19:00 – 07:00 (+4 Jam)';
+    }
+
+    const description = position ? `${baseDesc} • ${position}` : baseDesc;
+
+    return {
+      rawValue,
+      badge: `${baseCode}+`,
+      description,
+      hours,
+      category: baseCode,
+      isCustom: true,
+    };
+  }
+
+  // 2. Cek tukar shift murni: misal "I / II" -> "I/II", "II / I" -> "II/I", "P/S", "M/S"
+  const swapMatch = upper.match(/^(II|I|P|S|M)\s*\/\s*(II|I|P|S|M)$/);
+  if (swapMatch) {
+    const fromCode = swapMatch[1];
+    const toCode = swapMatch[2];
+    const badge = `${fromCode}/${toCode}`;
+    const targetMeta = SHIFT_META[toCode];
+    const description = targetMeta
+      ? `Tukar shift ke ${targetMeta.shortName}`
+      : `Tukar shift ${fromCode} ke ${toCode}`;
+    return {
+      rawValue,
+      badge,
+      description,
+      hours: targetMeta?.hours || SHIFT_META[fromCode]?.hours || '-',
+      category: toCode,
+      isCustom: true,
+    };
+  }
+
+  // 3. Cek kode standar shift & kategori cuti/merah (termasuk CUBES = Cuti Besar)
+  if (upper === 'CUTI BESAR' || upper === 'CUBES') {
+    return {
+      rawValue,
+      badge: 'CUBES',
+      description: 'Cuti Besar',
+      hours: SHIFT_META.CUBES.hours,
+      category: 'OFF',
+      isCustom: upper !== 'CUBES',
+    };
+  }
+
+  if (SHIFT_META[upper]) {
+    const meta = SHIFT_META[upper];
+    const isShift = SHIFT_CODES.includes(upper);
+    return {
+      rawValue,
+      badge: upper,
+      description: meta.label,
+      hours: meta.hours,
+      category: isShift ? upper : 'OFF',
+      isCustom: false,
+    };
+  }
+
+  // 4. Cek alih tugas / isi posisi lain tanpa "4 jam": misal "II DCS 2", "I OP 2", "M SPV"
+  const roleOverrideMatch = upper.match(/^(II|I|P|S|M)(?:\s*\/\s*(?:II|I|P|S|M))?\s+(.+)$/);
+  if (roleOverrideMatch) {
+    const baseCode = roleOverrideMatch[1];
+    const position = cleanPositionLabel(roleOverrideMatch[2]);
+    const baseLabel = SHIFT_META[baseCode]?.shiftName || `Shift ${baseCode}`;
+    return {
+      rawValue,
+      badge: `${baseCode}*`,
+      description: position ? `${baseLabel} • ${position}` : baseLabel,
+      hours: SHIFT_META[baseCode]?.hours || '-',
+      category: baseCode,
+      isCustom: true,
+    };
+  }
+
+  // 5. Cek kategori cuti/merah dengan keterangan tambahan
+  for (const kw of LEAVE_KEYWORDS) {
+    if (upper.startsWith(kw)) {
+      const badge = kw === 'CUTI BESAR' ? 'CUBES' : kw;
+      const meta = SHIFT_META[badge];
+      return {
+        rawValue,
+        badge,
+        description: meta ? meta.label : rawValue,
+        hours: meta?.hours || 'Tidak bertugas',
+        category: 'OFF',
+        isCustom: true,
+      };
+    }
+  }
+
+  // 6. Fallback aman untuk input tak dikenal
+  return {
+    rawValue,
+    badge: upper,
+    description: rawValue,
+    hours: '-',
+    category: 'NONE',
+    isCustom: true,
+  };
 }
 
 /* ==========================================================================
@@ -134,22 +319,32 @@ export function makeMonthKey(year, monthIndex) {
 }
 
 export function formatDateDDMMYYYY(dateKey) {
-  if (!dateKey) return '-';
-  const [y, m, d] = dateKey.split('-');
+  if (!dateKey || typeof dateKey !== 'string') return '-';
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return '-';
+  const [y, m, d] = parts;
   return `${d}/${m}/${y}`;
 }
 
 export function formatDateShortUpper(dateKey) {
-  if (!dateKey) return '-';
-  const [y, m, d] = dateKey.split('-');
+  if (!dateKey || typeof dateKey !== 'string') return '-';
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return '-';
+  const [y, m, d] = parts;
   const monthIdx = Number(m) - 1;
   const monLabel = MONTH_UPPER_SHORT_ID[monthIdx] || m;
   return `${d} ${monLabel} ${y}`;
 }
 
 export function parseDateKey(dateKey) {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return { year: y, monthIndex: m - 1, day: d };
+  if (!dateKey || typeof dateKey !== 'string') {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, day: 1 };
+  }
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, day: 1 };
+  }
+  return { year: parts[0], monthIndex: parts[1] - 1, day: parts[2] };
 }
 
 export function getDayOfWeekIndex(year, monthIndex, day) {
@@ -162,29 +357,33 @@ export function getDaysInMonth(year, monthIndex) {
 
 function extractWibPartsFromDate(dateObj) {
   if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return null;
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const parts = {};
-  for (const part of fmt.formatToParts(dateObj)) {
-    if (part.type !== 'literal') parts[part.type] = part.value;
+  try {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const parts = {};
+    for (const part of fmt.formatToParts(dateObj)) {
+      if (part.type !== 'literal') parts[part.type] = part.value;
+    }
+    const hour = parts.hour === '24' ? '00' : parts.hour;
+    return {
+      year: Number(parts.year),
+      monthIndex: Number(parts.month) - 1,
+      day: Number(parts.day),
+      monthKey: `${parts.year}-${parts.month}`,
+      dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+      formattedDate: `${parts.day}/${parts.month}/${parts.year}`,
+      formattedTimestamp: `${parts.day}/${parts.month}/${parts.year} ${hour}:${parts.minute}`,
+    };
+  } catch {
+    return null;
   }
-  const hour = parts.hour === '24' ? '00' : parts.hour;
-  return {
-    year: Number(parts.year),
-    monthIndex: Number(parts.month) - 1,
-    day: Number(parts.day),
-    monthKey: `${parts.year}-${parts.month}`,
-    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
-    formattedDate: `${parts.day}/${parts.month}/${parts.year}`,
-    formattedTimestamp: `${parts.day}/${parts.month}/${parts.year} ${hour}:${parts.minute}`,
-  };
 }
 
 export function normalizePeriodKey(input) {
@@ -244,8 +443,8 @@ export function formatTimestampNoWib(input) {
 export function getRealCurrentContext() {
   const wib = getRealWibNow();
   const [rawY, rawM] = wib.dateKey.split('-').map(Number);
-  const realYear = Math.max(MIN_YEAR, rawY);
-  const realMonthIndex = rawY < MIN_YEAR ? MIN_MONTH : rawM - 1;
+  const realYear = Math.max(MIN_YEAR, rawY || MIN_YEAR);
+  const realMonthIndex = rawY < MIN_YEAR ? MIN_MONTH : Math.max(0, Math.min(11, (rawM || 1) - 1));
   return {
     realYear,
     realMonthIndex,
@@ -273,7 +472,6 @@ export function getRealWibNow() {
 
 /* ==========================================================================
    Baseline Fallback Snapshot (Data Nyata Januari 2027 dari GAS Hub)
-   Digunakan saat cold-start sebelum fetch pertama selesai atau saat offline.
    ========================================================================== */
 
 const BASE_GROUP_DAYS_JAN_2027 = {
@@ -327,6 +525,7 @@ export const DEFAULT_RAW_HUB_PAYLOAD = {
     days: BASE_GROUP_DAYS_JAN_2027[r.group],
   })),
   logs: [],
+  holidays: [],
 };
 
 /* ==========================================================================
@@ -334,7 +533,7 @@ export const DEFAULT_RAW_HUB_PAYLOAD = {
    ========================================================================== */
 
 export function isEligibleTkoRoleEntry(entry) {
-  if (!entry) return false;
+  if (!entry || typeof entry !== 'object') return false;
   const nik = String(entry.nik ?? '').trim();
   if (!/^\d+$/.test(nik)) return false; // kecualikan TKNO berawalan huruf K
   const group = String(entry.group ?? entry.grup ?? '')
@@ -346,11 +545,41 @@ export function isEligibleTkoRoleEntry(entry) {
   return true;
 }
 
-export function normalizeHubData(rawPayload) {
-  const source =
-    rawPayload && Array.isArray(rawPayload.roles) && Array.isArray(rawPayload.schedules)
-      ? rawPayload
-      : DEFAULT_RAW_HUB_PAYLOAD;
+export function normalizeHolidaysList(rawHolidays) {
+  const result = [];
+  const seen = new Set();
+
+  if (Array.isArray(rawHolidays)) {
+    for (const item of rawHolidays) {
+      if (!item || typeof item !== 'object') continue;
+      const dateKey = normalizeDateKeyWib(item.dateKey || item.date || item.tanggal);
+      const name = String(item.name || item.title || item.label || item.keterangan || '').trim();
+      if (!dateKey || !name || seen.has(dateKey)) continue;
+      seen.add(dateKey);
+      result.push({ dateKey, name });
+    }
+  } else if (rawHolidays && typeof rawHolidays === 'object') {
+    for (const [k, v] of Object.entries(rawHolidays)) {
+      const dateKey = normalizeDateKeyWib(k);
+      const name = String(v ?? '').trim();
+      if (!dateKey || !name || seen.has(dateKey)) continue;
+      seen.add(dateKey);
+      result.push({ dateKey, name });
+    }
+  }
+
+  return result.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+}
+
+export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
+  const hasValidShape =
+    rawPayload &&
+    typeof rawPayload === 'object' &&
+    Array.isArray(rawPayload.roles) &&
+    Array.isArray(rawPayload.schedules);
+
+  const source = hasValidShape ? rawPayload : DEFAULT_RAW_HUB_PAYLOAD;
+  const effectiveSource = hasValidShape ? sourceMode : 'baseline';
 
   const roles = [];
   for (const r of source.roles || []) {
@@ -362,7 +591,15 @@ export function normalizeHubData(rawPayload) {
     const roleLabel = resolveRoleLabel(roleCode, r.roleLabel);
     const nik = String(r.nik).trim();
     const name = String(r.name ?? r.nama ?? '').trim() || `NIK ${nik}`;
-    roles.push({ period, group, roleCode, roleLabel, nik, name });
+    roles.push({
+      period,
+      group,
+      roleCode,
+      roleLabel,
+      nik,
+      name,
+      normName: normalizePersonName(name),
+    });
   }
 
   const schedules = [];
@@ -376,23 +613,35 @@ export function normalizeHubData(rawPayload) {
     const nik = String(s.nik).trim();
     const name = String(s.name ?? s.nama ?? '').trim() || `NIK ${nik}`;
     const days = Array.isArray(s.days)
-      ? s.days.map((d) => String(d ?? '').trim().toUpperCase())
+      ? s.days.map((d) => String(d ?? '').trim())
       : [];
-    schedules.push({ period, group, roleCode, roleLabel, nik, name, days });
+    schedules.push({
+      period,
+      group,
+      roleCode,
+      roleLabel,
+      nik,
+      name,
+      normName: normalizePersonName(name),
+      days,
+    });
   }
 
   const logs = [];
   for (const l of source.logs || []) {
-    if (!l) continue;
+    if (!l || typeof l !== 'object') continue;
     const dateKey = normalizeDateKeyWib(l.dateKey || l.date || l.tanggal);
     const period = normalizePeriodKey(l.period) || (dateKey ? dateKey.slice(0, 7) : null);
     if (!period || !dateKey) continue;
     const group = String(l.group ?? l.grup ?? '').trim().toUpperCase();
     const roleCode = normalizeRoleCode(l.roleCode || l.jabatan);
     const nik = String(l.nik ?? '').trim();
-    const oldCode = String(l.oldCode ?? l.oldValue ?? l.from ?? l.before ?? '').trim().toUpperCase();
-    const newCode = String(l.newCode ?? l.newValue ?? l.to ?? l.after ?? '').trim().toUpperCase();
-    if (!oldCode && !newCode) continue;
+    const name = String(l.name ?? l.nama ?? '').trim();
+    const rawOld = String(l.oldCode ?? l.oldValue ?? l.from ?? l.before ?? '').trim();
+    const rawNew = String(l.newCode ?? l.newValue ?? l.to ?? l.after ?? '').trim();
+    if (!rawOld && !rawNew) continue;
+    const parsedOld = parseShiftCell(rawOld);
+    const parsedNew = parseShiftCell(rawNew);
     const editedAt = formatTimestampNoWib(l.editedAt || l.timestamp || l.updatedAt || l.createdAt);
     const note = String(l.note ?? l.reason ?? l.keterangan ?? '').trim();
     logs.push({
@@ -401,8 +650,14 @@ export function normalizeHubData(rawPayload) {
       group: SHIFT_GROUPS.includes(group) ? group : '',
       roleCode,
       nik,
-      oldCode: oldCode || '-',
-      newCode: newCode || '-',
+      name,
+      normName: normalizePersonName(name),
+      oldRaw: rawOld || '-',
+      newRaw: rawNew || '-',
+      oldCode: parsedOld.badge || '-',
+      newCode: parsedNew.badge || '-',
+      oldCategory: parsedOld.category,
+      newCategory: parsedNew.category,
       editedAt,
       note,
     });
@@ -415,6 +670,7 @@ export function normalizeHubData(rawPayload) {
     personMap.set(r.nik, {
       nik: r.nik,
       nama: r.name,
+      normName: r.normName,
       grup: r.group,
       roleCode: r.roleCode,
       roleLabel: r.roleLabel,
@@ -425,6 +681,7 @@ export function normalizeHubData(rawPayload) {
       personMap.set(s.nik, {
         nik: s.nik,
         nama: s.name,
+        normName: s.normName,
         grup: s.group,
         roleCode: s.roleCode,
         roleLabel: s.roleLabel,
@@ -436,68 +693,67 @@ export function normalizeHubData(rawPayload) {
     a.nama.localeCompare(b.nama, 'id')
   );
 
-  // Indeks jadwal grup per periode untuk Shift Tahunan
-  const groupScheduleByPeriod = new Map();
-  for (const s of schedules) {
-    const key = `${s.period}|${s.group}`;
-    if (!groupScheduleByPeriod.has(key) && s.days.length > 0) {
-      groupScheduleByPeriod.set(key, s.days);
-    }
+  const holidays = normalizeHolidaysList(source.holidays);
+  const holidaysByYear = new Map();
+  for (const h of holidays) {
+    const yr = Number(h.dateKey.slice(0, 4));
+    if (!holidaysByYear.has(yr)) holidaysByYear.set(yr, []);
+    holidaysByYear.get(yr).push(h);
   }
 
   const lastSyncFormatted = source.lastSync ? formatTimestampNoWib(source.lastSync) : '-';
 
   return {
+    sourceMode: effectiveSource,
     lastSync: source.lastSync || null,
     lastSyncFormatted,
     roles,
     schedules,
     logs,
+    holidays,
+    holidaysByYear,
     personnel,
     publishedPeriods: new Set(schedules.map((s) => s.period)),
-    groupScheduleByPeriod,
   };
 }
 
 /* ==========================================================================
-   28-Day Continuous Rotation (Acuan Minggu 27/12/2026) & Holiday Calendar
+   28-Day Fixed Standard Yearly Rotation (Anchor 2027-01-01, Indeks 10)
+   Independen dari GAS Hub dan hanya kode baku P, S, M, OFF (tanpa I / II)
    ========================================================================== */
 
-// Pola 28 hari kontinu pabrik Urea 1B (diturunkan dari rotasi nyata Grup A/D Jan 2027)
-const CYCLE_28_DAYS = [
-  'M', 'M', 'M', 'OFF', 'P', 'P', 'S', 'S',
-  'OFF', 'OFF', 'M', 'M', 'OFF', 'P', 'P', 'S',
-  'S', 'S', 'OFF', 'M', 'M', 'OFF', 'P', 'P',
-  'P', 'S', 'S', 'OFF',
+const ANCHOR_DAY_UTC = Math.floor(Date.UTC(2027, 0, 1) / 86400000); // 2027-01-01 (Jumat)
+const ANCHOR_INDEX = 10;
+
+const CYCLE_28_STANDARD = [
+  'OFF', 'M', 'M', 'OFF', 'P', 'P', 'P',
+  'S', 'S', 'OFF', 'M', 'M', 'M', 'OFF',
+  'P', 'P', 'S', 'S', 'OFF', 'OFF', 'M',
+  'M', 'OFF', 'P', 'P', 'S', 'S', 'S',
 ];
 
-const GROUP_OFFSETS = {
-  A: 23,
-  B: 2,
-  C: 9,
-  D: 16,
+const GROUP_PHASE_OFFSET = {
+  A: 0,  // 2027-01-01 (idx 10): M, M, M, OFF, P, P, S, S, OFF, OFF...
+  C: 7,  // 2027-01-01 (idx 17): S, OFF, OFF, M, M, OFF, P, P, S, S, S...
+  D: 14, // 2027-01-01 (idx 24): P, S, S, S, OFF, M, M, OFF, P, P, P...
+  B: 21, // 2027-01-01 (idx 3):  OFF, P, P, P, S, S, OFF, M, M, M...
 };
 
-const ROTATION_ANCHOR_UTC = Date.UTC(2026, 11, 27);
-
 export function getGroupRotationShiftCode(grup, year, monthIndex, day) {
-  const targetUtc = Date.UTC(year, monthIndex, day);
-  const diffDays = Math.floor((targetUtc - ROTATION_ANCHOR_UTC) / 86400000);
-  const groupOffset = GROUP_OFFSETS[grup] ?? 0;
-  const idx = (((diffDays + groupOffset) % 28) + 28) % 28;
-  return CYCLE_28_DAYS[idx];
+  const targetUtcDay = Math.floor(Date.UTC(year, monthIndex, day) / 86400000);
+  const diffDays = targetUtcDay - ANCHOR_DAY_UTC;
+  const groupOffset = GROUP_PHASE_OFFSET[grup] ?? 0;
+  const idx = (((ANCHOR_INDEX + diffDays + groupOffset) % 28) + 28) % 28;
+  return CYCLE_28_STANDARD[idx];
 }
 
-export function getYearlyDayShiftCode(grup, year, monthIndex, day, hubData = null) {
-  if (hubData?.groupScheduleByPeriod) {
-    const key = `${makeMonthKey(year, monthIndex)}|${grup}`;
-    const days = hubData.groupScheduleByPeriod.get(key);
-    if (days && days[day - 1]) {
-      return days[day - 1];
-    }
-  }
+export function getYearlyDayShiftCode(grup, year, monthIndex, day) {
   return getGroupRotationShiftCode(grup, year, monthIndex, day);
 }
+
+/* ==========================================================================
+   National Holidays (GAS Holidays Priority -> Built-in Fallback)
+   ========================================================================== */
 
 const NATIONAL_HOLIDAYS_BY_YEAR = {
   2027: [
@@ -553,7 +809,11 @@ const NATIONAL_HOLIDAYS_BY_YEAR = {
   ],
 };
 
-export function getHolidaysForYear(year) {
+export function getHolidaysForYear(year, hubData = null) {
+  const gasYearList = hubData?.holidaysByYear?.get?.(year);
+  if (Array.isArray(gasYearList) && gasYearList.length > 0) {
+    return gasYearList;
+  }
   return (
     NATIONAL_HOLIDAYS_BY_YEAR[year] || [
       { dateKey: `${year}-01-01`, name: `Tahun Baru ${year} Masehi` },
@@ -565,67 +825,113 @@ export function getHolidaysForYear(year) {
   );
 }
 
-export function getHolidayMapForYear(year) {
+export function getHolidayMapForYear(year, hubData = null) {
   const map = {};
-  for (const h of getHolidaysForYear(year)) {
+  for (const h of getHolidaysForYear(year, hubData)) {
     map[h.dateKey] = h.name;
   }
   return map;
 }
 
-export function getHolidaysForMonth(year, monthIndex) {
+export function getHolidaysForMonth(year, monthIndex, hubData = null) {
   const prefix = makeMonthKey(year, monthIndex);
-  return getHolidaysForYear(year).filter((h) => h.dateKey.startsWith(prefix));
+  return getHolidaysForYear(year, hubData).filter((h) => h.dateKey.startsWith(prefix));
 }
 
 /* ==========================================================================
-   Schedule, Role & Changelog Resolvers (Period + Group + RoleCode Matching)
+   Schedule, Role & Changelog Resolvers
+   Prioritas NIK, lalu fallback nama ternormalisasi + period + group + jabatan
    ========================================================================== */
 
 export function getPersonnelByNik(nik, hubData = null) {
   const list = hubData?.personnel || normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD).personnel;
-  return list.find((p) => p.nik === nik) || list[0] || null;
+  if (!list || list.length === 0) return null;
+  if (!nik) return list[0];
+  return list.find((p) => p.nik === nik) || list[0];
 }
 
 export function getActiveAssignmentForMonth(person, year, monthIndex, hubData) {
   if (!person || !hubData) return null;
   const period = makeMonthKey(year, monthIndex);
-  const roleHit = hubData.roles.find((r) => r.period === period && r.nik === person.nik);
-  if (roleHit) {
+  const personNormName = person.normName || normalizePersonName(person.nama);
+
+  // 1. Prioritas NIK di roles
+  const roleByNik = hubData.roles.find((r) => r.period === period && r.nik === person.nik);
+  if (roleByNik) {
     return {
       period,
-      group: roleHit.group,
-      roleCode: roleHit.roleCode,
-      roleLabel: roleHit.roleLabel,
+      group: roleByNik.group,
+      roleCode: roleByNik.roleCode,
+      roleLabel: roleByNik.roleLabel,
     };
   }
-  const schedHit = hubData.schedules.find((s) => s.period === period && s.nik === person.nik);
-  if (schedHit) {
+
+  // 2. Fallback nama ternormalisasi di roles
+  const roleByName =
+    personNormName &&
+    hubData.roles.find((r) => r.period === period && r.normName === personNormName);
+  if (roleByName) {
     return {
       period,
-      group: schedHit.group,
-      roleCode: schedHit.roleCode,
-      roleLabel: schedHit.roleLabel,
+      group: roleByName.group,
+      roleCode: roleByName.roleCode,
+      roleLabel: roleByName.roleLabel,
     };
   }
+
+  // 3. Prioritas NIK di schedules
+  const schedByNik = hubData.schedules.find((s) => s.period === period && s.nik === person.nik);
+  if (schedByNik) {
+    return {
+      period,
+      group: schedByNik.group,
+      roleCode: schedByNik.roleCode,
+      roleLabel: schedByNik.roleLabel,
+    };
+  }
+
+  // 4. Fallback nama ternormalisasi di schedules
+  const schedByName =
+    personNormName &&
+    hubData.schedules.find((s) => s.period === period && s.normName === personNormName);
+  if (schedByName) {
+    return {
+      period,
+      group: schedByName.group,
+      roleCode: schedByName.roleCode,
+      roleLabel: schedByName.roleLabel,
+    };
+  }
+
   return null;
 }
 
 export function getScheduleRecordForMonth(person, year, monthIndex, hubData) {
   if (!person || !hubData) return null;
   const period = makeMonthKey(year, monthIndex);
+  const personNormName = person.normName || normalizePersonName(person.nama);
   const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
 
   if (assignment) {
-    // Pencocokan konsisten pada kombinasi period + group + roleCode
-    const exact = hubData.schedules.find(
+    const exactNik = hubData.schedules.find(
       (s) =>
         s.period === assignment.period &&
         s.group === assignment.group &&
         s.roleCode === assignment.roleCode &&
         s.nik === person.nik
     );
-    if (exact) return exact;
+    if (exactNik) return exactNik;
+
+    const exactName =
+      personNormName &&
+      hubData.schedules.find(
+        (s) =>
+          s.period === assignment.period &&
+          s.group === assignment.group &&
+          s.roleCode === assignment.roleCode &&
+          s.normName === personNormName
+      );
+    if (exactName) return exactName;
 
     const byPosition = hubData.schedules.find(
       (s) =>
@@ -636,7 +942,12 @@ export function getScheduleRecordForMonth(person, year, monthIndex, hubData) {
     if (byPosition) return byPosition;
   }
 
-  return hubData.schedules.find((s) => s.period === period && s.nik === person.nik) || null;
+  return (
+    hubData.schedules.find((s) => s.period === period && s.nik === person.nik) ||
+    (personNormName &&
+      hubData.schedules.find((s) => s.period === period && s.normName === personNormName)) ||
+    null
+  );
 }
 
 export function isMonthPublished(year, monthIndex, hubData) {
@@ -647,15 +958,22 @@ export function isMonthPublished(year, monthIndex, hubData) {
 export function getChangelogForMonth(person, year, monthIndex, hubData) {
   if (!person || !hubData || !Array.isArray(hubData.logs)) return [];
   const period = makeMonthKey(year, monthIndex);
+  const personNormName = person.normName || normalizePersonName(person.nama);
   const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
 
   return hubData.logs.filter((log) => {
     if (log.period !== period) return false;
-    if (log.nik && log.nik !== person.nik) return false;
+    if (log.nik) return log.nik === person.nik;
+    if (log.normName && personNormName) {
+      if (log.normName !== personNormName) return false;
+      if (assignment && log.group && log.roleCode) {
+        return log.group === assignment.group && log.roleCode === assignment.roleCode;
+      }
+      return true;
+    }
     if (assignment && log.group && log.roleCode) {
       return log.group === assignment.group && log.roleCode === assignment.roleCode;
     }
-    if (log.nik) return log.nik === person.nik;
     return false;
   });
 }
@@ -663,24 +981,46 @@ export function getChangelogForMonth(person, year, monthIndex, hubData) {
 export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
   const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
   if (!person || !sched) {
-    return { published: false, code: null, baselineCode: null, edits: [] };
+    return {
+      published: false,
+      code: null,
+      rawValue: '',
+      description: 'Belum tersedia',
+      hours: '-',
+      category: 'NONE',
+      isCustom: false,
+      baselineCode: null,
+      baselineRaw: '',
+      baselineCategory: 'NONE',
+      edits: [],
+    };
   }
 
   const dateKey = makeDateKey(year, monthIndex, day);
-  const sheetCode = sched.days[day - 1] || null;
+  const sheetRaw = sched.days[day - 1] || '';
   const monthEdits = getChangelogForMonth(person, year, monthIndex, hubData).filter(
     (entry) => entry.dateKey === dateKey
   );
 
-  const finalCode =
-    sheetCode || (monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].newCode : null);
-  const baselineCode = monthEdits.length > 0 ? monthEdits[0].oldCode : finalCode;
+  const effectiveRaw =
+    sheetRaw || (monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].newRaw : '');
+  const parsed = parseShiftCell(effectiveRaw);
+
+  const baselineRaw = monthEdits.length > 0 ? monthEdits[0].oldRaw : effectiveRaw;
+  const parsedBaseline = parseShiftCell(baselineRaw);
 
   return {
-    published: Boolean(finalCode),
+    published: Boolean(parsed.badge),
     dateKey,
-    code: finalCode,
-    baselineCode,
+    code: parsed.badge,
+    rawValue: parsed.rawValue,
+    description: parsed.description,
+    hours: parsed.hours,
+    category: parsed.category,
+    isCustom: parsed.isCustom,
+    baselineCode: parsedBaseline.badge,
+    baselineRaw: parsedBaseline.rawValue,
+    baselineCategory: parsedBaseline.category,
     edits: monthEdits,
   };
 }

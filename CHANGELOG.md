@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- Service Worker `./sw.js` (`CACHE_NAME = 'myshift-urea1b-v0.3.0'`) untuk precache aset statis offline, pembersihan cache lama saat `activate`, serta bypass jaringan langsung untuk endpoint Google Apps Script Hub.
+- Manajemen *History Stack* (`history.replaceState`, `history.pushState`, `popstate`) agar tombol Back iOS/Android menutup modal, keluar dari halaman `Riwayat`, atau kembali ke tab awal tanpa menutup aplikasi secara mendadak.
+- Parser sel shift non-templat (`parseShiftCell`): mempertahankan `rawValue`, menormalisasi tukar shift murni (`I / II` -> `I/II`), menandai lembur 4 jam (`4 jam`/`4j`, termasuk kombinasi seperti `M/II 4 JAM ASS`) dengan lencana `+` (`M+`, `P+`) dan jam spesifik (`15:00–19:00` untuk `P`, `19:00–23:00` untuk `M`), serta menandai perubahan posisi non-templat (`II DCS 2`, `M SPV`) dengan lencana `*`.
+- Dukungan penuh `CUBES` (*Cuti Besar*) beserta pengelompokan warna cuti/izin (`CUTI`, `CUBES`, `SAKIT`, `IZIN`, `DISPEN`/`DISPENSASI`, `SPPD`), serta prioritas data `holidays` dari JSON GAS Hub dengan fallback bawaan mulai 2027.
+- Set ikon baru berbasis garis monokrom adaptif tema dengan aksen pil hijau zamrud bersih dan set splash screen iOS khusus resolusi baseline iPhone 13 (`1170x2532` hingga `1290x2796`).
+
+### Changed
+- Pemisahan total logika **Shift Tahunan** dari jadwal GAS Hub menjadi rotasi deterministik 28 hari kontinu (`P`, `S`, `M`, `OFF` saja, tanpa `I`/`II`) berbasis `Math.floor(Date.UTC(year, monthIndex, day) / 86400000)` dengan acuan `2027-01-01`.
+- Penyempurnaan layout iOS 13+ (`env(safe-area-inset-top)` pada header, bottom bar `fixed` dengan `env(safe-area-inset-bottom)`), sel kalender lebih tinggi dengan kode shift merapat di tepi bawah, tipografi lebih tegas, serta peningkatan kontras lencana shift pada Dark Mode.
+- Peningkatan mekanisme sinkronisasi: tombol refresh otomatis nonaktif selama fetch (timeout 15 detik), cooldown anti-spam 5 detik, satu slot toast terpusat di bawah header dengan reset timer otomatis, fallback pencocokan nama ternormalisasi jika NIK belum cocok, serta indikator mode cache lokal saat offline/gagal fetch.
+- Pembaruan footer/kredit menjadi `© 2026 — Developed by FIKRI` serta penghapusan bagian `Simulasi Tanggal Hari Ini` dan `Reset Data` dari tab `Pengaturan`.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

@@ -2,32 +2,31 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.2.0` — terhubung ke endpoint Google Apps Script (GAS) Hub dengan cache `localStorage` cadangan dan *baseline snapshot* Januari 2027.
+> **Status Rilis:** `v0.3.0` — PWA siap iOS 13+ (*baseline* iPhone 13 `1170x2532` ke atas) dengan integrasi Google Apps Script (GAS) Hub, *history stack* navigasi, parser sel non-templat, serta Service Worker offline (`./sw.js`).
 
 ## Fitur Utama
 
-1. **Sinkronisasi Google Apps Script Hub & Cache Offline**
-   - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027**.
-   - Menyimpan salinan terbaru di `localStorage` sebagai cache cadangan saat offline atau *cold start*; kegagalan jaringan tidak mengosongkan tampilan aktif.
-   - Tombol sinkronisasi di pojok kanan atas memicu pembaruan data langsung disertai notifikasi status yang jelas.
+1. **Sinkronisasi Google Apps Script Hub & Cache Offline (`sw.js`)**
+   - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan batas timeout 15 detik, anti-spam cooldown 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_3_0`) serta mendukung offline app-shell lewat Service Worker `./sw.js`; kegagalan jaringan tetap menampilkan data aktif disertai indikator mode cache lokal.
 
-2. **Shift Bulanan**
-   - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan pratinjau tanggal bulan bersebelahan (tanpa sisa Desember 2026).
-   - Palet warna pastel (serta Light Mode lembut tanpa `#ffffff`) dengan kontras jelas antara shift reguler (`P`, `S`, `M`) dan lembur (`I`, `II`), serta `OFF`/`CUTI`/`SAKIT`/`TRAINING`.
-   - Informasi grup aktif dan nama posisi lengkap bulan berjalan (termasuk `MAGANG` -> `Magang`) di bagian bawah kartu kalender berbasis pencocokan `period`, `group`, dan `roleCode`.
+2. **Shift Bulanan & Parser Sel Non-Templat**
+   - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel lega dan lencana kode shift tertata di bagian bawah sel.
+   - Mendukung parse otomatis kode tukar shift (`I/II`, `P/S`), lembur 4 jam (`+`, seperti `M+` / `P+` dengan jam `15:00–19:00` atau `19:00–23:00`), perubahan posisi non-templat (`*`), `CUBES` (*Cuti Besar*), serta mempertahankan `rawValue` asli di detail tanggal.
+   - Informasi grup aktif dan posisi bulan berjalan di bagian bawah kartu kalender berbasis pencocokan `period`, `group`, dan `roleCode`.
    - Indikator dot merah untuk perubahan jadwal yang belum dibaca; otomatis hilang setelah tanggal dibuka dan tersimpan di `localStorage`.
 
-3. **Riwayat (Halaman Penuh)**
-   - Diakses melalui tombol kiri atas pada header `Shift Bulanan` dan ditutup dengan tombol Back untuk kembali ke tampilan sebelumnya.
-   - Menampilkan tanggal terdampak (`01 JAN 2027`), waktu perubahan (`Diubah DD/MM/YYYY HH:mm` berbasis zona WIB tanpa teks `"WIB"`), transisi kode shift, dan sinkronisasi status baca.
+3. **Riwayat (Halaman Penuh) & History Stack**
+   - Diakses melalui tombol kiri atas pada header `Shift Bulanan` dan mendukung tombol Back/swipe kembali iOS/browser melalui `history.pushState` / `popstate`.
+   - Menampilkan tanggal terdampak (`01 JAN 2027`), waktu perubahan (`Diubah DD/MM/YYYY HH:mm` berbasis zona WIB tanpa teks `"WIB"`), transisi kode shift dengan deskripsi posisi/lembur, dan sinkronisasi status baca.
 
-4. **Shift Tahunan**
-   - Mengutamakan jadwal resmi dari GAS Hub untuk periode terbit, lalu melanjutkan rotasi pola 28 hari berkelanjutan lintas tahun untuk Grup `A`–`D` (acuan Minggu `27/12/2026`).
-   - Year Picker (`>= 2027`), dropdown pilih grup, serta daftar **Tanggal Merah** per kartu bulan.
+4. **Shift Tahunan (Rotasi Tetap 28 Hari)**
+   - Independen dari jadwal GAS Hub dan tidak pernah menampilkan kode lembur `I`/`II`; menghitung pola tetap 28 hari kontinu (`P`, `S`, `M`, `OFF`) untuk Grup `A`–`D` berbasis `Date.UTC` (acuan `2027-01-01`).
+   - Year Picker (`>= 2027`), dropdown pilih grup, serta daftar **Tanggal Merah** per kartu bulan (prioritas `holidays` dari GAS Hub dengan fallback bawaan).
 
-5. **Pengaturan & Pengalaman Native**
-   - Ganti personil TKO Shift (NIK numerik), pilihan tema `Otomatis`, `Gelap`, dan `Terang`, simulasi tanggal pengujian, reset cache/profil, serta waktu `Sinkronisasi terakhir`.
-   - Optimasi nuansa aplikasi *native*: non-zoom, teks UI non-seleksi (kecuali input), hidden scrollbar, splash screen iOS (`./assets/splash/`), serta transisi masuk *fade-in*.
+5. **Pengaturan & Pengalaman Native iOS 13+**
+   - Ganti personil TKO Shift (NIK numerik), pilihan tema `Otomatis`, `Gelap`, dan `Terang` (Light Mode bebas `#ffffff`), serta status sinkronisasi & sumber data.
+   - Optimasi *native*: `env(safe-area-inset-top/bottom)`, bottom bar `fixed`, non-zoom, non-seleksi teks antarmuka, hidden scrollbar, ikon monokrom-pil adaptif, dan splash screen iOS `1170x2532` ke atas.
 
 ## Struktur File Utama
 
@@ -35,17 +34,18 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
-├── index.html                  # Entry point HTML5 semantik (splash iOS, no-zoom, manifest relatif)
-├── manifest.webmanifest        # Manifest aplikasi web statis (path relatif ./...)
+├── index.html                  # Entry point HTML5 semantik (splash iOS, safe-area, manifest relatif)
+├── manifest.webmanifest        # Manifest PWA (path relatif ./...)
+├── sw.js                       # Service Worker offline & cache versioning (v0.3.0)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── assets/
-│   ├── icons/                  # Ikon aplikasi schedule simple warna shift (SVG & PNG)
-│   └── splash/                 # Splash screen statis iOS (Light #eef2f6 & Dark #090a0b)
+│   ├── icons/                  # Ikon aplikasi monokrom + aksen pil zamrud (SVG & PNG)
+│   └── splash/                 # Splash screen statis iOS >= 1170x2532 (Light #eef2f6 & Dark #090a0b)
 ├── css/
-│   └── styles.css              # Sistem desain CSS murni (Light bebas #ffffff, Dark, UX native)
+│   └── styles.css              # Sistem desain CSS murni (Light bebas #ffffff, Dark kontras tinggi, iOS safe area)
 ├── js/
-│   ├── app.js                  # Controller UI, sinkronisasi GAS, splash fade-in, modal, & toast
-│   ├── data.js                 # Mesin tanggal WIB, normalizer GAS Hub, rotasi 28 hari, & hari libur
+│   ├── app.js                  # Controller UI, history stack, sinkronisasi GAS, single-slot toast, & SW register
+│   ├── data.js                 # Mesin tanggal WIB, parser sel non-templat, normalizer GAS Hub, & rotasi 28 hari
 │   ├── icons.js                # Pustaka ikon SVG inline berwarna (tanpa emoji)
 │   └── state.js                # Manajemen state & persistensi cache localStorage
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
@@ -64,4 +64,4 @@ Aplikasi menggunakan path relatif (`./...`) tanpa dependensi build step di brows
 
 ---
 
-©2026 — Developed by FIKRI
+© 2026 — Developed by FIKRI

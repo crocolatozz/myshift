@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.2.0 GAS Hub + Cache)
+ * Main Application Controller (Pure Vanilla ES Module, v0.3.0)
  */
 
 import {
@@ -12,7 +12,6 @@ import {
   MONTH_UPPER_FULL_ID,
   MONTH_UPPER_SHORT_ID,
   SHIFT_GROUPS,
-  SHIFT_META,
   WEEKDAYS_SHORT_ID,
   formatDateDDMMYYYY,
   formatDateShortUpper,
@@ -28,6 +27,7 @@ import {
   getPersonnelByNik,
   getRealCurrentContext,
   getRealWibNow,
+  getShiftCategoryClass,
   getYearlyDayShiftCode,
   isMonthPublished,
   makeDateKey,
@@ -37,11 +37,7 @@ import {
 } from './data.js';
 import { getRoleIconName, iconSvg } from './icons.js';
 import {
-  DEFAULT_SIMULATED_TODAY,
   applyThemeAttributes,
-  clearAppState,
-  clearGasCache,
-  createDefaultState,
   isDateUnread,
   loadAppState,
   loadGasCache,
@@ -51,10 +47,15 @@ import {
   saveGasCache,
 } from './state.js';
 
+const SYNC_TIMEOUT_MS = 15000;
+const SYNC_COOLDOWN_MS = 5000;
+
 let hubData = loadGasCache();
 let state = loadAppState(hubData);
 let isSyncing = false;
-let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson' | 'resetConfirm', payload?: any }
+let isUsingCacheFallback = hubData.sourceMode !== 'live';
+let lastSyncCompletedAt = 0;
+let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson', payload?: any }
 let onboardingSearch = '';
 let onboardingSelectedNik = hubData.personnel[0]?.nik || '';
 let modalSearchQuery = '';
@@ -79,19 +80,17 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function getEffectiveTodayKey() {
-  return state.simulatedTodayKey || getRealWibNow().dateKey;
+function getRealTodayKey() {
+  return getRealWibNow().dateKey;
 }
 
-function getShiftPillClass(code) {
-  if (!code) return 'shift-NONE';
-  return `shift-${code}`;
-}
-
-function renderCalendarShiftPill(code) {
-  if (!code) return `<span class="shift-pill shift-NONE">—</span>`;
-  const isLong = code.length > 4 ? 'is-long' : '';
-  return `<span class="shift-pill ${getShiftPillClass(code)} ${isLong}">${escapeHtml(code)}</span>`;
+function renderShiftPill(badge, category, extraClass = '') {
+  if (!badge) {
+    return `<span class="shift-pill shift-cat-NONE ${extraClass}">—</span>`;
+  }
+  const catCls = getShiftCategoryClass(category || badge);
+  const isLong = badge.length > 4 && !extraClass.includes('is-compact') ? 'is-long' : '';
+  return `<span class="shift-pill ${catCls} ${extraClass} ${isLong}">${escapeHtml(badge)}</span>`;
 }
 
 function updateState(patch, shouldRender = true) {
@@ -106,6 +105,7 @@ function getHubDataSignature(data) {
     roles: data?.roles || [],
     schedules: data?.schedules || [],
     logs: data?.logs || [],
+    holidays: data?.holidays || [],
   });
 }
 
@@ -121,7 +121,104 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
   );
 }
 
+/* ==========================================================================
+   History Stack Manager (history.replaceState / pushState / popstate)
+   ========================================================================== */
+
+function buildNavSnapshot(depthOverride = null) {
+  const currentDepth =
+    typeof depthOverride === 'number'
+      ? depthOverride
+      : Number(window.history.state?.depth || 0);
+  return {
+    __myshift: true,
+    activeTab: state.activeTab,
+    previousView: state.previousView,
+    modal: activeModal
+      ? { type: activeModal.type, payload: activeModal.payload ?? null }
+      : null,
+    depth: currentDepth,
+  };
+}
+
+function isSameNavSnapshot(a, b) {
+  if (!a || !b) return false;
+  return (
+    a.activeTab === b.activeTab &&
+    JSON.stringify(a.modal || null) === JSON.stringify(b.modal || null)
+  );
+}
+
+function initHistoryStack() {
+  try {
+    const snap = buildNavSnapshot(0);
+    window.history.replaceState(snap, '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function pushNavEntry() {
+  try {
+    const current = window.history.state;
+    const nextDepth = current && current.__myshift ? Number(current.depth || 0) + 1 : 1;
+    const nextSnap = buildNavSnapshot(nextDepth);
+    if (isSameNavSnapshot(current, nextSnap)) return;
+    window.history.pushState(nextSnap, '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function replaceNavEntry(depthOverride = 0) {
+  try {
+    window.history.replaceState(buildNavSnapshot(depthOverride), '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function navigateBackViaHistoryOrFallback(fallbackFn) {
+  const current = window.history.state;
+  if (current && current.__myshift && Number(current.depth || 0) > 0) {
+    window.history.back();
+    return;
+  }
+  fallbackFn();
+  replaceNavEntry(0);
+}
+
+window.addEventListener('popstate', (event) => {
+  const snap = event.state;
+  if (snap && snap.__myshift) {
+    activeModal = snap.modal ? { type: snap.modal.type, payload: snap.modal.payload } : null;
+    if (activeModal?.type === 'monthPicker') {
+      monthPickerYear = state.viewYear;
+    }
+    state = {
+      ...state,
+      activeTab: snap.activeTab || 'monthly',
+      previousView: snap.previousView || 'monthly',
+    };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    render();
+    return;
+  }
+
+  // Jaga agar tombol back tidak menutup aplikasi secara tidak sengaja dan tanpa loop
+  if (activeModal !== null || state.activeTab !== 'monthly') {
+    activeModal = null;
+    state = { ...state, activeTab: 'monthly', previousView: 'monthly' };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    render();
+  }
+  replaceNavEntry(0);
+});
+
 function markDateEditsReadAndOpenModal(person, dateKey) {
+  if (!person || !dateKey) return;
   const { year, monthIndex, day } = parseDateKey(dateKey);
   const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
   let nextReadMap = state.readEditsByDate;
@@ -138,6 +235,7 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
   }
 
   activeModal = { type: 'dayDetail', payload: dateKey };
+  pushNavEntry();
   if (nextReadMap !== state.readEditsByDate) {
     updateState({ readEditsByDate: nextReadMap });
   } else {
@@ -146,7 +244,7 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
 }
 
 /* ==========================================================================
-   Toast Notification System (Max 1 Active, Auto-Dismiss 3s)
+   Toast Notification System (Single Active Slot Below Header)
    ========================================================================== */
 
 function showToast(type, message) {
@@ -178,7 +276,7 @@ function showToast(type, message) {
 }
 
 /* ==========================================================================
-   Navigation & Google Apps Script Hub Sync
+   Navigation & Google Apps Script Hub Sync (With Anti-Spam & Timeout Guard)
    ========================================================================== */
 
 function navigateMonth(delta) {
@@ -221,11 +319,24 @@ function navigateYearlyYear(delta) {
 
 async function syncWithGas({ silent = false } = {}) {
   if (isSyncing) return;
+
+  if (!silent && lastSyncCompletedAt > 0) {
+    const elapsed = Date.now() - lastSyncCompletedAt;
+    if (elapsed < SYNC_COOLDOWN_MS) {
+      const waitSec = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000));
+      showToast('warning', `Tunggu ${waitSec} detik sebelum sinkronisasi ulang.`);
+      return;
+    }
+  }
+
   isSyncing = true;
+  if (!silent) {
+    showToast('info', 'Menyinkronkan data jadwal...');
+  }
   render();
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const timeoutId = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
 
   try {
     const response = await fetch(GAS_ENDPOINT_URL, {
@@ -241,6 +352,7 @@ async function syncWithGas({ silent = false } = {}) {
     const payload = await response.json();
     if (
       !payload ||
+      typeof payload !== 'object' ||
       payload.ok === false ||
       !Array.isArray(payload.roles) ||
       !Array.isArray(payload.schedules)
@@ -249,11 +361,12 @@ async function syncWithGas({ silent = false } = {}) {
     }
 
     const prevSig = getHubDataSignature(hubData);
-    const nextHub = normalizeHubData(payload);
+    const nextHub = normalizeHubData(payload, 'live');
     const nextSig = getHubDataSignature(nextHub);
 
     saveGasCache(payload);
     hubData = nextHub;
+    isUsingCacheFallback = false;
 
     if (
       !state.lockedNik &&
@@ -270,16 +383,20 @@ async function syncWithGas({ silent = false } = {}) {
       }
     }
   } catch (err) {
+    isUsingCacheFallback = true;
     if (!silent) {
       const msg =
         err && err.name === 'AbortError'
-          ? 'Koneksi timeout. Menampilkan data cache terakhir.'
-          : 'Gagal mengambil data terbaru. Menampilkan data cache terakhir.';
+          ? 'Koneksi timeout. Menggunakan data cache lokal.'
+          : 'Gagal terhubung ke server. Menggunakan data cache lokal.';
       showToast('warning', msg);
     }
   } finally {
     clearTimeout(timeoutId);
     isSyncing = false;
+    if (!silent) {
+      lastSyncCompletedAt = Date.now();
+    }
     render();
   }
 }
@@ -299,7 +416,7 @@ function renderOnboarding() {
       <section class="onboarding-card" aria-label="Pengaturan Awal Profil">
         <div class="onboarding-header">
           <div class="onboarding-brand-icon">
-            <img src="./assets/icons/icon-192.png" alt="Ikon myShift" width="28" height="28" class="onboarding-brand-img" />
+            <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="28" height="28" class="onboarding-brand-img" />
           </div>
           <div>
             <h1 class="onboarding-title">myShift</h1>
@@ -328,7 +445,7 @@ function renderOnboarding() {
           <div class="personnel-picker-list" role="listbox" aria-label="Daftar personil TKO Shift">
             ${
               filtered.length === 0
-                ? `<div style="padding:14px;font-size:13px;color:var(--text-secondary);text-align:center;">Personil tidak ditemukan.</div>`
+                ? `<div style="padding:14px;font-size:13.5px;color:var(--text-secondary);text-align:center;">Personil tidak ditemukan.</div>`
                 : filtered
                     .map((p) => {
                       const isSel = p.nik === onboardingSelectedNik;
@@ -456,6 +573,7 @@ function renderHeader(person) {
             class="icon-btn-circle ${isSyncing ? 'is-spinning' : ''}"
             aria-label="Sinkronkan jadwal"
             title="Sinkronkan jadwal"
+            ${isSyncing ? 'disabled aria-busy="true"' : ''}
           >
             ${iconSvg('refresh', 18)}
           </button>
@@ -471,7 +589,7 @@ function renderMonthlyTab(person) {
   const published = isMonthPublished(year, monthIndex, hubData);
   const daysInMonth = getDaysInMonth(year, monthIndex);
   const firstWeekday = getDayOfWeekIndex(year, monthIndex, 1);
-  const todayKey = getEffectiveTodayKey();
+  const todayKey = getRealTodayKey();
 
   const currentMap = getMonthScheduleMap(person, year, monthIndex, hubData);
 
@@ -498,7 +616,7 @@ function renderMonthlyTab(person) {
       const prevDay = prevDaysInMonth - firstWeekday + 1 + i;
       const prevDetail = prevMap[prevDay];
       const shiftHtml = prevDetail?.code
-        ? `<span class="shift-pill is-compact ${getShiftPillClass(prevDetail.code)}">${escapeHtml(prevDetail.code)}</span>`
+        ? renderShiftPill(prevDetail.code, prevDetail.category, 'is-compact')
         : '';
       cellsHtml.push(`
         <div class="day-cell is-adjacent" aria-hidden="true">
@@ -518,7 +636,9 @@ function renderMonthlyTab(person) {
     const hasUnread = Boolean(
       published && detail && isDateUnread(state, person.nik, dateKey, detail.edits.length)
     );
-    const shiftPill = published ? renderCalendarShiftPill(detail?.code) : renderCalendarShiftPill(null);
+    const shiftPill = published
+      ? renderShiftPill(detail?.code, detail?.category)
+      : renderShiftPill(null, 'NONE');
 
     cellsHtml.push(`
       <button
@@ -542,7 +662,7 @@ function renderMonthlyTab(person) {
   for (let i = 1; i <= trailingCount; i++) {
     const nextDetail = nextMap[i];
     const shiftHtml = nextDetail?.code
-      ? `<span class="shift-pill is-compact ${getShiftPillClass(nextDetail.code)}">${escapeHtml(nextDetail.code)}</span>`
+      ? renderShiftPill(nextDetail.code, nextDetail.category, 'is-compact')
       : '';
     cellsHtml.push(`
       <div class="day-cell is-adjacent" aria-hidden="true">
@@ -560,6 +680,15 @@ function renderMonthlyTab(person) {
   const activeGroup = assignment?.group || person?.grup || '-';
   const activeRoleCode = assignment?.roleCode || '';
   const activeRoleFull = assignment?.roleLabel || 'Posisi belum tersedia';
+
+  const sourceBannerHtml = isUsingCacheFallback
+    ? `
+      <div class="cache-status-strip" role="status">
+        <span class="cache-status-dot" aria-hidden="true"></span>
+        <span>Menampilkan cache lokal${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` • Sync ${escapeHtml(hubData.lastSyncFormatted)}` : ''}</span>
+      </div>
+    `
+    : '';
 
   return `
     <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
@@ -589,17 +718,19 @@ function renderMonthlyTab(person) {
       </div>
     </section>
 
+    ${sourceBannerHtml}
+
     <section class="surface-card" style="margin-top:12px;">
       <div class="card-title-row" style="margin-bottom:10px;">
         <h2 class="card-title">${iconSvg('palette', 17)}<span>Keterangan Kode Shift</span></h2>
       </div>
       <div class="legend-grid">
-        <span class="legend-item"><span class="shift-pill is-compact shift-P">P</span> Pagi</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-S">S</span> Sore</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-M">M</span> Malam</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-I">I</span> Lembur Pagi</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-II">II</span> Lembur Malam</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-OFF">OFF</span> Libur, Cuti, Sakit, Training</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-P">P</span> Pagi</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-S">S</span> Sore</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur, Cuti, CUBES, Sakit, Izin, Dispen, SPPD</span>
         <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
       </div>
     </section>
@@ -634,6 +765,9 @@ function renderHistoryTab(person) {
               .map((item) => {
                 const totalOnDate = editCountByDate[item.dateKey] || 1;
                 const unread = isDateUnread(state, person.nik, item.dateKey, totalOnDate);
+                const hasRawDiff =
+                  (item.oldRaw && item.oldRaw !== item.oldCode) ||
+                  (item.newRaw && item.newRaw !== item.newCode);
                 return `
                   <button type="button" class="history-item-btn" data-open-day="${escapeHtml(item.dateKey)}">
                     <div class="history-item-left">
@@ -645,11 +779,16 @@ function renderHistoryTab(person) {
                         ${iconSvg('clock', 13)}
                         <span class="mono">Diubah ${escapeHtml(item.editedAt)}</span>
                       </div>
+                      ${
+                        hasRawDiff
+                          ? `<div class="history-raw-note mono">${escapeHtml(item.oldRaw)} → ${escapeHtml(item.newRaw)}</div>`
+                          : ''
+                      }
                     </div>
                     <div class="history-transition">
-                      <span class="shift-pill ${getShiftPillClass(item.oldCode)}">${escapeHtml(item.oldCode)}</span>
+                      ${renderShiftPill(item.oldCode, item.oldCategory)}
                       ${iconSvg('arrow-right', 15)}
-                      <span class="shift-pill ${getShiftPillClass(item.newCode)}">${escapeHtml(item.newCode)}</span>
+                      ${renderShiftPill(item.newCode, item.newCategory)}
                     </div>
                   </button>
                 `;
@@ -664,14 +803,14 @@ function renderHistoryTab(person) {
 function renderYearlyTab(person) {
   const year = state.yearlyViewYear;
   const isMinYear = year <= MIN_YEAR;
-  const todayKey = getEffectiveTodayKey();
+  const todayKey = getRealTodayKey();
   const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
-  const holidayMap = getHolidayMapForYear(year);
+  const holidayMap = getHolidayMapForYear(year, hubData);
 
   const monthsHtml = MONTH_UPPER_FULL_ID.map((monthUpperName, mIdx) => {
     const daysInMonth = getDaysInMonth(year, mIdx);
     const firstWeekday = getDayOfWeekIndex(year, mIdx, 1);
-    const monthHolidays = getHolidaysForMonth(year, mIdx);
+    const monthHolidays = getHolidaysForMonth(year, mIdx, hubData);
 
     const cells = [];
     for (let i = 0; i < firstWeekday; i++) {
@@ -682,8 +821,8 @@ function renderYearlyTab(person) {
       const dateKey = makeDateKey(year, mIdx, d);
       const isToday = dateKey === todayKey;
       const holidayName = holidayMap[dateKey];
-      const code = getYearlyDayShiftCode(activeGroup, year, mIdx, d, hubData);
-      const cls = getShiftPillClass(code);
+      const code = getYearlyDayShiftCode(activeGroup, year, mIdx, d);
+      const cls = getShiftCategoryClass(code);
       const titleText = holidayName
         ? `${formatDateShortUpper(dateKey)}: ${code} (${holidayName})`
         : `${formatDateShortUpper(dateKey)}: ${code}`;
@@ -763,6 +902,13 @@ function renderYearlyTab(person) {
 }
 
 function renderSettingsTab(person) {
+  const sourceLabel =
+    hubData.sourceMode === 'live' && !isUsingCacheFallback
+      ? 'Server GAS (Live)'
+      : hubData.sourceMode === 'cache' || isUsingCacheFallback
+        ? 'Cache Lokal'
+        : 'Snapshot Awal';
+
   return `
     <div class="page-header-row">
       <div>
@@ -793,39 +939,6 @@ function renderSettingsTab(person) {
       </section>
 
       <section class="surface-card">
-        <h2 class="settings-group-title">${iconSvg('clock', 17)}<span>Simulasi Tanggal Hari Ini</span></h2>
-        <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-secondary);">
-          Untuk menguji penanda hari ini di kalender mulai 2027.
-        </p>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-          <button type="button" class="filter-chip-btn ${state.simulatedTodayKey === '2027-01-15' ? 'is-active' : ''}" data-sim-date="2027-01-15">15 JAN 2027</button>
-          <button type="button" class="filter-chip-btn ${state.simulatedTodayKey === '2027-02-10' ? 'is-active' : ''}" data-sim-date="2027-02-10">10 FEB 2027</button>
-          <button type="button" class="filter-chip-btn ${state.simulatedTodayKey === '2027-03-15' ? 'is-active' : ''}" data-sim-date="2027-03-15">15 MAR 2027</button>
-          <button type="button" class="filter-chip-btn ${state.simulatedTodayKey === null ? 'is-active' : ''}" data-sim-date="REAL">Tanggal Asli</button>
-        </div>
-        <input
-          id="input-sim-today"
-          type="date"
-          class="text-input no-icon mono"
-          min="2027-01-01"
-          max="2030-12-31"
-          value="${escapeHtml(state.simulatedTodayKey || '')}"
-          aria-label="Pilih tanggal simulasi hari ini"
-        />
-      </section>
-
-      <section class="surface-card">
-        <h2 class="settings-group-title">${iconSvg('trash', 17)}<span>Reset Data</span></h2>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);">
-          Hapus cache jadwal, status baca, dan pilihan profil untuk mengulang pengaturan awal.
-        </p>
-        <button type="button" id="btn-open-reset-confirm" class="btn-danger" style="width:100%;">
-          ${iconSvg('trash', 16)}
-          <span>Reset Data Aplikasi</span>
-        </button>
-      </section>
-
-      <section class="surface-card">
         <h2 class="settings-group-title">${iconSvg('toast-info', 17)}<span>Tentang Aplikasi</span></h2>
         <div class="about-footer-box">
           <div class="about-version-row">
@@ -833,11 +946,15 @@ function renderSettingsTab(person) {
             <span class="mono">${escapeHtml(APP_VERSION)}</span>
           </div>
           <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
+            <span>Sumber Data</span>
+            <span class="about-source-pill ${isUsingCacheFallback ? 'is-cache' : 'is-live'}">${escapeHtml(sourceLabel)}</span>
+          </div>
+          <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
             <span>Sinkronisasi terakhir</span>
             <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
           </div>
           <div>Jadwal aktif dimulai Januari 2027.</div>
-          <div class="about-credit">©2026 — Developed by FIKRI</div>
+          <div class="about-credit">© 2026 — Developed by FIKRI</div>
         </div>
       </section>
     </div>
@@ -937,7 +1054,6 @@ function renderModal(person) {
     const dateKey = activeModal.payload;
     const { year, monthIndex, day } = parseDateKey(dateKey);
     const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
-    const shiftInfo = detail.code ? SHIFT_META[detail.code] : null;
 
     bodyHtml = `
       <div class="modal-header">
@@ -954,21 +1070,31 @@ function renderModal(person) {
             <div class="detail-kv-list">
               <div class="detail-kv-row">
                 <span class="detail-kv-key">Status Shift</span>
-                <span class="detail-kv-val" style="display:flex;align-items:center;gap:8px;">
-                  <span class="shift-pill is-lg ${getShiftPillClass(detail.code)}">${escapeHtml(detail.code)}</span>
-                  <span>${escapeHtml(shiftInfo?.label || detail.code)}</span>
+                <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                  ${renderShiftPill(detail.code, detail.category, 'is-lg')}
+                  <span>${escapeHtml(detail.description || detail.code)}</span>
                 </span>
               </div>
               <div class="detail-kv-row">
                 <span class="detail-kv-key">Jam Kerja</span>
-                <span class="detail-kv-val mono">${escapeHtml(shiftInfo?.hours || '-')}</span>
+                <span class="detail-kv-val mono">${escapeHtml(detail.hours || '-')}</span>
               </div>
               <div class="detail-kv-row">
                 <span class="detail-kv-key">Jadwal Awal</span>
                 <span class="detail-kv-val">
-                  <span class="shift-pill ${getShiftPillClass(detail.baselineCode)}">${escapeHtml(detail.baselineCode)}</span>
+                  ${renderShiftPill(detail.baselineCode, detail.baselineCategory)}
                 </span>
               </div>
+              ${
+                detail.rawValue
+                  ? `
+                    <div class="detail-kv-row">
+                      <span class="detail-kv-key">Data Asli</span>
+                      <span class="detail-kv-val mono">${escapeHtml(detail.rawValue)}</span>
+                    </div>
+                  `
+                  : ''
+              }
             </div>
 
             <div class="changelog-section-title">
@@ -982,21 +1108,29 @@ function renderModal(person) {
                 : `
                   <div class="changelog-timeline">
                     ${detail.edits
-                      .map(
-                        (e) => `
+                      .map((e) => {
+                        const hasRawDiff =
+                          (e.oldRaw && e.oldRaw !== e.oldCode) ||
+                          (e.newRaw && e.newRaw !== e.newCode);
+                        return `
                           <div class="changelog-entry">
                             <div class="changelog-entry-top">
                               <span class="changelog-entry-time mono">Diubah ${escapeHtml(e.editedAt)}</span>
                               <span class="history-transition">
-                                <span class="shift-pill is-compact ${getShiftPillClass(e.oldCode)}">${escapeHtml(e.oldCode)}</span>
+                                ${renderShiftPill(e.oldCode, e.oldCategory, 'is-compact')}
                                 ${iconSvg('arrow-right', 14)}
-                                <span class="shift-pill is-compact ${getShiftPillClass(e.newCode)}">${escapeHtml(e.newCode)}</span>
+                                ${renderShiftPill(e.newCode, e.newCategory, 'is-compact')}
                               </span>
                             </div>
+                            ${
+                              hasRawDiff
+                                ? `<div class="changelog-entry-note mono">Data asli: ${escapeHtml(e.oldRaw)} → ${escapeHtml(e.newRaw)}</div>`
+                                : ''
+                            }
                             ${e.note ? `<div class="changelog-entry-note">${escapeHtml(e.note)}</div>` : ''}
                           </div>
-                        `
-                      )
+                        `;
+                      })
                       .join('')}
                   </div>
                 `
@@ -1032,7 +1166,7 @@ function renderModal(person) {
       <div class="personnel-picker-list" style="margin-top:10px;max-height:280px;">
         ${
           list.length === 0
-            ? `<div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:13px;">Tidak ada hasil cocok.</div>`
+            ? `<div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:13.5px;">Tidak ada hasil cocok.</div>`
             : list
                 .map((p) => {
                   const isCurrent = p.nik === person.nik;
@@ -1048,23 +1182,6 @@ function renderModal(person) {
                 })
                 .join('')
         }
-      </div>
-    `;
-  } else if (activeModal.type === 'resetConfirm') {
-    bodyHtml = `
-      <div class="modal-header">
-        <div>
-          <h2 class="modal-title">${iconSvg('toast-warning', 19)}<span>Konfirmasi Reset Data</span></h2>
-          <p class="modal-subtitle">Tindakan ini akan membersihkan data tersimpan</p>
-        </div>
-        <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
-      </div>
-      <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">
-        Profil aktif, status baca, pilihan tampilan, dan cache jadwal akan dihapus. Anda akan kembali ke pengaturan awal.
-      </p>
-      <div class="modal-actions-row">
-        <button type="button" class="btn-secondary" data-close-modal>Batal</button>
-        <button type="button" id="btn-confirm-reset" class="btn-danger">Ya, Reset Semua</button>
       </div>
     `;
   }
@@ -1160,16 +1277,6 @@ appEl.addEventListener('input', (e) => {
       reInput.focus();
       if (caret !== null) reInput.setSelectionRange(caret, caret);
     }
-  } else if (target.id === 'input-sim-today') {
-    const val = target.value;
-    if (!val) return;
-    if (val < '2027-01-01') {
-      showToast('warning', 'Tanggal simulasi tidak boleh sebelum 01/01/2027.');
-      return;
-    }
-    const { year, monthIndex } = parseDateKey(val);
-    updateState({ simulatedTodayKey: val, viewYear: year, viewMonth: monthIndex });
-    showToast('info', `Simulasi hari ini diatur ke ${formatDateShortUpper(val)}.`);
   }
 });
 
@@ -1199,6 +1306,7 @@ appEl.addEventListener('click', (e) => {
       previousView: 'monthly',
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
+    replaceNavEntry(0);
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) berhasil dikunci.`);
     return;
   }
@@ -1217,13 +1325,16 @@ appEl.addEventListener('click', (e) => {
       ? state.activeTab
       : 'monthly';
     updateState({ previousView: prev, activeTab: 'history' });
+    pushNavEntry();
     return;
   }
   if (target.closest('#btn-history-back')) {
-    const restoreView = ['monthly', 'yearly', 'settings'].includes(state.previousView)
-      ? state.previousView
-      : 'monthly';
-    updateState({ activeTab: restoreView });
+    navigateBackViaHistoryOrFallback(() => {
+      const restoreView = ['monthly', 'yearly', 'settings'].includes(state.previousView)
+        ? state.previousView
+        : 'monthly';
+      updateState({ activeTab: restoreView });
+    });
     return;
   }
   if (target.closest('#btn-sync')) {
@@ -1241,6 +1352,7 @@ appEl.addEventListener('click', (e) => {
   if (target.closest('#btn-open-month-picker')) {
     monthPickerYear = state.viewYear;
     activeModal = { type: 'monthPicker' };
+    pushNavEntry();
     renderModal(getPersonnelByNik(state.lockedNik, hubData));
     return;
   }
@@ -1249,7 +1361,10 @@ appEl.addEventListener('click', (e) => {
   const tabBtn = target.closest('[data-tab]');
   if (tabBtn) {
     const tabId = tabBtn.getAttribute('data-tab');
-    updateState({ activeTab: tabId });
+    if (tabId && tabId !== state.activeTab) {
+      updateState({ activeTab: tabId });
+      pushNavEntry();
+    }
     return;
   }
 
@@ -1277,26 +1392,7 @@ appEl.addEventListener('click', (e) => {
   if (target.closest('#btn-open-switch-person')) {
     modalSearchQuery = '';
     activeModal = { type: 'switchPerson' };
-    renderModal(getPersonnelByNik(state.lockedNik, hubData));
-    return;
-  }
-
-  const simDateBtn = target.closest('[data-sim-date]');
-  if (simDateBtn) {
-    const val = simDateBtn.getAttribute('data-sim-date');
-    if (val === 'REAL') {
-      updateState({ simulatedTodayKey: null });
-      showToast('info', 'Penanda hari ini mengikuti tanggal saat ini.');
-    } else if (val) {
-      const { year, monthIndex } = parseDateKey(val);
-      updateState({ simulatedTodayKey: val, viewYear: year, viewMonth: monthIndex });
-      showToast('info', `Simulasi hari ini diatur ke ${formatDateShortUpper(val)}.`);
-    }
-    return;
-  }
-
-  if (target.closest('#btn-open-reset-confirm')) {
-    activeModal = { type: 'resetConfirm' };
+    pushNavEntry();
     renderModal(getPersonnelByNik(state.lockedNik, hubData));
   }
 });
@@ -1321,8 +1417,10 @@ modalRootEl.addEventListener('click', (e) => {
   if (!target) return;
 
   if (target.id === 'modal-backdrop' || target.closest('[data-close-modal]')) {
-    activeModal = null;
-    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
     return;
   }
 
@@ -1346,7 +1444,9 @@ modalRootEl.addEventListener('click', (e) => {
   const mpSelectBtn = target.closest('[data-mp-select-month]');
   if (mpSelectBtn) {
     const mIdx = Number(mpSelectBtn.getAttribute('data-mp-select-month'));
-    activeModal = null;
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+    });
     updateState({ viewYear: monthPickerYear, viewMonth: mIdx });
     return;
   }
@@ -1356,42 +1456,31 @@ modalRootEl.addEventListener('click', (e) => {
     const nik = switchBtn.getAttribute('data-switch-nik');
     const chosen = getPersonnelByNik(nik, hubData);
     if (!chosen) return;
-    activeModal = null;
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+    });
     updateState({
       lockedNik: chosen.nik,
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
-    return;
-  }
-
-  if (target.closest('#btn-confirm-reset')) {
-    clearAppState();
-    clearGasCache();
-    hubData = loadGasCache();
-    activeModal = null;
-    onboardingSearch = '';
-    onboardingSelectedNik = hubData.personnel[0]?.nik || '';
-    state = createDefaultState();
-    state.simulatedTodayKey = DEFAULT_SIMULATED_TODAY;
-    applyThemeAttributes(state);
-    render();
-    showToast('info', 'Data aplikasi berhasil direset.');
-    syncWithGas({ silent: true });
   }
 });
 
-// Escape key closes active modal
+// Escape key closes active modal cleanly via history stack
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && activeModal) {
-    activeModal = null;
-    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
   }
 });
 
-// Block iOS Safari pinch-zoom gestures without blocking vertical scroll
+// Block iOS Safari pinch-zoom gestures without blocking vertical scroll or rapid button taps
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
 
 // Live listener for Auto theme (prefers-color-scheme)
 if (window.matchMedia) {
@@ -1402,8 +1491,16 @@ if (window.matchMedia) {
   });
 }
 
-// Initial boot & background GAS sync
+// Service Worker registration for offline asset caching & cache busting (v0.3.0)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// Initial boot, history stack initialization & background GAS sync
 applyThemeAttributes(state);
+initHistoryStack();
 render();
 setTimeout(revealAppFromSplash, 160);
 syncWithGas({ silent: true });

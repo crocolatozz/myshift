@@ -32,16 +32,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-light-750x1334.png"
-      media="(prefers-color-scheme: light) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)"
-    />
-    <link
-      rel="apple-touch-startup-image"
-      href="./assets/splash/splash-dark-750x1334.png"
-      media="(prefers-color-scheme: dark) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)"
-    />
-    <link
-      rel="apple-touch-startup-image"
       href="./assets/splash/splash-light-1170x2532.png"
       media="(prefers-color-scheme: light) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
     />
@@ -59,6 +49,16 @@
       rel="apple-touch-startup-image"
       href="./assets/splash/splash-dark-1179x2556.png"
       media="(prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-light-1284x2778.png"
+      media="(prefers-color-scheme: light) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-dark-1284x2778.png"
+      media="(prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
@@ -81,7 +81,30 @@
   </head>
   <body>
     <div id="app-splash" class="app-splash" aria-hidden="true">
-      <img src="./assets/icons/icon-192.png" alt="" width="76" height="76" class="app-splash-icon" />
+      <svg class="app-splash-icon app-splash-svg" viewBox="0 0 512 512" width="82" height="82" fill="none">
+        <path
+          class="ink-stroke"
+          d="M 238 468 H 104 A 56 56 0 0 1 48 412 V 134 A 56 56 0 0 1 104 78 H 408 A 56 56 0 0 1 464 134 V 242"
+          stroke-width="38"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <line class="ink-stroke" x1="142" y1="36" x2="142" y2="108" stroke-width="38" stroke-linecap="round" />
+        <line class="ink-stroke" x1="256" y1="36" x2="256" y2="108" stroke-width="38" stroke-linecap="round" />
+        <line class="ink-stroke" x1="370" y1="36" x2="370" y2="108" stroke-width="38" stroke-linecap="round" />
+        <rect class="pill-b" x="108" y="176" width="152" height="40" rx="20" />
+        <rect class="pill-c" x="284" y="176" width="118" height="40" rx="20" />
+        <rect class="pill-c" x="108" y="254" width="134" height="40" rx="20" />
+        <rect class="pill-a" x="108" y="332" width="112" height="40" rx="20" />
+        <circle class="ink-stroke" cx="378" cy="378" r="96" stroke-width="38" />
+        <path
+          class="ink-stroke"
+          d="M 378 332 V 378 L 414 396"
+          stroke-width="36"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
     <div id="app" class="app-root"></div>
     <div id="modal-root" class="modal-root" aria-live="polite"></div>

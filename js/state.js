@@ -1,7 +1,7 @@
 /**
- * State & LocalStorage Persistence Manager (v0.2.0)
+ * State & LocalStorage Persistence Manager (v0.3.0)
  * Mengelola profil terkunci, preferensi tema, status baca riwayat perubahan,
- * grup rotasi tahunan, simulasi tanggal, serta cache JSON Google Apps Script.
+ * grup rotasi tahunan, serta cache JSON Google Apps Script.
  */
 
 import {
@@ -13,11 +13,10 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_2_0';
-const LEGACY_STATE_KEY = 'myshift_urea1b_state_v0_1_1';
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_2_0';
-
-export const DEFAULT_SIMULATED_TODAY = null; // null = ikuti tanggal WIB sistem nyata
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_3_0';
+const LEGACY_STATE_KEYS = ['myshift_urea1b_state_v0_2_0', 'myshift_urea1b_state_v0_1_1'];
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_3_0';
+const LEGACY_GAS_CACHE_KEY = 'myshift_urea1b_gas_cache_v0_2_0';
 
 export function createDefaultState() {
   return {
@@ -29,7 +28,6 @@ export function createDefaultState() {
     viewMonth: MIN_MONTH,
     yearlyViewYear: MIN_YEAR,
     yearlySelectedGroup: 'A',
-    simulatedTodayKey: DEFAULT_SIMULATED_TODAY,
     readEditsByDate: {}, // { [`${nik}|${dateKey}`]: numberOfReadEdits }
   };
 }
@@ -45,16 +43,18 @@ export function sanitizeGroup(grup, fallbackNik = null, hubData = null) {
 
 export function loadGasCache() {
   try {
-    const raw = window.localStorage.getItem(GAS_CACHE_STORAGE_KEY);
-    if (!raw) return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD);
+    const raw =
+      window.localStorage.getItem(GAS_CACHE_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_GAS_CACHE_KEY);
+    if (!raw) return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD, 'baseline');
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.roles) && Array.isArray(parsed.schedules)) {
-      return normalizeHubData(parsed);
+      return normalizeHubData(parsed, 'cache');
     }
   } catch {
-    // Abaikan cache rusak dan pakai fallback aman
+    // Abaikan cache rusak dan pakai baseline snapshot aman
   }
-  return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD);
+  return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD, 'baseline');
 }
 
 export function saveGasCache(rawPayload) {
@@ -69,18 +69,12 @@ export function saveGasCache(rawPayload) {
       roles: rawPayload.roles,
       schedules: rawPayload.schedules,
       logs: Array.isArray(rawPayload.logs) ? rawPayload.logs : [],
+      holidays: Array.isArray(rawPayload.holidays) ? rawPayload.holidays : [],
     };
     window.localStorage.setItem(GAS_CACHE_STORAGE_KEY, JSON.stringify(envelope));
+    window.localStorage.removeItem(LEGACY_GAS_CACHE_KEY);
   } catch {
     // Abaikan jika storage penuh
-  }
-}
-
-export function clearGasCache() {
-  try {
-    window.localStorage.removeItem(GAS_CACHE_STORAGE_KEY);
-  } catch {
-    // Abaikan
   }
 }
 
@@ -88,11 +82,19 @@ export function loadAppState(hubData = null) {
   const defaults = createDefaultState();
   const resolvedHub = hubData || loadGasCache();
   try {
-    const raw =
-      window.localStorage.getItem(STATE_STORAGE_KEY) ||
-      window.localStorage.getItem(LEGACY_STATE_KEY);
+    let raw = window.localStorage.getItem(STATE_STORAGE_KEY);
+    if (!raw) {
+      for (const oldKey of LEGACY_STATE_KEYS) {
+        const legacyRaw = window.localStorage.getItem(oldKey);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          break;
+        }
+      }
+    }
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
 
     const validNik = resolvedHub.personnel.some((p) => p.nik === parsed.lockedNik)
       ? parsed.lockedNik
@@ -119,11 +121,6 @@ export function loadAppState(hubData = null) {
         ? parsed.readEditsByDate
         : {};
 
-    const simulatedTodayKey =
-      typeof parsed.simulatedTodayKey === 'string' && parsed.simulatedTodayKey >= '2027-01-01'
-        ? parsed.simulatedTodayKey
-        : null;
-
     return {
       ...defaults,
       lockedNik: validNik,
@@ -134,7 +131,6 @@ export function loadAppState(hubData = null) {
       viewMonth,
       yearlyViewYear: Math.max(MIN_YEAR, Number(parsed.yearlyViewYear) || MIN_YEAR),
       yearlySelectedGroup: sanitizeGroup(parsed.yearlySelectedGroup, validNik, resolvedHub),
-      simulatedTodayKey,
       readEditsByDate,
     };
   } catch {
@@ -147,15 +143,6 @@ export function saveAppState(state) {
     window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Abaikan jika storage penuh
-  }
-}
-
-export function clearAppState() {
-  try {
-    window.localStorage.removeItem(STATE_STORAGE_KEY);
-    window.localStorage.removeItem(LEGACY_STATE_KEY);
-  } catch {
-    // Abaikan
   }
 }
 
