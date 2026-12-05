@@ -1,6 +1,6 @@
 {
   "name": "myShift",
-  "description": "Schedule Shift Urea 1B — Aplikasi pemantauan jadwal shift bulanan, riwayat perubahan, dan rotasi shift tahunan mulai Januari 2027.",
+  "description": "Cek jadwal shift bulanan, tahunan, dan riwayat perubahan",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

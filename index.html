@@ -9,12 +9,12 @@
     <title>myShift — Schedule Shift Urea 1B</title>
     <meta
       name="description"
-      content="Schedule Shift Urea 1B — Aplikasi pemantauan jadwal shift bulanan, riwayat perubahan, dan rotasi shift tahunan mulai Januari 2027."
+      content="Cek jadwal shift bulanan, tahunan, dan riwayat perubahan"
     />
     <meta property="og:title" content="myShift — Schedule Shift Urea 1B" />
     <meta
       property="og:description"
-      content="Schedule Shift Urea 1B — Aplikasi pemantauan jadwal shift bulanan, riwayat perubahan, dan rotasi shift tahunan mulai Januari 2027."
+      content="Cek jadwal shift bulanan, tahunan, dan riwayat perubahan"
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -25,11 +25,11 @@
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090a0b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#090a0b" id="meta-theme-color" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=0.4.3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=0.4.3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.4.3" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.4.3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.4.3" />
     <!-- Custom Splash Screen Khusus iOS PWA Ter-Install (Baseline iPhone 13: 1170x2532+) -->
     <link
       rel="apple-touch-startup-image"
@@ -94,6 +94,23 @@
           if (!isStandalone || !isIOS) {
             document.documentElement.classList.add('skip-custom-splash');
           }
+          var savedRaw =
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_3') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_2');
+          var themeMode = 'auto';
+          if (savedRaw) {
+            var parsed = JSON.parse(savedRaw);
+            if (parsed && (parsed.themeMode === 'dark' || parsed.themeMode === 'light' || parsed.themeMode === 'auto')) {
+              themeMode = parsed.themeMode;
+            }
+          }
+          var eff =
+            themeMode === 'dark' || themeMode === 'light'
+              ? themeMode
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', eff);
         } catch (e) {}
       })();
     </script>

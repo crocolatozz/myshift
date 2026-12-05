@@ -200,23 +200,6 @@ export function iconSvg(name, size = 18) {
         </svg>
       `);
 
-    case 'menu-dots':
-      return wrap(`
-        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <circle cx="12" cy="5.5" r="2" fill="#f59e0b"/>
-          <circle cx="12" cy="12" r="2" fill="#f59e0b"/>
-          <circle cx="12" cy="18.5" r="2" fill="#f59e0b"/>
-        </svg>
-      `);
-
-    case 'share-ios':
-      return wrap(`
-        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <path d="M12 3v11m0-11l-3.5 3.5M12 3l3.5 3.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M8 9H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      `);
-
     case 'device-iphone':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
@@ -233,14 +216,6 @@ export function iconSvg(name, size = 18) {
           <path d="M4.5 16.5a7.5 7.5 0 0 1 15 0v1.2a1.3 1.3 0 0 1-1.3 1.3H5.8a1.3 1.3 0 0 1-1.3-1.3v-1.2Z" fill="#3ddc84" fill-opacity="0.26" stroke="#10b981" stroke-width="1.8" stroke-linejoin="round"/>
           <circle cx="9.2" cy="14" r="1.15" fill="#10b981"/>
           <circle cx="14.8" cy="14" r="1.15" fill="#10b981"/>
-        </svg>
-      `);
-
-    case 'plus-square':
-      return wrap(`
-        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <rect x="3" y="3" width="18" height="18" rx="4" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-width="1.9"/>
-          <path d="M12 8v8M8 12h8" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
         </svg>
       `);
 
@@ -277,22 +252,6 @@ export function iconSvg(name, size = 18) {
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      `);
-
-    case 'stats':
-      return wrap(`
-        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <rect x="4" y="13" width="4" height="7" rx="1" fill="#10b981"/>
-          <rect x="10" y="8" width="4" height="12" rx="1" fill="#3b82f6"/>
-          <rect x="16" y="4" width="4" height="16" rx="1" fill="#8b5cf6"/>
-        </svg>
-      `);
-
-    case 'trash':
-      return wrap(`
-        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke="#ef4444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       `);
 

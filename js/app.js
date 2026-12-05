@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.2)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.3)
  */
 
 import {
@@ -225,8 +225,8 @@ async function showSystemNotification(title, body) {
   if (getNotificationPermissionStatus() !== 'granted') return;
   const options = {
     body,
-    icon: './assets/icons/icon-192.png',
-    badge: './assets/icons/favicon-32.png',
+    icon: './assets/icons/icon-192.png?v=0.4.3',
+    badge: './assets/icons/favicon-32.png?v=0.4.3',
     tag: 'myshift-urea1b-alert',
   };
   try {
@@ -275,7 +275,7 @@ function checkHMinus1Reminder() {
 }
 
 /* ==========================================================================
-   History Stack Manager (history.replaceState / pushState / popstate)
+   History Stack Manager (Single-Level Back to Beranda & Modal Dismissal)
    ========================================================================== */
 
 function buildNavSnapshot(depthOverride = null) {
@@ -288,7 +288,6 @@ function buildNavSnapshot(depthOverride = null) {
     setupCompleted: Boolean(state.setupCompleted),
     setupStep,
     activeTab: state.activeTab,
-    previousView: state.previousView,
     modal: activeModal
       ? { type: activeModal.type, payload: activeModal.payload ?? null }
       : null,
@@ -308,16 +307,37 @@ function isSameNavSnapshot(a, b) {
 
 function initHistoryStack() {
   try {
+    if (isStandalonePwa() && state.setupCompleted && state.activeTab !== 'monthly') {
+      window.history.replaceState(
+        {
+          __myshift: true,
+          setupCompleted: true,
+          setupStep: 1,
+          activeTab: 'monthly',
+          modal: null,
+          depth: 0,
+        },
+        '',
+        window.location.href
+      );
+      window.history.pushState(buildNavSnapshot(1), '', window.location.href);
+      return;
+    }
     window.history.replaceState(buildNavSnapshot(0), '', window.location.href);
   } catch {
     // Abaikan jika history API dibatasi sandbox
   }
 }
 
-function pushNavEntry() {
+function pushNavEntry(depthOverride = null) {
   try {
     const current = window.history.state;
-    const nextDepth = current && current.__myshift ? Number(current.depth || 0) + 1 : 1;
+    const nextDepth =
+      typeof depthOverride === 'number'
+        ? depthOverride
+        : current && current.__myshift
+          ? Number(current.depth || 0) + 1
+          : 1;
     const nextSnap = buildNavSnapshot(nextDepth);
     if (isSameNavSnapshot(current, nextSnap)) return;
     window.history.pushState(nextSnap, '', window.location.href);
@@ -341,6 +361,19 @@ function navigateBackViaHistoryOrFallback(fallbackFn) {
     return;
   }
   fallbackFn();
+  replaceNavEntry(state.activeTab === 'monthly' ? 0 : 1);
+}
+
+function navigateBackToHome() {
+  if (activeModal) {
+    activeModal = null;
+  }
+  const current = window.history.state;
+  if (current && current.__myshift && Number(current.depth || 0) > 0 && state.activeTab !== 'monthly') {
+    window.history.back();
+    return;
+  }
+  updateState({ activeTab: 'monthly' });
   replaceNavEntry(0);
 }
 
@@ -357,7 +390,6 @@ window.addEventListener('popstate', (event) => {
     state = {
       ...state,
       activeTab: snap.activeTab || 'monthly',
-      previousView: snap.previousView || 'monthly',
     };
     saveAppState(state);
     applyThemeAttributes(state);
@@ -365,21 +397,26 @@ window.addEventListener('popstate', (event) => {
     return;
   }
 
-  // Jaga agar tombol back tidak menutup aplikasi secara tidak sengaja dan tanpa loop
+  // Fallback jika stack browser keluar dari entri internal saat modal/halaman sekunder masih terbuka
   if (!state.setupCompleted && setupStep > 1) {
     setupStep = Math.max(1, setupStep - 1);
     render();
-    replaceNavEntry(0);
+    replaceNavEntry(setupStep > 1 ? 1 : 0);
     return;
   }
-  if (activeModal !== null || state.activeTab !== 'monthly') {
+  if (activeModal !== null) {
     activeModal = null;
-    state = { ...state, activeTab: 'monthly', previousView: 'monthly' };
+    render();
+    replaceNavEntry(state.activeTab === 'monthly' ? 0 : 1);
+    return;
+  }
+  if (state.activeTab !== 'monthly') {
+    state = { ...state, activeTab: 'monthly' };
     saveAppState(state);
     applyThemeAttributes(state);
     render();
+    replaceNavEntry(0);
   }
-  replaceNavEntry(0);
 });
 
 function markDateEditsReadAndOpenModal(person, dateKey) {
@@ -646,7 +683,7 @@ function renderInstallGate() {
       <section class="install-gate-card" aria-label="Panduan Pasang Aplikasi myShift di HP">
         <div class="install-brand-row">
           <div class="install-brand-badge">
-            <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="56" height="56" class="install-brand-img" />
+            <img src="./assets/icons/icon.svg?v=0.4.3" alt="Ikon myShift" width="56" height="56" class="install-brand-img" />
           </div>
           <div>
             <h1 class="install-brand-title">myShift</h1>
@@ -655,7 +692,7 @@ function renderInstallGate() {
         </div>
 
         <div class="install-notice-box">
-          Pasang myShift ke Layar Utama HP agar jadwal terbuka layar penuh tanpa bilah browser, tetap tersimpan saat sinyal lemah, dan pengingat shift bisa aktif.
+          Pasang myShift ke Layar Utama HP agar jadwal terbuka layar penuh tanpa bilah browser, tetap tersimpan saat sinyal lemah, dan pengingat jadwal shift bisa aktif.
         </div>
 
         ${
@@ -757,8 +794,8 @@ function renderSwitchPersonListHtml(currentNik) {
 function renderSetupWizard() {
   const stepTitles = [
     'Selamat Datang',
-    'Pilih Personil TKO Shift',
-    'Atur Tema Tampilan',
+    'Pilih Personil',
+    'Tema',
     'Notifikasi & Pengingat',
   ];
   const progressBars = [1, 2, 3, 4]
@@ -772,26 +809,26 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.4.3" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
           <p class="wizard-lead" style="margin-top:8px;">
-            Schedule Shift Urea 1B — Cek jadwal shift bulanan, riwayat perubahan, dan pola 28 hari mulai Januari 2027 dalam satu aplikasi.
+            Schedule Shift Urea 1B — Cek jadwal shift bulanan, tahunan, dan riwayat perubahan.
           </p>
         </div>
         <div class="wizard-feature-list">
           <div class="wizard-feature-row">
             ${iconSvg('tab-calendar', 20)}
-            <span>Jadwal shift bulanan terhubung ke data pusat</span>
+            <span>Jadwal shift bulanan terhubung ke spreadsheet schedule shift</span>
           </div>
           <div class="wizard-feature-row">
             ${iconSvg('tab-yearly', 20)}
-            <span>Pola tetap 28 hari untuk Grup A, B, C, dan D mulai 2027</span>
+            <span>Jadwal shift tahunan beserta tanggal merah</span>
           </div>
           <div class="wizard-feature-row">
             ${iconSvg('bell', 20)}
-            <span>Info perubahan jadwal dan pengingat shift H-1</span>
+            <span>Info perubahan jadwal dan pengingat jadwal shift H-1</span>
           </div>
         </div>
       </div>
@@ -805,7 +842,7 @@ function renderSetupWizard() {
   } else if (setupStep === 2) {
     bodyHtml = `
       <div>
-        <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil TKO Shift</h1>
+        <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil</h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
           Pilih 1 nama personil yang jadwalnya akan dipantau di HP ini.
         </p>
@@ -828,7 +865,7 @@ function renderSetupWizard() {
           />
         </div>
 
-        <div id="wizard-personnel-list" class="wizard-personnel-list" role="listbox" aria-label="Daftar personil TKO Shift">
+        <div id="wizard-personnel-list" class="wizard-personnel-list" role="listbox" aria-label="Daftar personil">
           ${renderWizardPersonnelListHtml()}
         </div>
       </div>
@@ -846,9 +883,9 @@ function renderSetupWizard() {
   } else if (setupStep === 3) {
     bodyHtml = `
       <div>
-        <h1 class="wizard-heading" style="font-size:21px;">Atur Tema Tampilan</h1>
+        <h1 class="wizard-heading" style="font-size:21px;">Tema</h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
-          Pilih mode Gelap, Terang yang nyaman di mata, atau ikut setelan HP.
+          Pilih mode Gelap, Terang, atau ikut setelan HP.
         </p>
       </div>
 
@@ -860,8 +897,7 @@ function renderSetupWizard() {
 
       <div class="theme-preview-card" aria-label="Pratinjau langsung tema">
         <div class="theme-preview-header">
-          <span>Pratinjau Langsung — JANUARI</span>
-          <span class="about-source-pill is-live">Urea 1B</span>
+          <span>Pratinjau Langsung</span>
         </div>
         <div class="theme-preview-row">
           <div class="theme-preview-cell">
@@ -904,7 +940,7 @@ function renderSetupWizard() {
       <div>
         <h1 class="wizard-heading" style="font-size:21px;">Notifikasi &amp; Pengingat</h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
-          Aktifkan info perubahan jadwal dan pengingat masuk shift besok.
+          Aktifkan info perubahan jadwal dan pengingat jadwal shift besok.
         </p>
       </div>
 
@@ -995,24 +1031,85 @@ function renderSetupWizard() {
    Header & Tab Renderers
    ========================================================================== */
 
+function renderBackHomeButtonHtml() {
+  return `
+    <button
+      type="button"
+      id="btn-back-home"
+      class="icon-btn-circle"
+      aria-label="Kembali ke Shift Bulanan"
+      title="Kembali"
+    >
+      ${iconSvg('arrow-left', 18)}
+    </button>
+  `;
+}
+
 function renderHeader(person) {
+  if (state.activeTab === 'yearly') {
+    const year = state.yearlyViewYear;
+    const isMinYear = year <= MIN_YEAR;
+    const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
+
+    return `
+      <header class="top-header">
+        <div class="top-header-inner">
+          <div class="header-left">${renderBackHomeButtonHtml()}</div>
+
+          <div class="header-center">
+            <div class="year-picker-bar">
+              <button
+                type="button"
+                id="btn-prev-year"
+                class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
+                aria-label="Tahun sebelumnya"
+                aria-disabled="${isMinYear ? 'true' : 'false'}"
+              >
+                ${iconSvg('chevron-left', 17)}
+              </button>
+              <span class="mp-year-label" style="padding:0 8px;">${year}</span>
+              <button type="button" id="btn-next-year" class="month-nav-btn" aria-label="Tahun berikutnya">
+                ${iconSvg('chevron-right', 17)}
+              </button>
+            </div>
+          </div>
+
+          <div class="header-right">
+            <div class="select-wrap">
+              <select id="select-yearly-group" class="group-select" aria-label="Pilih grup shift tahunan">
+                ${SHIFT_GROUPS.map(
+                  (g) => `<option value="${g}" ${g === activeGroup ? 'selected' : ''}>Grup ${g}</option>`
+                ).join('')}
+              </select>
+              <span class="select-chevron">${iconSvg('chevron-down', 15)}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+    `;
+  }
+
+  if (state.activeTab === 'settings') {
+    return `
+      <header class="top-header">
+        <div class="top-header-inner">
+          <div class="header-left">${renderBackHomeButtonHtml()}</div>
+          <div class="header-center">
+            <h1 class="header-page-title">Pengaturan</h1>
+          </div>
+          <div class="header-right" aria-hidden="true"></div>
+        </div>
+      </header>
+    `;
+  }
+
   const isHistoryView = state.activeTab === 'history';
   const isAtMinMonth = state.viewYear === MIN_YEAR && state.viewMonth === MIN_MONTH;
   const monthTitle = formatMonthPickerLabel(state.viewYear, state.viewMonth);
   const hasUnread = hasUnreadChangesInMonth(person, state.viewYear, state.viewMonth);
 
   const leftButtonHtml = isHistoryView
-    ? `
-        <button
-          type="button"
-          id="btn-history-back"
-          class="icon-btn-circle"
-          aria-label="Kembali ke tampilan sebelumnya"
-          title="Kembali"
-        >
-          ${iconSvg('arrow-left', 18)}
-        </button>
-      `
+    ? renderBackHomeButtonHtml()
     : `
         <button
           type="button"
@@ -1297,7 +1394,6 @@ function renderHistoryTab(person) {
 
 function renderYearlyTab(person) {
   const year = state.yearlyViewYear;
-  const isMinYear = year <= MIN_YEAR;
   const todayKey = getRealTodayKey();
   const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
   const holidayMap = getHolidayMapForYear(year, hubData);
@@ -1363,33 +1459,6 @@ function renderYearlyTab(person) {
   }).join('');
 
   return `
-    <div class="yearly-top-bar">
-      <div class="year-picker-bar">
-        <button
-          type="button"
-          id="btn-prev-year"
-          class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
-          aria-label="Tahun sebelumnya"
-          aria-disabled="${isMinYear ? 'true' : 'false'}"
-        >
-          ${iconSvg('chevron-left', 17)}
-        </button>
-        <span class="mp-year-label" style="padding:0 10px;">${year}</span>
-        <button type="button" id="btn-next-year" class="month-nav-btn" aria-label="Tahun berikutnya">
-          ${iconSvg('chevron-right', 17)}
-        </button>
-      </div>
-
-      <div class="select-wrap">
-        <select id="select-yearly-group" class="group-select" aria-label="Pilih grup shift tahunan">
-          ${SHIFT_GROUPS.map(
-            (g) => `<option value="${g}" ${g === activeGroup ? 'selected' : ''}>Grup ${g}</option>`
-          ).join('')}
-        </select>
-        <span class="select-chevron">${iconSvg('chevron-down', 15)}</span>
-      </div>
-    </div>
-
     <section class="year-grid" aria-label="Ringkasan rotasi kalender tahunan ${year}">
       ${monthsHtml}
     </section>
@@ -1407,16 +1476,9 @@ function renderSettingsTab(person) {
   const permLabel = getNotificationStatusLabel(permStatus);
 
   return `
-    <div class="page-header-row">
-      <div>
-        <h1 class="page-title">Pengaturan</h1>
-        <p class="page-subtitle">myShift — Schedule Shift Urea 1B</p>
-      </div>
-    </div>
-
     <div class="settings-grid">
       <section class="surface-card">
-        <h2 class="settings-group-title">${iconSvg('user', 17)}<span>Personil TKO Shift Aktif</span></h2>
+        <h2 class="settings-group-title">${iconSvg('user', 17)}<span>Personil Aktif</span></h2>
         <div class="profile-summary-box">
           <div>
             <div class="profile-summary-name">${escapeHtml(person.nama)}</div>
@@ -1427,7 +1489,7 @@ function renderSettingsTab(person) {
       </section>
 
       <section class="surface-card">
-        <h2 class="settings-group-title">${iconSvg('theme', 17)}<span>Tema Tampilan</span></h2>
+        <h2 class="settings-group-title">${iconSvg('theme', 17)}<span>Tema</span></h2>
         <div class="segmented-control" role="group" aria-label="Pilih tema tampilan">
           <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
           <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
@@ -1549,12 +1611,20 @@ function renderBottomNav() {
 }
 
 /* ==========================================================================
-   Modal Renderers
+   Modal Portal & Renderers (Mounted Directly Under document.body)
    ========================================================================== */
 
+function mountModalPortal(html) {
+  if (!modalRootEl) return;
+  if (modalRootEl.parentElement !== document.body) {
+    document.body.appendChild(modalRootEl);
+  }
+  modalRootEl.innerHTML = html;
+}
+
 function renderModal(person) {
-  if (!activeModal || !isStandalonePwa() || !state.setupCompleted) {
-    modalRootEl.innerHTML = '';
+  if (!activeModal || !isStandalonePwa()) {
+    mountModalPortal('');
     return;
   }
 
@@ -1709,8 +1779,8 @@ function renderModal(person) {
     bodyHtml = `
       <div class="modal-header">
         <div>
-          <h2 class="modal-title">${iconSvg('user', 18)}<span>Ganti Personil TKO Shift</span></h2>
-          <p class="modal-subtitle">Menampilkan daftar personil TKO Shift</p>
+          <h2 class="modal-title">${iconSvg('user', 18)}<span>Ganti Personil</span></h2>
+          <p class="modal-subtitle">Menampilkan daftar personil</p>
         </div>
         <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
       </div>
@@ -1735,11 +1805,11 @@ function renderModal(person) {
     `;
   }
 
-  modalRootEl.innerHTML = `
+  mountModalPortal(`
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-panel ${panelExtraClass}">${bodyHtml}</div>
     </div>
-  `;
+  `);
 }
 
 /* ==========================================================================
@@ -1750,14 +1820,14 @@ function revealAppFromSplash() {
   if (splashDismissed) return;
   splashDismissed = true;
   const splashEl = document.getElementById('app-splash');
+  if (!splashEl) return;
   requestAnimationFrame(() => {
-    appEl.classList.add('is-ready');
-    if (splashEl) {
-      splashEl.classList.add('is-hidden');
-      setTimeout(() => {
-        splashEl.remove();
-      }, 320);
-    }
+    splashEl.classList.add('is-hidden');
+    const removeSplash = () => {
+      splashEl.remove();
+    };
+    splashEl.addEventListener('transitionend', removeSplash, { once: true });
+    setTimeout(removeSplash, 260);
   });
 }
 
@@ -1770,7 +1840,7 @@ function render() {
     document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderInstallGate();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
-    modalRootEl.innerHTML = '';
+    mountModalPortal('');
     return;
   }
 
@@ -1780,7 +1850,7 @@ function render() {
     document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderSetupWizard();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
-    modalRootEl.innerHTML = '';
+    renderModal(null);
     return;
   }
 
@@ -1790,13 +1860,12 @@ function render() {
     document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderSetupWizard();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
-    modalRootEl.innerHTML = '';
+    renderModal(null);
     return;
   }
 
   const isHistoryView = state.activeTab === 'history';
-  const showTopHeader = state.activeTab === 'monthly' || isHistoryView;
-  document.body.classList.toggle('no-top-header', !showTopHeader);
+  document.body.classList.remove('no-top-header');
   document.body.classList.toggle('is-history-page', isHistoryView);
 
   let tabContent = '';
@@ -1806,7 +1875,7 @@ function render() {
   else tabContent = renderSettingsTab(person);
 
   appEl.innerHTML = `
-    ${showTopHeader ? renderHeader(person) : ''}
+    ${renderHeader(person)}
     <main class="main-content">${tabContent}</main>
   `;
 
@@ -1877,7 +1946,7 @@ appEl.addEventListener('click', (e) => {
   if (nextStepBtn) {
     const targetStep = Number(nextStepBtn.getAttribute('data-wizard-next'));
     if (targetStep === 3 && !onboardingSelectedNik) {
-      showToast('warning', 'Silakan pilih 1 personil TKO Shift terlebih dahulu.');
+      showToast('warning', 'Silakan pilih 1 personil terlebih dahulu.');
       return;
     }
     if (targetStep >= 1 && targetStep <= 4) {
@@ -1923,7 +1992,7 @@ appEl.addEventListener('click', (e) => {
   // Finish Setup Wizard
   if (target.closest('#btn-onboarding-save')) {
     if (!onboardingSelectedNik) {
-      showToast('warning', 'Silakan pilih 1 personil TKO Shift terlebih dahulu.');
+      showToast('warning', 'Silakan pilih 1 personil terlebih dahulu.');
       return;
     }
     const chosen = getPersonnelByNik(onboardingSelectedNik, hubData);
@@ -1932,7 +2001,6 @@ appEl.addEventListener('click', (e) => {
       setupCompleted: true,
       lockedNik: chosen.nik,
       activeTab: 'monthly',
-      previousView: 'monthly',
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     replaceNavEntry(0);
@@ -1979,20 +2047,17 @@ appEl.addEventListener('click', (e) => {
 
   // Top Header controls
   if (target.closest('#btn-open-history')) {
-    const prev = ['monthly', 'yearly', 'settings'].includes(state.activeTab)
-      ? state.activeTab
-      : 'monthly';
-    updateState({ previousView: prev, activeTab: 'history' });
-    pushNavEntry();
+    const wasMonthly = state.activeTab === 'monthly';
+    updateState({ activeTab: 'history' });
+    if (wasMonthly) {
+      pushNavEntry(1);
+    } else {
+      replaceNavEntry(1);
+    }
     return;
   }
-  if (target.closest('#btn-history-back')) {
-    navigateBackViaHistoryOrFallback(() => {
-      const restoreView = ['monthly', 'yearly', 'settings'].includes(state.previousView)
-        ? state.previousView
-        : 'monthly';
-      updateState({ activeTab: restoreView });
-    });
+  if (target.closest('#btn-back-home')) {
+    navigateBackToHome();
     return;
   }
   if (target.closest('#btn-sync')) {
@@ -2052,8 +2117,19 @@ if (bottomNavRootEl) {
     if (tabBtn) {
       const tabId = tabBtn.getAttribute('data-tab');
       if (tabId && tabId !== state.activeTab) {
+        const prevTab = state.activeTab;
         updateState({ activeTab: tabId });
-        pushNavEntry();
+        if (tabId === 'monthly') {
+          if (window.history.state?.__myshift && Number(window.history.state.depth || 0) > 0) {
+            window.history.back();
+          } else {
+            replaceNavEntry(0);
+          }
+        } else if (prevTab === 'monthly') {
+          pushNavEntry(1);
+        } else {
+          replaceNavEntry(1);
+        }
       }
     }
   });
@@ -2166,7 +2242,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.2)
+// Service Worker registration for offline asset caching & cache busting (v0.4.3)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2177,7 +2253,7 @@ if ('serviceWorker' in navigator) {
 applyThemeAttributes(state);
 initHistoryStack();
 render();
-setTimeout(revealAppFromSplash, 160);
+requestAnimationFrame(revealAppFromSplash);
 if (isStandalonePwa()) {
   syncWithGas({ silent: true });
 }

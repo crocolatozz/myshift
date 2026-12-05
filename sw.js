@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myshift-urea1b-v0.4.2';
+const CACHE_NAME = 'myshift-urea1b-v0.4.3';
 
 const PRECACHE_URLS = [
   './',
@@ -9,12 +9,12 @@ const PRECACHE_URLS = [
   './js/data.js',
   './js/icons.js',
   './js/state.js',
-  './assets/icons/icon.svg',
-  './assets/icons/favicon-32.png',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/icon-maskable-512.png',
-  './assets/icons/apple-touch-icon.png',
+  './assets/icons/icon.svg?v=0.4.3',
+  './assets/icons/favicon-32.png?v=0.4.3',
+  './assets/icons/icon-192.png?v=0.4.3',
+  './assets/icons/icon-512.png?v=0.4.3',
+  './assets/icons/icon-maskable-512.png?v=0.4.3',
+  './assets/icons/apple-touch-icon.png?v=0.4.3',
 ];
 
 self.addEventListener('install', (event) => {
@@ -83,10 +83,12 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(async () => {
-        const cached = await caches.match(request);
+        const cached =
+          (await caches.match(request)) ||
+          (await caches.match(request, { ignoreSearch: true }));
         if (cached) return cached;
         if (request.mode === 'navigate') {
-          const fallbackIndex = await caches.match('./index.html');
+          const fallbackIndex = await caches.match('./index.html', { ignoreSearch: true });
           if (fallbackIndex) return fallbackIndex;
         }
         return new Response('Offline', {

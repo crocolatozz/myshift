@@ -2,6 +2,19 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.3] - 2026-12-05
+
+### Fixed
+- **Penguncian Layout iOS PWA & Bottom Navigation Flush**: Merapikan tinggi kontainer akar (`min-height: 100dvh`), menghilangkan double padding bawah pada `.main-content` dan `.year-grid`, serta mengunci `.bottom-nav` rata ke dasar layar menyatu penuh dengan `env(safe-area-inset-bottom)` tanpa celah kosong berlebih di atas home indicator iPhone 13+.
+- **Transisi Splash Screen Bersih (Tanpa Splash Ganda)**: Menjadikan `#app-splash` full-screen solid gelap (`#090a0b`, `100dvh`, `z-index: 9999`) dengan transisi `opacity` murni langsung di atas `.app-root` yang sudah ter-render bertema tepat sejak *pre-paint*, menghilangkan jeda splash kedua maupun celah putih di tepi bawah iPhone.
+- **Portal & Posisi Tengah Modal**: Memastikan seluruh modal/dialog dirender lewat portal `#modal-root` langsung di bawah `document.body` (`z-index: 9990`, bebas `backdrop-filter`) dan terpusat vertikal secara nyaman di dalam batas safe-area atas & bawah (termasuk selama Wizard Setup Awal).
+- **Navigasi Tombol Back Single-Level ke Beranda**: Menyelaraskan tombol Back kiri atas dan gestur/tombol Back perangkat agar menutup modal terlebih dahulu, dan dari halaman sekunder mana pun (`Shift Tahunan`, `Pengaturan`, `Riwayat Perubahan`) selalu kembali langsung ke beranda `Shift Bulanan` tanpa memantul antar-tab sekunder.
+
+### Changed
+- **Header Simetris Halaman Sekunder**: Menambahkan header atas seimbang (`1fr auto 1fr`) dengan tombol Back kiri atas pada `Pengaturan` (judul `Pengaturan` terpusat tanpa subjudul duplikat) serta pada `Shift Tahunan` (pemilih tahun `< 2027 >` terpusat di tengah dan dropdown `Grup` di kanan).
+- **Revisi Redaksi & Bahasa Antarmuka**: Memperbarui deskripsi utama (`Cek jadwal shift bulanan, tahunan, dan riwayat perubahan`), mengganti istilah `data pusat` menjadi `spreadsheet schedule shift`, `Pola tetap ...` menjadi `Jadwal shift tahunan beserta tanggal merah`, `pengingat shift`/`pengingat masuk` menjadi `pengingat jadwal shift`/`pengingat jadwal`, menyederhanakan label `Personil TKO Shift` menjadi `Personil`, memendekkan label tema menjadi `Tema` tanpa keterangan tambahan, serta membersihkan judul `Pratinjau Langsung` tanpa `— JANUARI` maupun pil `Urea 1B`.
+- **Pembersihan Aset & Dead Code (`v0.4.3`)**: Menghapus sisa berkas ikon unggahan lama di `public/assets/aistudio/`, menambahkan query cache-busting `?v=0.4.3` pada seluruh ikon/favicon/manifest, menghapus kelas CSS, ikon SVG, dan state `previousView` yang tidak lagi terpakai, serta memperbarui cache Service Worker menjadi `myshift-urea1b-v0.4.3` dengan migrasi `localStorage` dari `v0_4_2` ke `v0_4_3`.
+
 ## [0.4.2] - 2026-12-04
 
 ### Fixed

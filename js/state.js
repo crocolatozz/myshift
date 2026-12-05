@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v0.4.2)
+ * State & LocalStorage Persistence Manager (v0.4.3)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -13,16 +13,18 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_4_2';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_4_3';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_4_2',
   'myshift_urea1b_state_v0_4_1',
   'myshift_urea1b_state_v0_4_0',
   'myshift_urea1b_state_v0_3_0',
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_4_2';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_4_3';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_4_2',
   'myshift_urea1b_gas_cache_v0_4_1',
   'myshift_urea1b_gas_cache_v0_4_0',
   'myshift_urea1b_gas_cache_v0_3_0',
@@ -38,7 +40,6 @@ export function createDefaultState() {
     notifyHMinus1: true,
     lastHMinus1NotifiedDateKey: null,
     activeTab: 'monthly', // 'monthly' | 'history' | 'yearly' | 'settings'
-    previousView: 'monthly', // 'monthly' | 'yearly' | 'settings'
     viewYear: MIN_YEAR,
     viewMonth: MIN_MONTH,
     yearlyViewYear: MIN_YEAR,
@@ -135,8 +136,6 @@ export function loadAppState(hubData = null) {
 
     const validTabs = ['monthly', 'history', 'yearly', 'settings'];
     const activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : 'monthly';
-    const validPrevTabs = ['monthly', 'yearly', 'settings'];
-    const previousView = validPrevTabs.includes(parsed.previousView) ? parsed.previousView : 'monthly';
 
     const validThemes = ['auto', 'dark', 'light'];
     const themeMode = validThemes.includes(parsed.themeMode) ? parsed.themeMode : 'auto';
@@ -161,7 +160,6 @@ export function loadAppState(hubData = null) {
           ? parsed.lastHMinus1NotifiedDateKey
           : null,
       activeTab,
-      previousView,
       viewYear,
       viewMonth,
       yearlyViewYear: Math.max(MIN_YEAR, Number(parsed.yearlyViewYear) || MIN_YEAR),

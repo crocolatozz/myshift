@@ -2,7 +2,7 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.4.2` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan tab navigasi bawah terkunci di viewport (`viewport-fit=cover`), panduan install HP berbahasa Indonesia penuh dengan ikon SVG inline, input pencarian stabil bebas reset keyboard mobile, wizard setup awal 4 langkah layar penuh, notifikasi perubahan jadwal & pengingat H-1, integrasi Google Apps Script (GAS) Hub, *history stack* navigasi, parser sel non-templat bebas duplikasi, serta Service Worker (`./sw.js`).
+> **Status Rilis:** `v0.4.3` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan tab navigasi bawah mentok viewport (`viewport-fit=cover`), splash screen solid tanpa celah bawah, portal modal terpusat di `document.body`, header simetris + navigasi Back *single-level* ke `Shift Bulanan`, panduan install HP berbahasa Indonesia penuh dengan ikon SVG inline, input pencarian stabil bebas reset keyboard mobile, wizard setup awal 4 langkah layar penuh, notifikasi perubahan jadwal & pengingat H-1, integrasi Google Apps Script (GAS) Hub, parser sel non-templat bebas duplikasi, serta Service Worker (`./sw.js`).
 
 ## Fitur Utama
 
@@ -13,7 +13,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 2. **Sinkronisasi GAS Hub, Deteksi Perubahan & Cache Lokal (`sw.js`)**
    - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan timeout 15 detik, anti-spam 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
    - Mendeteksi perubahan jadwal saat sinkronisasi dan pengingat jadwal H-1 secara otomatis saat aplikasi dibuka atau disegarkan di HP.
-   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_2`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_3`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
 
 3. **Shift Bulanan & Parser Sel Non-Templat**
    - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel padat proporsional dan jarak rapat antara nomor tanggal dan lencana kode shift.
@@ -42,18 +42,18 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 │       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
 ├── index.html                  # Entry point HTML5 semantik (viewport-fit=cover, splash iOS-only, #bottom-nav-root terpisah)
 ├── manifest.webmanifest        # Manifest PWA (path relatif ./..., termasuk icon maskable)
-├── sw.js                       # Service Worker & cache versioning (v0.4.2)
+├── sw.js                       # Service Worker & cache versioning (v0.4.3)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── assets/
 │   ├── icons/                  # Ikon kalender garis terbuka 4 warna shift (SVG, PNG, maskable, apple-touch)
 │   └── splash/                 # Splash screen statis iOS >= 1170x2532 (Light #eef2f6 & Dark #090a0b)
 ├── css/
-│   └── styles.css              # Sistem desain CSS murni (tab bawah freeze, outline Shift Tahunan, skala font mobile, Light bebas #ffffff)
+│   └── styles.css              # Sistem desain CSS murni (tab bawah freeze, outline Shift Tahunan, modal portal terpusat, Light bebas #ffffff)
 ├── js/
-│   ├── app.js                  # Controller UI, panduan install HP Bahasa Indonesia, search anti-reset, wizard, notifikasi, history stack, & SW
+│   ├── app.js                  # Controller UI, panduan install HP Bahasa Indonesia, search anti-reset, wizard, notifikasi, single-level back, & SW
 │   ├── data.js                 # Mesin tanggal WIB, parser sel bersih, deteksi perubahan, & rotasi 28 hari
-│   ├── icons.js                # Pustaka ikon SVG inline berwarna & ikon panduan install inline currentColor
-│   └── state.js                # Manajemen state, preferensi notifikasi/setup, & cache localStorage (v0_4_2)
+│   ├── icons.js                 # Pustaka ikon SVG inline berwarna & ikon panduan install inline currentColor
+│   └── state.js                # Manajemen state, preferensi notifikasi/setup, & cache localStorage (v0_4_3)
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
 ├── CHANGELOG.md                 # Catatan perubahan versi
 └── README.md                   # Dokumentasi utama repository
