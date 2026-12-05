@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.3)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.4)
  */
 
 import {
@@ -631,7 +631,7 @@ function renderInstallGate() {
   const iphoneStepsHtml = `
     <div class="install-steps-card">
       <h2 class="install-steps-heading">
-        ${iconSvg('device-iphone', 19)}
+        ${iconSvg('apple-logo', 18)}
         <span>${ios ? 'Pasang di iPhone (Safari)' : 'Untuk Pengguna iPhone (Safari)'}</span>
       </h2>
       <ol class="install-step-list">
@@ -1320,9 +1320,9 @@ function renderMonthlyTab(person) {
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-P">P</span> Pagi</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-S">S</span> Sore</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
+        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
         <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
         <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
       </div>
     </section>
@@ -2242,7 +2242,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.3)
+// Service Worker registration for offline asset caching & cache busting (v0.4.4)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

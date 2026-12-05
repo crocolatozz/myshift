@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.4] - 2026-12-05
+
+### Fixed
+- **Bebas Ruang Gelap Bawah & Simetri Atas-Bawah Bottom Nav (iPhone 13 & Android)**: Menyelaraskan tinggi penuh `min-height: 100dvh` dan warna latar kanvas solid pada seluruh rantai `html` → `body` → `.app-root` / `.wizard-screen` / `.install-gate-wrap`, menyeimbangkan `.bottom-nav` (`padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px))` dengan `8px` ruang atas di atas ikon dan `8px` ruang bawah di bawah label), serta menyesuaikan `padding-bottom` dan `scroll-padding-bottom` `.main-content` agar bebas ruang gelap kosong berlebih di bawah.
+- **Penyempurnaan Batas Safe Area Atas & Modal Bebas Blur**: Mengatur jarak aman atas `.top-header`, `.wizard-topbar`, dan `.modal-backdrop` di bawah notch iPhone 13 agar tidak terlalu turun, serta menjaga seluruh modal tetap terpusat vertikal melalui portal `#modal-root` langsung di bawah `document.body` tanpa efek blur.
+
+### Changed
+- **Urutan Keterangan Kode Shift**: Menata ulang urutan legenda di `Shift Bulanan` menjadi `P` (Pagi), `S` (Sore), `M` (Malam), `OFF` (Libur), `I` (Lembur Pagi), `II` (Lembur Malam), dan indikator perubahan belum dibaca dengan jarak baris kompak.
+- **Ikon Logo Apple di Panduan iPhone**: Mengganti ikon ponsel generik pada bagian panduan iPhone (Safari) dengan ikon SVG logo Apple (`currentColor`) yang proporsional dan sejajar dengan baris judul.
+- **Versi, Cache & Migrasi (`v0.4.4`)**: Memperbarui `APP_VERSION` ke `v0.4.4`, cache Service Worker menjadi `myshift-urea1b-v0.4.4` (tetap mempertahankan query favicon `?v=0.4.3`), serta migrasi `localStorage` dari `v0_4_3` ke `v0_4_4`.
+
 ## [0.4.3] - 2026-12-05
 
 ### Fixed

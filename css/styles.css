@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.3)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.4)
    ========================================================================== */
 
 :root {
@@ -186,7 +186,11 @@
 }
 
 html {
-  scroll-padding-bottom: calc(var(--bottom-nav-height) + max(6px, env(safe-area-inset-bottom, 0px)) + 16px);
+  min-height: 100%;
+  min-height: 100dvh;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  scroll-padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
 html,
@@ -194,6 +198,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
+  width: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -317,16 +322,18 @@ html.skip-custom-splash .app-splash {
 
 .app-root {
   min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  background-color: var(--bg-canvas);
 }
 
 .top-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 10px);
-  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  min-height: calc(var(--header-height) + max(8px, calc(env(safe-area-inset-top, 0px) + 4px)));
+  padding-top: max(8px, calc(env(safe-area-inset-top, 0px) + 4px));
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -470,19 +477,19 @@ html.skip-custom-splash .app-splash {
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 14px 12px calc(var(--bottom-nav-height) + max(6px, env(safe-area-inset-bottom, 0px)) + 16px);
+  padding: 14px 12px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
 body.no-top-header .main-content {
-  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px));
 }
 
 body.is-history-page .main-content {
-  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ==========================================================================
-   Fixed Bottom Navigation (3 Tabs, Mentok Bawah + Safe Area iOS)
+   Fixed Bottom Navigation (3 Tabs, Mentok Bawah + Balance Atas-Bawah & Safe Area)
    ========================================================================== */
 
 .bottom-nav {
@@ -493,12 +500,13 @@ body.is-history-page .main-content {
   z-index: 40;
   background: var(--bg-nav);
   border-top: 1px solid var(--border-subtle);
-  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  padding-top: 0;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-nav-inner {
   max-width: 980px;
-  height: var(--bottom-nav-height);
+  min-height: 48px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -508,9 +516,10 @@ body.is-history-page .main-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
-  min-height: 44px;
+  min-height: 48px;
+  padding: 8px 4px 0;
   color: var(--text-muted);
   position: relative;
   transition: color 0.16s ease;
@@ -538,6 +547,7 @@ body.is-history-page .main-content {
 .nav-tab-label {
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -882,7 +892,7 @@ body.is-history-page .main-content {
 .legend-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px 14px;
+  gap: 8px 11px;
   align-items: center;
 }
 
@@ -1300,11 +1310,13 @@ body.is-history-page .main-content {
 
 .install-gate-wrap {
   min-height: 100dvh;
+  width: 100%;
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: max(16px, calc(env(safe-area-inset-top, 0px) + 12px)) 14px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
 }
 
 .install-gate-card {
@@ -1407,6 +1419,7 @@ body.is-history-page .main-content {
   margin: 0;
   font-size: 13.5px;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--text-primary);
   display: flex;
   align-items: center;
@@ -1471,6 +1484,7 @@ body.is-history-page .main-content {
   height: 100dvh;
   min-height: 100dvh;
   max-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1482,7 +1496,7 @@ body.is-history-page .main-content {
   width: 100%;
   max-width: 580px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 12px;
+  padding: max(14px, calc(env(safe-area-inset-top, 0px) + 8px)) 18px 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1725,7 +1739,7 @@ body.is-history-page .main-content {
   width: 100%;
   max-width: 580px;
   margin: 0 auto;
-  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-canvas);
   display: flex;
@@ -1823,13 +1837,13 @@ body.is-history-page .main-content {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 16px) 12px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)) 12px max(16px, calc(env(safe-area-inset-bottom, 0px) + 10px));
 }
 
 .modal-panel {
   width: 100%;
   max-width: 480px;
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 28px);
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -2042,7 +2056,7 @@ body.is-history-page .main-content {
 }
 
 body.no-top-header .toast-root {
-  top: calc(14px + env(safe-area-inset-top, 0px));
+  top: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
 }
 
 .toast-card {
@@ -2133,7 +2147,7 @@ body.no-top-header .toast-root {
 
 @media (min-width: 900px) {
   .main-content {
-    padding: 18px 20px calc(var(--bottom-nav-height) + max(6px, env(safe-area-inset-bottom, 0px)) + 20px);
+    padding: 18px 20px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
   }
 
   .year-grid {
