@@ -2,6 +2,26 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.6] - 2026-12-05
+
+### Fixed
+- **Jarak Bawah Konsisten 8px Murni (`.bottom-nav` & `.wizard-footer`)**: Mengatur `--bottom-nav-safe-pad: 8px` tanpa perhitungan `env(safe-area-inset-bottom, ...)` agar jarak bawah di iPhone 13 maupun Android konsisten tepat `8px`, serta menyelaraskan `.wizard-footer` (`padding: 8px 18px 8px`) dan `.wizard-footer-inner` (`padding: 0; margin: 0 auto;`) tanpa celah gelap tambahan di bawah.
+- **Penjajaran Batas Atas `.wizard-topbar` dengan `.top-header`**: Menyamakan `min-height: calc(var(--header-height) + max(6px, env(safe-area-inset-top, 0px)))` dan padding atas `.wizard-topbar` dengan `.top-header` halaman utama sambil mempertahankan scroll lock `is-wizard-page` + `.wizard-screen` (`position: fixed; inset: 0`).
+- **Penyeragaman Tinggi & Scroll Internal Semua Modal**: Menyeragamkan seluruh `.modal-panel` (`height: min(68dvh, 520px); max-height: 100%; display: flex; flex-direction: column; overflow: hidden`) yang terpusat vertikal melalui `.modal-backdrop` (`align-items: center`) di portal `#modal-root`, dengan `.modal-body` scrollable independen (`flex: 1 1 0; min-height: 0; overflow-y: auto`) agar seluruh modal memiliki standar dimensi sama dan bebas terpotong.
+
+### Changed
+- **Versi, Cache & Migrasi (`v0.4.6`)**: Memperbarui `APP_VERSION` ke `v0.4.6`, cache Service Worker menjadi `myshift-urea1b-v0.4.6` (query favicon `?v=0.4.3` tetap utuh), dan migrasi `localStorage` dari `v0_4_5` ke `v0_4_6`.
+
+## [0.4.5] - 2026-12-05
+
+### Fixed
+- **Setup Wizard Anti-Melorot & Bebas Celah Bawah di iPhone 13 Standalone**: Mengubah `.wizard-screen` dari tinggi in-flow `100dvh` menjadi `position: fixed; inset: 0; height: 100%;` disertai kunci scroll dokumen (`html.is-wizard-page, body.is-wizard-page { overflow: hidden; height: 100%; }`), scroll internal terkendali di `.wizard-body` (`overscroll-behavior-y: contain`), dan kontainer `.wizard-footer` / `.wizard-footer-inner` berlatar `--bg-nav` rata ke tepi bawah (`max(12px, calc(env(safe-area-inset-bottom, 0px) - 6px))`) agar tombol `"Mulai Pengaturan →"` terkunci stabil tanpa ikut bergeser atau menyisakan ruang gelap di bawahnya.
+- **Safe-Area Atas & Bawah iPhone 13 Standalone (`.bottom-nav`, `.top-header`, `.app-root`)**: Menambahkan fallback `min-height: -webkit-fill-available` pada `html, body, .app-root`, mengoptimalkan `--bottom-nav-safe-pad` (`max(8px, calc(env(safe-area-inset-bottom, 0px) - 6px))`) agar celah bawah di iPhone 13 tidak terlalu tebal (`28px` di iPhone 13 dengan tetap menjaga `8px` simetris di Android), menyelaraskan `padding-bottom` `.main-content` & `scroll-padding-bottom`, serta merapikan jarak atas `.top-header` dan `.wizard-topbar` agar lebih proporsional terhadap notch/status bar iPhone 13.
+- **Guard Modal Saat Personil Kosong / Wizard**: Menambahkan reset `activeModal = null` dan guard `!person` di `renderModal()` untuk mencegah potensi error jika modal aktif tersisa saat masuk Setup Wizard.
+
+### Changed
+- **Versi, Cache & Migrasi (`v0.4.5`)**: Memperbarui `APP_VERSION` ke `v0.4.5`, cache Service Worker menjadi `myshift-urea1b-v0.4.5` (query favicon `?v=0.4.3` tetap utuh), dan migrasi `localStorage` dari `v0_4_4` ke `v0_4_5`.
+
 ## [0.4.4] - 2026-12-05
 
 ### Fixed

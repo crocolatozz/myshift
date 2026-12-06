@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myshift-urea1b-v0.4.4';
+const CACHE_NAME = 'myshift-urea1b-v0.4.6';
 
 const PRECACHE_URLS = [
   './',

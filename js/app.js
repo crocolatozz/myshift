@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.4)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.6)
  */
 
 import {
@@ -1022,7 +1022,9 @@ function renderSetupWizard() {
 
       <div class="wizard-body">${bodyHtml}</div>
 
-      <div class="wizard-footer">${footerHtml}</div>
+      <div class="wizard-footer">
+        <div class="wizard-footer-inner">${footerHtml}</div>
+      </div>
     </div>
   `;
 }
@@ -1627,6 +1629,10 @@ function renderModal(person) {
     mountModalPortal('');
     return;
   }
+  if ((activeModal.type === 'dayDetail' || activeModal.type === 'switchPerson') && !person) {
+    mountModalPortal('');
+    return;
+  }
 
   let bodyHtml = '';
   let panelExtraClass = '';
@@ -1643,39 +1649,41 @@ function renderModal(person) {
         </div>
         <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
       </div>
-      <div class="mp-year-row">
-        <button
-          type="button"
-          class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
-          data-mp-year-delta="-1"
-          aria-label="Tahun sebelumnya"
-        >
-          ${iconSvg('chevron-left', 18)}
-        </button>
-        <span class="mp-year-label">${monthPickerYear}</span>
-        <button
-          type="button"
-          class="month-nav-btn"
-          data-mp-year-delta="1"
-          aria-label="Tahun berikutnya"
-        >
-          ${iconSvg('chevron-right', 18)}
-        </button>
-      </div>
-      <div class="mp-months-grid">
-        ${MONTH_UPPER_SHORT_ID.map((label, mIdx) => {
-          const isActive = monthPickerYear === state.viewYear && mIdx === state.viewMonth;
-          const isRealCurrent = makeMonthKey(monthPickerYear, mIdx) === currentRealYearMonth;
-          return `
-            <button
-              type="button"
-              class="mp-month-btn ${isActive ? 'is-active' : ''} ${isRealCurrent ? 'is-real-current' : ''}"
-              data-mp-select-month="${mIdx}"
-            >
-              ${escapeHtml(label)}
-            </button>
-          `;
-        }).join('')}
+      <div class="modal-body">
+        <div class="mp-year-row">
+          <button
+            type="button"
+            class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
+            data-mp-year-delta="-1"
+            aria-label="Tahun sebelumnya"
+          >
+            ${iconSvg('chevron-left', 18)}
+          </button>
+          <span class="mp-year-label">${monthPickerYear}</span>
+          <button
+            type="button"
+            class="month-nav-btn"
+            data-mp-year-delta="1"
+            aria-label="Tahun berikutnya"
+          >
+            ${iconSvg('chevron-right', 18)}
+          </button>
+        </div>
+        <div class="mp-months-grid">
+          ${MONTH_UPPER_SHORT_ID.map((label, mIdx) => {
+            const isActive = monthPickerYear === state.viewYear && mIdx === state.viewMonth;
+            const isRealCurrent = makeMonthKey(monthPickerYear, mIdx) === currentRealYearMonth;
+            return `
+              <button
+                type="button"
+                class="mp-month-btn ${isActive ? 'is-active' : ''} ${isRealCurrent ? 'is-real-current' : ''}"
+                data-mp-select-month="${mIdx}"
+              >
+                ${escapeHtml(label)}
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   } else if (activeModal.type === 'dayDetail') {
@@ -1691,81 +1699,82 @@ function renderModal(person) {
         </div>
         <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
       </div>
+      <div class="modal-body">
+        ${
+          !detail.published
+            ? `<div class="surface-card" style="text-align:center;color:var(--text-secondary);">Jadwal untuk bulan ini belum tersedia.</div>`
+            : `
+              <div class="detail-kv-list">
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Status Shift</span>
+                  <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                    ${renderShiftPill(detail.code, detail.category, 'is-lg')}
+                    ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
+                  </span>
+                </div>
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Jam Kerja</span>
+                  <span class="detail-kv-val mono">${escapeHtml(detail.hours || '-')}</span>
+                </div>
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Jadwal Awal</span>
+                  <span class="detail-kv-val">
+                    ${renderShiftPill(detail.baselineCode, detail.baselineCategory)}
+                  </span>
+                </div>
+                ${
+                  detail.rawValue
+                    ? `
+                      <div class="detail-kv-row">
+                        <span class="detail-kv-key">Data Asli</span>
+                        <span class="detail-kv-val mono">${escapeHtml(detail.rawValue)}</span>
+                      </div>
+                    `
+                    : ''
+                }
+              </div>
 
-      ${
-        !detail.published
-          ? `<div class="surface-card" style="text-align:center;color:var(--text-secondary);">Jadwal untuk bulan ini belum tersedia.</div>`
-          : `
-            <div class="detail-kv-list">
-              <div class="detail-kv-row">
-                <span class="detail-kv-key">Status Shift</span>
-                <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-                  ${renderShiftPill(detail.code, detail.category, 'is-lg')}
-                  ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
-                </span>
+              <div class="changelog-section-title">
+                ${iconSvg('tab-history', 15)}
+                <span>Riwayat Perubahan (${detail.edits.length})</span>
               </div>
-              <div class="detail-kv-row">
-                <span class="detail-kv-key">Jam Kerja</span>
-                <span class="detail-kv-val mono">${escapeHtml(detail.hours || '-')}</span>
-              </div>
-              <div class="detail-kv-row">
-                <span class="detail-kv-key">Jadwal Awal</span>
-                <span class="detail-kv-val">
-                  ${renderShiftPill(detail.baselineCode, detail.baselineCategory)}
-                </span>
-              </div>
+
               ${
-                detail.rawValue
-                  ? `
-                    <div class="detail-kv-row">
-                      <span class="detail-kv-key">Data Asli</span>
-                      <span class="detail-kv-val mono">${escapeHtml(detail.rawValue)}</span>
+                detail.edits.length === 0
+                  ? `<div class="changelog-entry"><span class="changelog-entry-note">Belum ada perubahan sejak jadwal awal dibuat.</span></div>`
+                  : `
+                    <div class="changelog-timeline">
+                      ${detail.edits
+                        .map((e) => {
+                          const hasRawDiff =
+                            (e.oldRaw && e.oldRaw !== e.oldCode) ||
+                            (e.newRaw && e.newRaw !== e.newCode);
+                          return `
+                            <div class="changelog-entry">
+                              <div class="changelog-entry-top">
+                                <span class="changelog-entry-time mono">Diubah ${escapeHtml(e.editedAt)}</span>
+                                <span class="history-transition">
+                                  ${renderShiftPill(e.oldCode, e.oldCategory, 'is-compact')}
+                                  ${iconSvg('arrow-right', 14)}
+                                  ${renderShiftPill(e.newCode, e.newCategory, 'is-compact')}
+                                </span>
+                              </div>
+                              ${
+                                hasRawDiff
+                                  ? `<div class="changelog-entry-note mono">Data asli: ${escapeHtml(e.oldRaw)} → ${escapeHtml(e.newRaw)}</div>`
+                                  : ''
+                              }
+                              ${e.note ? `<div class="changelog-entry-note">${escapeHtml(e.note)}</div>` : ''}
+                            </div>
+                          `;
+                        })
+                        .join('')}
                     </div>
                   `
-                  : ''
               }
-            </div>
-
-            <div class="changelog-section-title">
-              ${iconSvg('tab-history', 15)}
-              <span>Riwayat Perubahan (${detail.edits.length})</span>
-            </div>
-
-            ${
-              detail.edits.length === 0
-                ? `<div class="changelog-entry"><span class="changelog-entry-note">Belum ada perubahan sejak jadwal awal dibuat.</span></div>`
-                : `
-                  <div class="changelog-timeline">
-                    ${detail.edits
-                      .map((e) => {
-                        const hasRawDiff =
-                          (e.oldRaw && e.oldRaw !== e.oldCode) ||
-                          (e.newRaw && e.newRaw !== e.newCode);
-                        return `
-                          <div class="changelog-entry">
-                            <div class="changelog-entry-top">
-                              <span class="changelog-entry-time mono">Diubah ${escapeHtml(e.editedAt)}</span>
-                              <span class="history-transition">
-                                ${renderShiftPill(e.oldCode, e.oldCategory, 'is-compact')}
-                                ${iconSvg('arrow-right', 14)}
-                                ${renderShiftPill(e.newCode, e.newCategory, 'is-compact')}
-                              </span>
-                            </div>
-                            ${
-                              hasRawDiff
-                                ? `<div class="changelog-entry-note mono">Data asli: ${escapeHtml(e.oldRaw)} → ${escapeHtml(e.newRaw)}</div>`
-                                : ''
-                            }
-                            ${e.note ? `<div class="changelog-entry-note">${escapeHtml(e.note)}</div>` : ''}
-                          </div>
-                        `;
-                      })
-                      .join('')}
-                  </div>
-                `
-            }
-          `
-      }
+            `
+        }
+      </div>
     `;
   } else if (activeModal.type === 'switchPerson') {
     const existingInput = document.getElementById('modal-person-search');
@@ -1784,23 +1793,25 @@ function renderModal(person) {
         </div>
         <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
       </div>
-      <div class="search-input-wrap">
-        <span class="search-input-icon">${iconSvg('search', 16)}</span>
-        <input
-          id="modal-person-search"
-          type="search"
-          class="text-input"
-          placeholder="Cari nama atau NIK..."
-          value="${escapeHtml(modalSearchQuery)}"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          enterkeyhint="search"
-        />
-      </div>
-      <div id="modal-personnel-list" class="personnel-picker-list">
-        ${renderSwitchPersonListHtml(person.nik)}
+      <div class="modal-body is-picker-body">
+        <div class="search-input-wrap">
+          <span class="search-input-icon">${iconSvg('search', 16)}</span>
+          <input
+            id="modal-person-search"
+            type="search"
+            class="text-input"
+            placeholder="Cari nama atau NIK..."
+            value="${escapeHtml(modalSearchQuery)}"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </div>
+        <div id="modal-personnel-list" class="personnel-picker-list">
+          ${renderSwitchPersonListHtml(person.nik)}
+        </div>
       </div>
     `;
   }
@@ -1836,8 +1847,10 @@ function render() {
 
   // 1. Gerbang Install PWA jika dibuka di browser biasa (non-standalone)
   if (!isStandalonePwa()) {
+    activeModal = null;
+    document.documentElement.classList.remove('is-wizard-page');
+    document.body.classList.remove('is-wizard-page', 'is-history-page');
     document.body.classList.add('no-top-header');
-    document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderInstallGate();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
     mountModalPortal('');
@@ -1846,7 +1859,9 @@ function render() {
 
   // 2. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
   if (!state.setupCompleted || !state.lockedNik) {
-    document.body.classList.add('no-top-header');
+    activeModal = null;
+    document.documentElement.classList.add('is-wizard-page');
+    document.body.classList.add('no-top-header', 'is-wizard-page');
     document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderSetupWizard();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
@@ -1856,7 +1871,9 @@ function render() {
 
   const person = getPersonnelByNik(state.lockedNik, hubData);
   if (!person) {
-    document.body.classList.add('no-top-header');
+    activeModal = null;
+    document.documentElement.classList.add('is-wizard-page');
+    document.body.classList.add('no-top-header', 'is-wizard-page');
     document.body.classList.remove('is-history-page');
     appEl.innerHTML = renderSetupWizard();
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
@@ -1865,7 +1882,8 @@ function render() {
   }
 
   const isHistoryView = state.activeTab === 'history';
-  document.body.classList.remove('no-top-header');
+  document.documentElement.classList.remove('is-wizard-page');
+  document.body.classList.remove('no-top-header', 'is-wizard-page');
   document.body.classList.toggle('is-history-page', isHistoryView);
 
   let tabContent = '';
@@ -2242,7 +2260,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.4)
+// Service Worker registration for offline asset caching & cache busting (v0.4.6)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
