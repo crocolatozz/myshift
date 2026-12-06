@@ -25,10 +25,10 @@
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090a0b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#090a0b" id="meta-theme-color" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=0.4.8" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=0.4.8-1" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=0.4.8" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.4.8" />
-    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.4.8" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.4.8-1" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.4.8-1" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.4.8" />
     <!-- Custom Splash Screen Khusus iOS PWA Ter-Install (Baseline iPhone 13: 1170x2532+) -->
     <link
@@ -78,10 +78,11 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/styles.css?v=0.4.8-1" />
+    <link rel="stylesheet" href="./css/landing.css?v=0.4.8-1" />
     <script>
       // Jalankan sinkron sebelum paint: custom #app-splash hanya aktif di iOS PWA ter-install
-      // (Browser biasa & Android/Samsung tidak memakai splash custom agar bebas splash ganda)
+      // (Browser biasa langsung masuk ke Landing Page tanpa splash)
       (function () {
         try {
           var isStandalone =
@@ -93,6 +94,10 @@
             (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
           if (!isStandalone || !isIOS) {
             document.documentElement.classList.add('skip-custom-splash');
+          }
+          if (!isStandalone) {
+            document.documentElement.classList.add('is-landing-page');
+            document.documentElement.setAttribute('data-lp-theme', 'dark');
           }
           var savedRaw =
             window.localStorage.getItem('myshift_urea1b_state_v0_4_8') ||

@@ -1,22 +1,23 @@
-const CACHE_NAME = 'myshift-urea1b-v0.4.8';
+const CACHE_NAME = 'myshift-urea1b-v0.4.8-1';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './landing.html',
   './manifest.webmanifest',
-  './css/styles.css',
-  './css/landing.css',
+  './css/styles.css?v=0.4.8-1',
+  './css/landing.css?v=0.4.8-1',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
   './js/state.js',
   './js/landing.js',
-  './assets/icons/icon.svg?v=0.4.8',
+  './js/landing-view.js',
+  './assets/icons/icon.svg?v=0.4.8-1',
   './assets/icons/favicon-32.png?v=0.4.8',
-  './assets/icons/icon-192.png?v=0.4.8',
-  './assets/icons/icon-512.png?v=0.4.8',
-  './assets/icons/icon-maskable-512.png?v=0.4.8',
+  './assets/icons/icon-192.png?v=0.4.8-1',
+  './assets/icons/icon-512.png?v=0.4.8-1',
+  './assets/icons/icon-maskable-512.png?v=0.4.8-1',
   './assets/icons/apple-touch-icon.png?v=0.4.8',
 ];
 

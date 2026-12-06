@@ -49,6 +49,7 @@ import {
   saveAppState,
   saveGasCache,
 } from './state.js';
+import { bindLandingEvents, renderLandingMarkup } from './landing-view.js';
 
 const SYNC_TIMEOUT_MS = 15000;
 const SYNC_COOLDOWN_MS = 5000;
@@ -227,7 +228,7 @@ async function showSystemNotification(title, body) {
   if (getNotificationPermissionStatus() !== 'granted') return;
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.4.8',
+    icon: './assets/icons/icon-192.png?v=0.4.8-1',
     badge: './assets/icons/favicon-32.png?v=0.4.8',
     tag: 'myshift-urea1b-alert',
   };
@@ -624,99 +625,30 @@ async function syncWithGas({ silent = false } = {}) {
 }
 
 /* ==========================================================================
-   Gerbang Install PWA (Tampil di Browser Biasa Sebelum Di-Install)
+   Browser PWA Install Prompt Helper (Dipanggil dari Landing Page)
    ========================================================================== */
 
-function renderInstallGate() {
-  const ios = isIosDevice();
-  const hasPrompt = Boolean(deferredInstallPrompt);
-
-  const iphoneStepsHtml = `
-    <div class="install-steps-card">
-      <h2 class="install-steps-heading">
-        ${iconSvg('apple-logo', 18)}
-        <span>${ios ? 'Pasang di iPhone (Safari)' : 'Untuk Pengguna iPhone (Safari)'}</span>
-      </h2>
-      <ol class="install-step-list">
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">1</span>
-          <span>Ketuk ikon ${inlineStepIcon('step-page-menu')}<strong>Menu Halaman</strong> di sebelah kiri bilah alamat Safari.</span>
-        </li>
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">2</span>
-          <span>Pilih ${inlineStepIcon('step-share')}<strong>Bagikan</strong>.</span>
-        </li>
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">3</span>
-          <span>Gulir ke bawah lalu pilih ${inlineStepIcon('step-add-home')}<strong>Tambah ke Layar Utama</strong>.</span>
-        </li>
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">4</span>
-          <span>Ketuk <strong>Tambah</strong> di kanan atas, lalu buka ${inlineStepIcon('step-myshift')}<strong>myShift</strong> dari Layar Utama HP.</span>
-        </li>
-      </ol>
-    </div>
-  `;
-
-  const androidStepsHtml = `
-    <div class="install-steps-card">
-      <h2 class="install-steps-heading">
-        ${iconSvg('device-android', 19)}
-        <span>Pasang di Android (Chrome)</span>
-      </h2>
-      <ol class="install-step-list">
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">1</span>
-          <span>Ketuk ${inlineStepIcon('step-install-dl')}<strong>Install Aplikasi</strong> di atas, atau buka ${inlineStepIcon('step-dots-v')}<strong>menu titik tiga</strong> Chrome di kanan atas.</span>
-        </li>
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">2</span>
-          <span>Pilih ${inlineStepIcon('step-shortcut')}<strong>Pasang dan buat pintasan</strong> atau <strong>Tambahkan ke layar utama</strong>.</span>
-        </li>
-        <li class="install-step-item">
-          <span class="install-step-num" aria-hidden="true">3</span>
-          <span>Ketuk konfirmasi pasang, lalu buka ${inlineStepIcon('step-myshift')}<strong>myShift</strong> dari Layar Utama HP.</span>
-        </li>
-      </ol>
-    </div>
-  `;
-
-  return `
-    <div class="install-gate-wrap">
-      <section class="install-gate-card" aria-label="Panduan Pasang Aplikasi myShift di HP">
-        <div class="install-brand-row">
-          <div class="install-brand-badge">
-            <img src="./assets/icons/icon.svg?v=0.4.8" alt="Ikon myShift" width="56" height="56" class="install-brand-img" />
-          </div>
-          <div>
-            <h1 class="install-brand-title">myShift</h1>
-            <p class="install-brand-subtitle">Schedule Shift Urea 1B — ${escapeHtml(APP_VERSION)}</p>
-          </div>
-        </div>
-
-        <div class="install-notice-box">
-          Pasang myShift ke Layar Utama HP agar jadwal terbuka layar penuh tanpa bilah browser, tetap tersimpan saat sinyal lemah, dan pengingat jadwal shift bisa aktif.
-        </div>
-
-        ${
-          hasPrompt
-            ? `
-              <button type="button" id="btn-pwa-install" class="btn-emerald" style="width:100%;">
-                ${iconSvg('download', 18)}
-                <span>Install Aplikasi</span>
-              </button>
-            `
-            : ''
-        }
-
-        ${ios ? iphoneStepsHtml : `${androidStepsHtml}${iphoneStepsHtml}`}
-
-        <a href="./landing.html" class="install-landing-link">Lihat Halaman Info &amp; Fitur Lengkap</a>
-
-        <div class="about-credit">© 2026 — Developed by FIKRI</div>
-      </section>
-    </div>
-  `;
+function triggerBrowserPwaInstall() {
+  if (!deferredInstallPrompt) {
+    showToast('info', 'Gunakan menu browser untuk menambahkan ke Layar Utama.');
+    return;
+  }
+  const promptRef = deferredInstallPrompt;
+  promptRef
+    .prompt()
+    .then(() => promptRef.userChoice)
+    .then((choice) => {
+      if (choice && choice.outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        showToast('success', 'Aplikasi berhasil dipasang. Buka myShift dari Layar Utama.');
+      }
+    })
+    .catch(() => {
+      showToast('warning', 'Prompt instalasi tidak tersedia. Gunakan menu browser.');
+    })
+    .finally(() => {
+      render();
+    });
 }
 
 function renderWizardPersonnelListHtml() {
@@ -814,7 +746,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.4.8" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.4.8-1" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -1855,17 +1787,24 @@ function revealAppFromSplash() {
 function render() {
   applyThemeAttributes(state);
 
-  // 1. Gerbang Install PWA jika dibuka di browser biasa (non-standalone)
+  // 1. Halaman Utama Browser Biasa: langsung tampilkan Landing Page scroll panjang
   if (!isStandalonePwa()) {
     activeModal = null;
     document.documentElement.classList.remove('is-wizard-page');
+    document.documentElement.classList.add('is-landing-page');
     document.body.classList.remove('is-wizard-page', 'is-history-page');
-    document.body.classList.add('no-top-header');
-    appEl.innerHTML = renderInstallGate();
+    document.body.classList.add('is-landing-page', 'no-top-header');
+    appEl.innerHTML = renderLandingMarkup({
+      hasInstallPrompt: Boolean(deferredInstallPrompt),
+    });
+    bindLandingEvents(appEl, { onInstallClick: triggerBrowserPwaInstall });
     if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
     mountModalPortal('');
     return;
   }
+
+  document.documentElement.classList.remove('is-landing-page');
+  document.body.classList.remove('is-landing-page');
 
   // 2. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
   if (!state.setupCompleted || !state.lockedNik) {
@@ -1943,31 +1882,6 @@ appEl.addEventListener('input', (e) => {
 appEl.addEventListener('click', (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (!target) return;
-
-  // PWA Install button (Browser non-standalone)
-  if (target.closest('#btn-pwa-install')) {
-    if (!deferredInstallPrompt) {
-      showToast('info', 'Gunakan menu browser untuk menambahkan ke Layar Utama.');
-      return;
-    }
-    const promptRef = deferredInstallPrompt;
-    promptRef
-      .prompt()
-      .then(() => promptRef.userChoice)
-      .then((choice) => {
-        if (choice && choice.outcome === 'accepted') {
-          deferredInstallPrompt = null;
-          showToast('success', 'Aplikasi berhasil dipasang. Buka myShift dari Layar Utama.');
-        }
-      })
-      .catch(() => {
-        showToast('warning', 'Prompt instalasi tidak tersedia. Gunakan menu browser.');
-      })
-      .finally(() => {
-        render();
-      });
-    return;
-  }
 
   // Setup Wizard navigation & controls
   const nextStepBtn = target.closest('[data-wizard-next]');
