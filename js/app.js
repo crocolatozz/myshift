@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.6)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.7)
  */
 
 import {
@@ -2260,7 +2260,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.6)
+// Service Worker registration for offline asset caching & cache busting (v0.4.7)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

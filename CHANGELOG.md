@@ -2,6 +2,15 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.7] - 2026-12-05
+
+### Fixed
+- **Jarak Bawah Nyaman `14px` (`.bottom-nav` & `.wizard-footer`)**: Menaikkan `--bottom-nav-safe-pad` dari `8px` menjadi `14px` (tanpa `env(safe-area-inset-bottom, ...)`) serta menaikkan padding bawah `.wizard-footer` (`padding: 12px 18px 14px;`) sambil menjaga `.wizard-footer-inner` bersih (`padding: 0; margin: 0 auto;`) dan kompensasi `.main-content` proporsional agar lebih nyaman untuk gestur bawah iPhone 13 maupun Android.
+- **Penghapusan Total Balok Hitam Bawah di `Shift Bulanan` & `Setup Wizard` (iPhone 13 Standalone)**: Menghapus `min-height: -webkit-fill-available` pada `html, body, .app-root` dan `height: 100%` pada `.wizard-screen` yang di mode standalone iOS WebKit membuat viewport halaman 1-layar berhenti lebih pendek dari `100lvh`; menggantinya dengan `min-height: 100lvh` serta menambahkan *bottom bleed guard* nol-tata-letak `::after` berwarna `var(--bg-nav)` di bawah `.bottom-nav` dan `.wizard-footer` agar tidak muncul celah atau balok hitam baik saat diam maupun saat layar digeser.
+
+### Changed
+- **Versi, Cache & Migrasi (`v0.4.7`)**: Memperbarui `APP_VERSION` ke `v0.4.7`, cache Service Worker menjadi `myshift-urea1b-v0.4.7` (query favicon `?v=0.4.3` tetap utuh), dan migrasi `localStorage` dari `v0_4_6` ke `v0_4_7`.
+
 ## [0.4.6] - 2026-12-05
 
 ### Fixed

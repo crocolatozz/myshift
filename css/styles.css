@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.6)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.7)
    ========================================================================== */
 
 :root {
@@ -91,7 +91,7 @@
   --header-height: 58px;
   --bottom-nav-height: 56px;
   --bottom-nav-inner-height: 48px;
-  --bottom-nav-safe-pad: 8px;
+  --bottom-nav-safe-pad: 14px;
 }
 
 [data-theme='dark'] {
@@ -198,8 +198,9 @@ html,
 body {
   margin: 0;
   padding: 0;
+  min-height: 100vh;
   min-height: 100dvh;
-  min-height: -webkit-fill-available;
+  min-height: 100lvh;
   width: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
@@ -217,8 +218,10 @@ body {
 
 html.is-wizard-page,
 body.is-wizard-page {
-  height: 100%;
-  min-height: 100%;
+  height: 100vh;
+  height: 100lvh;
+  min-height: 100vh;
+  min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -331,8 +334,9 @@ html.skip-custom-splash .app-splash {
    ========================================================================== */
 
 .app-root {
+  min-height: 100vh;
   min-height: 100dvh;
-  min-height: -webkit-fill-available;
+  min-height: 100lvh;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -513,6 +517,17 @@ body.is-history-page .main-content {
   border-top: 1px solid var(--border-subtle);
   padding-top: 0;
   padding-bottom: var(--bottom-nav-safe-pad);
+}
+
+.bottom-nav::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 100px;
+  background: var(--bg-nav);
+  pointer-events: none;
 }
 
 .bottom-nav-inner {
@@ -1495,7 +1510,6 @@ body.is-history-page .main-content {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1751,11 +1765,23 @@ body.is-history-page .main-content {
 
 .wizard-footer {
   flex-shrink: 0;
+  position: relative;
   width: 100%;
   margin: 0;
-  padding: 8px 18px 8px;
+  padding: 12px 18px 14px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-nav);
+}
+
+.wizard-footer::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 100px;
+  background: var(--bg-nav);
+  pointer-events: none;
 }
 
 .wizard-footer-inner {
