@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.7)
+ * Main Application Controller (Pure Vanilla ES Module, v0.4.8)
  */
 
 import {
@@ -61,7 +61,9 @@ let lastSyncCompletedAt = 0;
 let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson', payload?: any }
 let setupStep = 1; // 1 | 2 | 3 | 4
 let onboardingSearch = '';
-let onboardingSelectedNik = state.lockedNik || hubData.personnel[0]?.nik || '';
+let onboardingSelectedNik = state.setupCompleted
+  ? state.lockedNik || hubData.personnel[0]?.nik || ''
+  : '';
 let modalSearchQuery = '';
 let monthPickerYear = state.viewYear;
 let toastTimer = null;
@@ -225,8 +227,8 @@ async function showSystemNotification(title, body) {
   if (getNotificationPermissionStatus() !== 'granted') return;
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.4.3',
-    badge: './assets/icons/favicon-32.png?v=0.4.3',
+    icon: './assets/icons/icon-192.png?v=0.4.8',
+    badge: './assets/icons/favicon-32.png?v=0.4.8',
     tag: 'myshift-urea1b-alert',
   };
   try {
@@ -572,7 +574,8 @@ async function syncWithGas({ silent = false } = {}) {
     isUsingCacheFallback = false;
 
     if (
-      (!state.setupCompleted || !state.lockedNik) &&
+      state.setupCompleted &&
+      state.lockedNik &&
       !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
     ) {
       onboardingSelectedNik = hubData.personnel[0]?.nik || '';
@@ -683,7 +686,7 @@ function renderInstallGate() {
       <section class="install-gate-card" aria-label="Panduan Pasang Aplikasi myShift di HP">
         <div class="install-brand-row">
           <div class="install-brand-badge">
-            <img src="./assets/icons/icon.svg?v=0.4.3" alt="Ikon myShift" width="56" height="56" class="install-brand-img" />
+            <img src="./assets/icons/icon.svg?v=0.4.8" alt="Ikon myShift" width="56" height="56" class="install-brand-img" />
           </div>
           <div>
             <h1 class="install-brand-title">myShift</h1>
@@ -707,6 +710,8 @@ function renderInstallGate() {
         }
 
         ${ios ? iphoneStepsHtml : `${androidStepsHtml}${iphoneStepsHtml}`}
+
+        <a href="./landing.html" class="install-landing-link">Lihat Halaman Info &amp; Fitur Lengkap</a>
 
         <div class="about-credit">© 2026 — Developed by FIKRI</div>
       </section>
@@ -809,7 +814,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.4.3" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.4.8" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -885,14 +890,14 @@ function renderSetupWizard() {
       <div>
         <h1 class="wizard-heading" style="font-size:21px;">Tema</h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
-          Pilih mode Gelap, Terang, atau ikut setelan HP.
+          Pilih mode Otomatis, Terang, atau Gelap.
         </p>
       </div>
 
       <div class="segmented-control" role="group" aria-label="Pilihan tema">
-        <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
-        <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
         <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
       </div>
 
       <div class="theme-preview-card" aria-label="Pratinjau langsung tema">
@@ -1494,8 +1499,8 @@ function renderSettingsTab(person) {
         <h2 class="settings-group-title">${iconSvg('theme', 17)}<span>Tema</span></h2>
         <div class="segmented-control" role="group" aria-label="Pilih tema tampilan">
           <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
-          <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
           <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
+          <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
         </div>
       </section>
 
@@ -1818,7 +1823,12 @@ function renderModal(person) {
 
   mountModalPortal(`
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
-      <div class="modal-panel ${panelExtraClass}">${bodyHtml}</div>
+      <div class="modal-panel ${panelExtraClass}">
+        <div class="modal-drag-handle" aria-hidden="true">
+          <span class="modal-drag-bar"></span>
+        </div>
+        ${bodyHtml}
+      </div>
     </div>
   `);
 }
@@ -2027,11 +2037,13 @@ appEl.addEventListener('click', (e) => {
     return;
   }
 
-  // Theme toggles (Setup Wizard & Settings)
+  // Theme toggles (Setup Wizard & Settings) — explicit value binding
   const themeBtn = target.closest('[data-set-theme]');
   if (themeBtn) {
     const mode = themeBtn.getAttribute('data-set-theme');
-    updateState({ themeMode: mode });
+    if (mode === 'auto' || mode === 'light' || mode === 'dark') {
+      updateState({ themeMode: mode });
+    }
     return;
   }
 
@@ -2222,6 +2234,163 @@ modalRootEl.addEventListener('click', (e) => {
   }
 });
 
+/* Bottom Sheet Swipe-Down Gesture (Strict Control for Pop-Up Modals Only) */
+let sheetDragState = null;
+
+function areScrollAncestorsAtTop(startEl, stopEl) {
+  let node = startEl instanceof Element ? startEl : null;
+  while (node && node !== stopEl) {
+    const style = window.getComputedStyle(node);
+    const overflowY = style ? style.overflowY : '';
+    const isScrollable =
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      node.scrollHeight > node.clientHeight + 1;
+    if (isScrollable && node.scrollTop > 0) {
+      return false;
+    }
+    node = node.parentElement;
+  }
+  return true;
+}
+
+if (modalRootEl) {
+  modalRootEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!activeModal || e.touches.length !== 1) {
+        sheetDragState = null;
+        return;
+      }
+      const target = e.target instanceof Element ? e.target : null;
+      const panel = target ? target.closest('.modal-panel') : null;
+      if (!panel) {
+        sheetDragState = null;
+        return;
+      }
+      // Jangan ganggu klik tombol tutup atau ketikan langsung di kolom pencarian
+      if (target.closest('.modal-close-btn') || target.closest('input, textarea, select')) {
+        sheetDragState = null;
+        return;
+      }
+      const fromHeaderOrHandle = Boolean(
+        target.closest('.modal-drag-handle') ||
+          (target.closest('.modal-header') && !target.closest('button, a'))
+      );
+      if (!fromHeaderOrHandle && !areScrollAncestorsAtTop(target, panel)) {
+        sheetDragState = null;
+        return;
+      }
+
+      const touch = e.touches[0];
+      sheetDragState = {
+        panel,
+        backdrop: modalRootEl.querySelector('.modal-backdrop'),
+        startTarget: target,
+        fromHeaderOrHandle,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startTime: Date.now(),
+        lockedDrag: false,
+        lastDy: 0,
+      };
+    },
+    { passive: true }
+  );
+
+  modalRootEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!sheetDragState || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - sheetDragState.startX;
+      const dy = touch.clientY - sheetDragState.startY;
+
+      if (!sheetDragState.lockedDrag) {
+        if (dy < -6) {
+          // Tarik ke atas untuk scroll daftar: lepas kontrol segera
+          sheetDragState = null;
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 10) {
+          sheetDragState = null;
+          return;
+        }
+        if (dy > 8 && dy > Math.abs(dx) * 1.2) {
+          if (
+            !sheetDragState.fromHeaderOrHandle &&
+            !areScrollAncestorsAtTop(sheetDragState.startTarget, sheetDragState.panel)
+          ) {
+            sheetDragState = null;
+            return;
+          }
+          sheetDragState.lockedDrag = true;
+          sheetDragState.panel.style.transition = 'none';
+          sheetDragState.panel.style.animation = 'none';
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const clampedDy = Math.max(0, dy);
+      sheetDragState.lastDy = clampedDy;
+      sheetDragState.panel.style.transform = `translateY(${clampedDy}px)`;
+      if (sheetDragState.backdrop) {
+        const fade = Math.max(0.15, 1 - clampedDy / 360);
+        sheetDragState.backdrop.style.opacity = String(fade);
+      }
+    },
+    { passive: false }
+  );
+
+  const finishSheetSwipe = () => {
+    if (!sheetDragState) return;
+    const drag = sheetDragState;
+    sheetDragState = null;
+    if (!drag.lockedDrag) return;
+
+    const elapsed = Math.max(1, Date.now() - drag.startTime);
+    const velocity = drag.lastDy / elapsed;
+    const shouldDismiss = drag.lastDy >= 96 || (drag.lastDy >= 44 && velocity >= 0.55);
+
+    if (shouldDismiss && activeModal) {
+      drag.panel.style.transition = 'transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      drag.panel.style.transform = 'translateY(100%)';
+      if (drag.backdrop) {
+        drag.backdrop.style.transition = 'opacity 0.16s ease';
+        drag.backdrop.style.opacity = '0';
+      }
+      setTimeout(() => {
+        if (!activeModal) return;
+        navigateBackViaHistoryOrFallback(() => {
+          activeModal = null;
+          renderModal(getPersonnelByNik(state.lockedNik, hubData));
+        });
+      }, 145);
+    } else {
+      drag.panel.style.transition = 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+      drag.panel.style.transform = 'translateY(0)';
+      if (drag.backdrop) {
+        drag.backdrop.style.transition = 'opacity 0.2s ease';
+        drag.backdrop.style.opacity = '1';
+      }
+      setTimeout(() => {
+        if (drag.panel && drag.panel.isConnected) {
+          drag.panel.style.transition = '';
+          drag.panel.style.transform = '';
+        }
+        if (drag.backdrop && drag.backdrop.isConnected) {
+          drag.backdrop.style.transition = '';
+          drag.backdrop.style.opacity = '';
+        }
+      }, 210);
+    }
+  };
+
+  modalRootEl.addEventListener('touchend', finishSheetSwipe, { passive: true });
+  modalRootEl.addEventListener('touchcancel', finishSheetSwipe, { passive: true });
+}
+
 // Escape key closes active modal cleanly via history stack
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && activeModal) {
@@ -2260,7 +2429,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.7)
+// Service Worker registration for offline asset caching & cache busting (v0.4.8)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

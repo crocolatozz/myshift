@@ -2,7 +2,7 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.4.7` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan Setup Wizard `position: fixed; inset: 0` anti-melorot sejajar `.top-header`, jarak bawah `14px` di `.bottom-nav` & `.wizard-footer`, bebas balok hitam bawah di halaman 1-layar (`100lvh` + guard `var(--bg-nav)`), seluruh modal berdimensi seragam terpusat di portal `#modal-root`, splash screen solid tanpa celah bawah, header simetris + navigasi Back *single-level* ke `Shift Bulanan`, panduan install HP berbahasa Indonesia penuh (logo Apple SVG & ikon Android hijau), input pencarian stabil bebas reset keyboard mobile, notifikasi perubahan jadwal & pengingat H-1, integrasi Google Apps Script (GAS) Hub, parser sel non-templat bebas duplikasi, serta Service Worker (`./sw.js`).
+> **Status Rilis:** `v0.4.8` — PWA siap iOS 13+ & Android (*baseline* iPhone 13 `1170x2532` ke atas) dengan aset ikon & favicon berproporsi penuh (`?v=0.4.8`), pop-up modal *bottom sheet* bergaya Gemini dengan gestur *swipe-down* terkendali, aturan *cold start* tegas (wizard step 1 bila belum selesai / langsung `Shift Bulanan` bila sudah selesai), urutan tema seragam (`Otomatis` → `Terang` → `Gelap`), kapsul *month picker* lebih ringkas, fokus input pencarian bebas garis putih, serta halaman *landing page* browser terpisah (`./landing.html`).
 
 ## Fitur Utama
 
@@ -13,7 +13,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 2. **Sinkronisasi GAS Hub, Deteksi Perubahan & Cache Lokal (`sw.js`)**
    - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan timeout 15 detik, anti-spam 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
    - Mendeteksi perubahan jadwal saat sinkronisasi dan pengingat jadwal H-1 secara otomatis saat aplikasi dibuka atau disegarkan di HP.
-   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_7`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_4_8`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
 
 3. **Shift Bulanan & Parser Sel Non-Templat**
    - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel padat proporsional dan jarak rapat antara nomor tanggal dan lencana kode shift.
@@ -40,22 +40,25 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
-├── index.html                  # Entry point HTML5 semantik (viewport-fit=cover, splash iOS-only, #bottom-nav-root terpisah)
-├── manifest.webmanifest        # Manifest PWA (path relatif ./..., termasuk icon maskable)
-├── sw.js                       # Service Worker & cache versioning (v0.4.7)
+├── index.html                  # Entry point PWA utama (viewport-fit=cover, splash iOS-only, #bottom-nav-root terpisah)
+├── landing.html                # Landing page khusus browser terpisah (galeri UI, fitur, Download APK, Installation Guide)
+├── manifest.webmanifest        # Manifest PWA (start_url tetap ./, path relatif ./..., icon ?v=0.4.8)
+├── sw.js                       # Service Worker & cache versioning (v0.4.8)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── assets/
-│   ├── icons/                  # Ikon kalender garis terbuka 4 warna shift (SVG, PNG, maskable, apple-touch)
+│   ├── icons/                  # Ikon kalender garis terbuka proporsi penuh (SVG, PNG, maskable, apple-touch)
 │   └── splash/                 # Splash screen statis iOS >= 1170x2532 (Light #eef2f6 & Dark #090a0b)
 ├── css/
-│   └── styles.css              # Sistem desain CSS murni (wizard fixed inset:0, pad bawah 14px, 100lvh bebas balok hitam, modal seragam terpusat)
+│   ├── styles.css              # Sistem desain CSS murni (bottom sheet + swipe-down, wizard fixed inset:0, month picker ramping)
+│   └── landing.css             # Stylesheet halaman landing page browser terpisah
 ├── js/
-│   ├── app.js                  # Controller UI, panduan install HP (logo Apple SVG), search anti-reset, wizard, notifikasi, single-level back, & SW
+│   ├── app.js                  # Controller UI, bottom sheet swipe-down, cold start guard, tema seragam, & SW
 │   ├── data.js                 # Mesin tanggal WIB, parser sel bersih, deteksi perubahan, & rotasi 28 hari
 │   ├── icons.js                # Pustaka ikon SVG inline berwarna, logo Apple, & ikon panduan install inline currentColor
-│   └── state.js                # Manajemen state, preferensi notifikasi/setup, & cache localStorage (v0_4_7)
+│   ├── landing.js              # Skrip interaksi ringan pratinjau tema pada landing page
+│   └── state.js                # Manajemen state, cold start reset/home guard, & cache localStorage (v0_4_8)
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
-├── CHANGELOG.md                 # Catatan perubahan versi
+├── CHANGELOG.md                # Catatan perubahan versi
 └── README.md                   # Dokumentasi utama repository
 ```
 

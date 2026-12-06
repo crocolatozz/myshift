@@ -1,20 +1,23 @@
-const CACHE_NAME = 'myshift-urea1b-v0.4.7';
+const CACHE_NAME = 'myshift-urea1b-v0.4.8';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './landing.html',
   './manifest.webmanifest',
   './css/styles.css',
+  './css/landing.css',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
   './js/state.js',
-  './assets/icons/icon.svg?v=0.4.3',
-  './assets/icons/favicon-32.png?v=0.4.3',
-  './assets/icons/icon-192.png?v=0.4.3',
-  './assets/icons/icon-512.png?v=0.4.3',
-  './assets/icons/icon-maskable-512.png?v=0.4.3',
-  './assets/icons/apple-touch-icon.png?v=0.4.3',
+  './js/landing.js',
+  './assets/icons/icon.svg?v=0.4.8',
+  './assets/icons/favicon-32.png?v=0.4.8',
+  './assets/icons/icon-192.png?v=0.4.8',
+  './assets/icons/icon-512.png?v=0.4.8',
+  './assets/icons/icon-maskable-512.png?v=0.4.8',
+  './assets/icons/apple-touch-icon.png?v=0.4.8',
 ];
 
 self.addEventListener('install', (event) => {
@@ -88,6 +91,10 @@ self.addEventListener('fetch', (event) => {
           (await caches.match(request, { ignoreSearch: true }));
         if (cached) return cached;
         if (request.mode === 'navigate') {
+          if (url.pathname.endsWith('/landing.html')) {
+            const fallbackLanding = await caches.match('./landing.html', { ignoreSearch: true });
+            if (fallbackLanding) return fallbackLanding;
+          }
           const fallbackIndex = await caches.match('./index.html', { ignoreSearch: true });
           if (fallbackIndex) return fallbackIndex;
         }

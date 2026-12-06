@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v0.4.7)
+ * State & LocalStorage Persistence Manager (v0.4.8)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -13,8 +13,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_4_7';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_4_8';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_4_7',
   'myshift_urea1b_state_v0_4_6',
   'myshift_urea1b_state_v0_4_5',
   'myshift_urea1b_state_v0_4_4',
@@ -26,8 +27,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_4_7';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_4_8';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_4_7',
   'myshift_urea1b_gas_cache_v0_4_6',
   'myshift_urea1b_gas_cache_v0_4_5',
   'myshift_urea1b_gas_cache_v0_4_4',
@@ -133,8 +135,17 @@ export function loadAppState(hubData = null) {
       ? parsed.lockedNik
       : null;
 
-    // Setup wizard wajib berjalan pada buka pertama hingga setupCompleted tersimpan true
+    // Setup wizard wajib berjalan pada buka pertama hingga setupCompleted tersimpan true.
+    // Aturan cold start: jika belum selesai, bersihkan/abaikan draft isian parsial sebelum force close.
     const setupCompleted = Boolean(parsed.setupCompleted === true && validNik);
+    if (!setupCompleted) {
+      try {
+        window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(defaults));
+      } catch {
+        // Abaikan jika storage terbatas
+      }
+      return defaults;
+    }
 
     const viewYear = Math.max(MIN_YEAR, Number(parsed.viewYear) || MIN_YEAR);
     const viewMonth =
@@ -142,8 +153,8 @@ export function loadAppState(hubData = null) {
         ? Math.max(MIN_MONTH, Math.min(11, Number(parsed.viewMonth) || 0))
         : Math.max(0, Math.min(11, Number(parsed.viewMonth) || 0));
 
-    const validTabs = ['monthly', 'history', 'yearly', 'settings'];
-    const activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : 'monthly';
+    // Aturan cold start: setelah setup selesai, setiap cold start wajib langsung masuk ke Shift Bulanan
+    const activeTab = 'monthly';
 
     const validThemes = ['auto', 'dark', 'light'];
     const themeMode = validThemes.includes(parsed.themeMode) ? parsed.themeMode : 'auto';
@@ -181,7 +192,13 @@ export function loadAppState(hubData = null) {
 
 export function saveAppState(state) {
   try {
-    window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
+    const persisted = {
+      ...state,
+      // Pastikan sesi cold start berikutnya tidak pernah memulihkan tab sekunder atau draft parsial
+      activeTab: 'monthly',
+      lockedNik: state.setupCompleted ? state.lockedNik : null,
+    };
+    window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(persisted));
   } catch {
     // Abaikan jika storage penuh
   }

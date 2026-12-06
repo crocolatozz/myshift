@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
-  <!-- Open-Line Calendar Frame (Monochrome Slate, Visible on Light & Dark) -->
+  <!-- Open-Line Calendar Frame (Expanded Proportion, Visible on Light & Dark) -->
   <path
-    d="M 244 432 H 124 A 60 60 0 0 1 64 372 V 164 A 60 60 0 0 1 124 104 H 372 A 60 60 0 0 1 432 164 V 214"
-    stroke="#64748b"
-    stroke-width="26"
+    d="M 228 440 H 100 A 62 62 0 0 1 38 378 V 146 A 62 62 0 0 1 100 84 H 362 A 62 62 0 0 1 424 146 V 210"
+    stroke="#5d6e85"
+    stroke-width="34"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
 
-  <!-- 3 Top Spiral Binding Tabs (Lighter Monochrome Silver Slate) -->
-  <path d="M 152 62 V 134" stroke="#8392a7" stroke-width="26" stroke-linecap="round" />
-  <path d="M 248 62 V 134" stroke="#8392a7" stroke-width="26" stroke-linecap="round" />
-  <path d="M 344 62 V 134" stroke="#8392a7" stroke-width="26" stroke-linecap="round" />
+  <!-- 3 Top Spiral Binding Tabs -->
+  <path d="M 132 36 V 118" stroke="#8595ab" stroke-width="34" stroke-linecap="round" />
+  <path d="M 231 36 V 118" stroke="#8595ab" stroke-width="34" stroke-linecap="round" />
+  <path d="M 330 36 V 118" stroke="#8595ab" stroke-width="34" stroke-linecap="round" />
 
-  <!-- Roomier Multi-Color Shift Pills (P Emerald, S Amber, M Violet, OFF Rose) -->
-  <rect x="128" y="192" width="136" height="36" rx="18" fill="#10b981" />
-  <rect x="282" y="192" width="88" height="36" rx="18" fill="#f59e0b" />
-  <rect x="128" y="258" width="118" height="36" rx="18" fill="#8b5cf6" />
-  <rect x="128" y="324" width="96" height="36" rx="18" fill="#f43f5e" />
+  <!-- Bold Multi-Color Shift Pills (P Emerald, S Amber, M Violet, OFF Rose) -->
+  <rect x="102" y="174" width="148" height="42" rx="21" fill="#10b981" />
+  <rect x="270" y="174" width="96" height="42" rx="21" fill="#f59e0b" />
+  <rect x="102" y="244" width="126" height="42" rx="21" fill="#8b5cf6" />
+  <rect x="102" y="314" width="102" height="42" rx="21" fill="#f43f5e" />
 
-  <!-- Clean Clock Badge (Deep Steel Monochrome Ring + Differentiated Monochrome Hands) -->
-  <circle cx="368" cy="364" r="94" stroke="#4f5f75" stroke-width="26" />
-  <path d="M 368 314 V 364" stroke="#8392a7" stroke-width="24" stroke-linecap="round" />
-  <path d="M 368 364 L 406 386" stroke="#64748b" stroke-width="24" stroke-linecap="round" />
+  <!-- Crisp Clock Badge -->
+  <circle cx="366" cy="368" r="104" stroke="#47576e" stroke-width="34" />
+  <path d="M 366 314 V 368" stroke="#8595ab" stroke-width="30" stroke-linecap="round" />
+  <path d="M 366 368 L 410 392" stroke="#5d6e85" stroke-width="30" stroke-linecap="round" />
 </svg>

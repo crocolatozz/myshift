@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.4.8] - 2026-12-06
+
+### Added
+- **Halaman Landing Page Khusus Browser (`./landing.html`, `./css/landing.css`, `./js/landing.js`)**: Halaman scroll panjang terpisah dari `start_url` PWA utama berisi sambutan & ringkasan `myShift` (rotasi 28 hari, info perubahan jadwal, pengingat H-1, Shift Bulanan & Tahunan), galeri pratinjau UI autentik ber-slot screenshot (`data-preview-slot`), daftar fitur bernomor, tombol `Download APK` (nonaktif sementara tanpa teks "Segera Hadir"), panduan instalasi Android APK & iOS PWA, serta footer `© 2026 — Developed by FIKRI`.
+
+### Changed
+- **Perbesaran Proporsi Aset Ikon PWA & Favicon (`?v=0.4.8`)**: Menimpa langsung `icon.svg`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, dan `icon-maskable-512.png` dengan proporsi grafis kalender & pil shift lebih penuh, tebal, dan tajam (termasuk *safe zone* maskable `80%` yang aman), disertai pembaruan query aset ke `?v=0.4.8`.
+- **Urutan Opsi Tema Seragam (`Otomatis` → `Terang` → `Gelap`)**: Menyeragamkan urutan tombol tema di `Setup Wizard` dan `Pengaturan` dengan binding nilai eksplisit (`auto`, `light`, `dark`).
+- **Kapsul Month Picker Header Lebih Ramping**: Memperkecil lebar kapsul month picker (`min-width: 104px; max-width: 134px; padding: 0 11px`) agar proporsional tanpa ruang kosong berlebih sambil tetap aman menampung `SEPTEMBER`, `NOVEMBER`, dan `DESEMBER`.
+- **Versi, Cache & Migrasi (`v0.4.8`)**: Memperbarui `APP_VERSION` ke `v0.4.8`, cache Service Worker menjadi `myshift-urea1b-v0.4.8` (termasuk precache `landing.html`/`css/landing.css`/`js/landing.js`), migrasi `localStorage` dari `v0_4_7` ke `v0_4_8`, serta menyertakan `landing.html` pada staging GitHub Pages.
+
+### Fixed
+- **Pop-Up Modal Bottom Sheet + Gestur Swipe Down**: Mengembalikan `monthPicker`, `dayDetail`, dan `switchPerson` menjadi bottom sheet bergaya Gemini (`align-items: flex-end`, sudut atas membulat `22px`, drag handle bar, tetap di portal `#modal-root`) dengan kontrol ketat swipe-down dismiss (hanya aktif dari drag handle/header atau saat `scrollTop <= 0`, tanpa memengaruhi `Setup Wizard`).
+- **Fokus Input Pencarian Ganti Personil**: Menghilangkan garis/kotak putih pada `:focus` / `:focus-visible` `.text-input` (`#modal-person-search` & `#onboarding-search`) dan menggantinya dengan ring fokus emerald selaras tema.
+- **Aturan Cold Start Tegas**: Memastikan cold start setelah force close wajib membuka `Setup Wizard` dari langkah 1 dengan membersihkan draft parsial jika setup belum selesai, dan wajib membuka beranda `Shift Bulanan` jika setup sudah selesai.
+
 ## [0.4.7] - 2026-12-05
 
 ### Fixed
