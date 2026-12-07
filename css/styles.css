@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.4)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.5)
    ========================================================================== */
 
 :root {
@@ -540,20 +540,17 @@ body.is-history-page .main-content {
   padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
 }
 
-/* Pull-to-Refresh Indicator (Strictly on Tab Shift Bulanan) */
+/* Pull-to-Refresh Indicator (Strictly on Tab Shift Bulanan, GPU-composited) */
 .ptr-indicator {
-  height: 0;
+  position: fixed;
+  top: calc(var(--header-total-height) + 6px);
+  left: 50%;
+  z-index: 42;
+  pointer-events: none;
   opacity: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  transition: height 0.18s ease, opacity 0.16s ease, margin-bottom 0.18s ease;
-  margin-bottom: 0;
+  transform: translate3d(-50%, -22px, 0) scale(0.92);
+  will-change: transform, opacity;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 
 .ptr-indicator.is-pulling {
@@ -562,12 +559,41 @@ body.is-history-page .main-content {
 
 .ptr-indicator.is-visible {
   opacity: 1;
-  margin-bottom: 8px;
 }
 
-.ptr-indicator.is-ready,
 .ptr-indicator.is-syncing {
+  transform: translate3d(-50%, 6px, 0) scale(1);
+}
+
+.ptr-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.ptr-indicator.is-ready .ptr-pill,
+.ptr-indicator.is-syncing .ptr-pill {
   color: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+}
+
+.monthly-ptr-stage {
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.monthly-ptr-stage.is-pulling {
+  transition: none;
 }
 
 /* ==========================================================================

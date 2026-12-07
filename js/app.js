@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.4)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.5)
  */
 
 import {
@@ -300,8 +300,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.4',
-    badge: './assets/icons/favicon-32.png?v=0.7.4',
+    icon: './assets/icons/icon-192.png?v=0.7.5',
+    badge: './assets/icons/favicon-32.png?v=0.7.5',
     tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
     data: {
       dateKey,
@@ -570,6 +570,64 @@ window.addEventListener('popstate', (event) => {
     replaceNavEntry(0);
   }
 });
+
+let nativeBackListenerBound = false;
+
+function handleNativeHardwareBackButton() {
+  if (activeModal) {
+    activeModal = null;
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    replaceNavEntry(
+      !state.setupCompleted ? (setupStep > 1 ? 1 : 0) : state.activeTab === 'monthly' ? 0 : 1
+    );
+    return;
+  }
+
+  if (!state.setupCompleted) {
+    if (setupStep > 1) {
+      setupStep = Math.max(1, setupStep - 1);
+      render();
+      replaceNavEntry(setupStep > 1 ? 1 : 0);
+      return;
+    }
+    try {
+      window.Capacitor?.Plugins?.App?.exitApp?.();
+    } catch {
+      // Abaikan jika exitApp tidak tersedia
+    }
+    return;
+  }
+
+  if (state.activeTab !== 'monthly') {
+    updateState({ activeTab: 'monthly' });
+    replaceNavEntry(0);
+    return;
+  }
+
+  try {
+    window.Capacitor?.Plugins?.App?.exitApp?.();
+  } catch {
+    // Abaikan jika exitApp tidak tersedia
+  }
+}
+
+function initAndroidBackButtonHandler() {
+  if (nativeBackListenerBound || !isNativeAndroidApp()) return true;
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== 'function') {
+    return false;
+  }
+  nativeBackListenerBound = true;
+  try {
+    appPlugin.addListener('backButton', () => {
+      handleNativeHardwareBackButton();
+    });
+  } catch {
+    nativeBackListenerBound = false;
+    return false;
+  }
+  return true;
+}
 
 function markDateEditsReadAndOpenModal(person, dateKey) {
   if (!person || !dateKey) return;
@@ -899,7 +957,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.4" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.5" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -1376,65 +1434,68 @@ function renderMonthlyTab(person) {
 
   const ptrActive = Boolean(isPtrSyncing && isSyncing);
   return `
-    <div id="ptr-indicator" class="ptr-indicator${ptrActive ? ' is-visible is-syncing is-spinning' : ''}"${ptrActive ? ' style="height:40px;"' : ''} aria-hidden="true">
-      ${iconSvg('refresh', 15)}
-      <span id="ptr-label">${ptrActive ? 'Memperbarui...' : 'Tarik untuk perbarui'}</span>
+    <div id="ptr-indicator" class="ptr-indicator${ptrActive ? ' is-visible is-syncing is-spinning' : ''}" aria-hidden="true">
+      <span class="ptr-pill">
+        ${iconSvg('refresh', 15)}
+        <span id="ptr-label">${ptrActive ? 'Memperbarui...' : 'Tarik untuk perbarui'}</span>
+      </span>
     </div>
-    <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
-      <div class="calendar-weekdays">${weekdayHeaders}</div>
-      ${
-        published
-          ? `<div class="calendar-grid">${cellsHtml.join('')}</div>`
-          : `
-            <div class="empty-month-state">
-              ${iconSvg('tab-calendar', 28)}
-              <h2 class="empty-month-title">Jadwal ${escapeHtml(formatMonthPickerLabel(year, monthIndex))} Belum Tersedia</h2>
-              <p class="empty-month-desc">
-                Jadwal resmi bulan ini belum tersedia. Ketuk tombol muat ulang di kanan atas untuk mengecek lagi.
-              </p>
-            </div>
-          `
-      }
-      <div class="calendar-footer-meta" aria-label="Informasi grup dan posisi bulan aktif">
-        <span class="calendar-footer-group">
-          ${iconSvg('group', 16)}
-          <span>Grup ${escapeHtml(activeGroup)}</span>
-        </span>
-        <span class="calendar-footer-role">
-          ${iconSvg(getRoleIconName(activeRoleCode), 16)}
-          <span class="calendar-footer-role-text">${escapeHtml(activeRoleFull)}</span>
-        </span>
-      </div>
-    </section>
+    <div id="monthly-ptr-stage" class="monthly-ptr-stage">
+      <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
+        <div class="calendar-weekdays">${weekdayHeaders}</div>
+        ${
+          published
+            ? `<div class="calendar-grid">${cellsHtml.join('')}</div>`
+            : `
+              <div class="empty-month-state">
+                ${iconSvg('tab-calendar', 28)}
+                <h2 class="empty-month-title">Jadwal ${escapeHtml(formatMonthPickerLabel(year, monthIndex))} Belum Tersedia</h2>
+                <p class="empty-month-desc">
+                  Jadwal resmi bulan ini belum tersedia. Ketuk tombol muat ulang di kanan atas untuk mengecek lagi.
+                </p>
+              </div>
+            `
+        }
+        <div class="calendar-footer-meta" aria-label="Informasi grup dan posisi bulan aktif">
+          <span class="calendar-footer-group">
+            ${iconSvg('group', 16)}
+            <span>Grup ${escapeHtml(activeGroup)}</span>
+          </span>
+          <span class="calendar-footer-role">
+            ${iconSvg(getRoleIconName(activeRoleCode), 16)}
+            <span class="calendar-footer-role-text">${escapeHtml(activeRoleFull)}</span>
+          </span>
+        </div>
+      </section>
 
-    ${sourceBannerHtml}
+      ${sourceBannerHtml}
 
-    <section class="surface-card" style="margin-top:12px;">
-      <div class="card-title-row" style="margin-bottom:10px;">
-        <h2 class="card-title">${iconSvg('palette', 17)}<span>Keterangan Kode Shift</span></h2>
-      </div>
-      <div class="legend-grid">
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-P">P</span> Pagi</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-S">S</span> Sore</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
-        <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
-        <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
-      </div>
-    </section>
+      <section class="surface-card" style="margin-top:12px;">
+        <div class="card-title-row" style="margin-bottom:10px;">
+          <h2 class="card-title">${iconSvg('palette', 17)}<span>Keterangan Kode Shift</span></h2>
+        </div>
+        <div class="legend-grid">
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-P">P</span> Pagi</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-S">S</span> Sore</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
+          <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
+        </div>
+      </section>
+    </div>
   `;
 }
 
 function renderHistoryTab(person) {
-  const allEdits = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
+  // getChangelogForMonth sudah terurut descending (terbaru di atas) & bebas duplikat/no-op
+  const filtered = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
 
   const editCountByDate = {};
-  for (const e of allEdits) {
+  for (const e of filtered) {
     editCountByDate[e.dateKey] = (editCountByDate[e.dateKey] || 0) + 1;
   }
-
-  const filtered = allEdits.slice().reverse();
 
   return `
     ${
@@ -2493,18 +2554,28 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* Pull-to-Refresh Strictly on Tab Shift Bulanan */
+/* Pull-to-Refresh Strictly on Tab Shift Bulanan (GPU-composited, zero layout reflow) */
 let ptrTouchState = null;
-const PTR_THRESHOLD_PX = 50;
-const PTR_MAX_PULL_PX = 72;
+let ptrVisualCache = { mode: 'idle', ready: false, label: '' };
+const PTR_THRESHOLD_PX = 48;
+const PTR_MAX_PULL_PX = 76;
+
+function getPageScrollTop() {
+  return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+}
 
 function canStartMonthlyPullToRefresh(target) {
   if (!state.setupCompleted || state.activeTab !== 'monthly' || activeModal || isSyncing) {
     return false;
   }
-  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-  if (scrollTop > 2) return false;
-  if (target && (target.closest('.top-header') || target.closest('.bottom-nav') || target.closest('.modal-root'))) {
+  if (getPageScrollTop() > 2) return false;
+  if (
+    target &&
+    (target.closest('.top-header') ||
+      target.closest('.bottom-nav') ||
+      target.closest('.modal-root') ||
+      target.closest('.toast-root'))
+  ) {
     return false;
   }
   return true;
@@ -2512,102 +2583,146 @@ function canStartMonthlyPullToRefresh(target) {
 
 function updatePtrVisual(pullPx, isPulling) {
   const indicator = document.getElementById('ptr-indicator');
+  const stage = document.getElementById('monthly-ptr-stage');
   const label = document.getElementById('ptr-label');
   if (!indicator) return;
+
   if (isPtrSyncing && isSyncing) {
-    indicator.classList.remove('is-pulling', 'is-ready');
-    indicator.classList.add('is-visible', 'is-syncing', 'is-spinning');
-    indicator.style.height = '40px';
-    if (label) {
-      label.textContent = 'Memperbarui...';
+    if (ptrVisualCache.mode !== 'syncing') {
+      ptrVisualCache = { mode: 'syncing', ready: true, label: 'Memperbarui...' };
+      indicator.classList.remove('is-pulling', 'is-ready');
+      indicator.classList.add('is-visible', 'is-syncing', 'is-spinning');
+      indicator.style.transform = 'translate3d(-50%, 6px, 0) scale(1)';
+      indicator.style.opacity = '1';
+      if (label) label.textContent = 'Memperbarui...';
+    }
+    if (stage) {
+      stage.classList.remove('is-pulling');
+      stage.style.transform = '';
     }
     return;
   }
-  indicator.classList.remove('is-syncing', 'is-spinning');
-  indicator.classList.toggle('is-pulling', Boolean(isPulling));
-  const visible = pullPx > 4;
-  indicator.classList.toggle('is-visible', visible);
-  indicator.style.height = visible ? `${pullPx}px` : '0px';
+
+  const visible = isPulling && pullPx > 4;
+  if (!visible) {
+    if (ptrVisualCache.mode !== 'idle') {
+      ptrVisualCache = { mode: 'idle', ready: false, label: 'Tarik untuk perbarui' };
+      indicator.classList.remove('is-pulling', 'is-visible', 'is-ready', 'is-syncing', 'is-spinning');
+      indicator.style.transform = '';
+      indicator.style.opacity = '';
+      if (label) label.textContent = 'Tarik untuk perbarui';
+    }
+    if (stage) {
+      stage.classList.remove('is-pulling');
+      stage.style.transform = '';
+    }
+    return;
+  }
+
   const ready = pullPx >= PTR_THRESHOLD_PX;
-  indicator.classList.toggle('is-ready', ready);
-  if (label) {
-    label.textContent = 'Tarik untuk perbarui';
+  const nextLabel = ready ? 'Lepas untuk perbarui' : 'Tarik untuk perbarui';
+  if (ptrVisualCache.mode !== 'pulling' || ptrVisualCache.ready !== ready) {
+    ptrVisualCache.mode = 'pulling';
+    ptrVisualCache.ready = ready;
+    indicator.classList.remove('is-syncing', 'is-spinning');
+    indicator.classList.add('is-pulling', 'is-visible');
+    indicator.classList.toggle('is-ready', ready);
+  }
+  if (label && ptrVisualCache.label !== nextLabel) {
+    ptrVisualCache.label = nextLabel;
+    label.textContent = nextLabel;
+  }
+
+  const progress = Math.min(1, pullPx / PTR_THRESHOLD_PX);
+  const pillY = Math.round(-22 + progress * 28 + Math.max(0, pullPx - PTR_THRESHOLD_PX) * 0.25);
+  const scale = (0.92 + progress * 0.08).toFixed(3);
+  indicator.style.transform = `translate3d(-50%, ${pillY}px, 0) scale(${scale})`;
+  indicator.style.opacity = String(Math.min(1, progress * 1.15).toFixed(2));
+
+  if (stage) {
+    stage.classList.add('is-pulling');
+    stage.style.transform = `translate3d(0, ${Math.round(pullPx * 0.42)}px, 0)`;
   }
 }
 
 if (appEl) {
-appEl.addEventListener(
-  'touchstart',
-  (e) => {
-    if (e.touches.length !== 1) {
-      ptrTouchState = null;
-      return;
-    }
-    const target = e.target instanceof Element ? e.target : null;
-    if (!canStartMonthlyPullToRefresh(target)) {
-      ptrTouchState = null;
-      return;
-    }
-    const t = e.touches[0];
-    ptrTouchState = {
-      startX: t.clientX,
-      startY: t.clientY,
-      activePull: false,
-      pullPx: 0,
-    };
-  },
-  { passive: true }
-);
-
-appEl.addEventListener(
-  'touchmove',
-  (e) => {
-    if (!ptrTouchState || e.touches.length !== 1) return;
-    if (state.activeTab !== 'monthly' || activeModal || isSyncing) {
-      updatePtrVisual(0, false);
-      ptrTouchState = null;
-      return;
-    }
-    const t = e.touches[0];
-    const dx = t.clientX - ptrTouchState.startX;
-    const dy = t.clientY - ptrTouchState.startY;
-    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-
-    if (!ptrTouchState.activePull) {
-      if (dy < -4 || scrollTop > 2 || Math.abs(dx) > Math.abs(dy) * 1.1) {
+  appEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) {
         ptrTouchState = null;
         return;
       }
-      if (dy > 14 && dy > Math.abs(dx) * 1.4) {
-        ptrTouchState.activePull = true;
-      } else {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!canStartMonthlyPullToRefresh(target)) {
+        ptrTouchState = null;
         return;
       }
+      const t = e.touches[0];
+      ptrTouchState = {
+        startX: t.clientX,
+        startY: t.clientY,
+        activePull: false,
+        pullPx: 0,
+      };
+    },
+    { passive: true }
+  );
+
+  appEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!ptrTouchState || e.touches.length !== 1) return;
+      if (state.activeTab !== 'monthly' || activeModal || isSyncing) {
+        updatePtrVisual(0, false);
+        ptrTouchState = null;
+        return;
+      }
+      const t = e.touches[0];
+      const dx = t.clientX - ptrTouchState.startX;
+      const dy = t.clientY - ptrTouchState.startY;
+      const scrollTop = getPageScrollTop();
+
+      if (!ptrTouchState.activePull) {
+        if (dy < -4 || scrollTop > 2 || Math.abs(dx) > Math.abs(dy) * 1.1) {
+          ptrTouchState = null;
+          return;
+        }
+        if (dy > 12 && dy > Math.abs(dx) * 1.35) {
+          ptrTouchState.activePull = true;
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const rawDelta = Math.max(0, dy - 12);
+      const damped = Math.min(
+        PTR_MAX_PULL_PX,
+        Math.round(PTR_MAX_PULL_PX * (1 - Math.exp(-rawDelta / 85)))
+      );
+      if (damped === ptrTouchState.pullPx) return;
+      ptrTouchState.pullPx = damped;
+      updatePtrVisual(damped, true);
+    },
+    { passive: false }
+  );
+
+  const finishMonthlyPull = () => {
+    if (!ptrTouchState) return;
+    const shouldRefresh = ptrTouchState.activePull && ptrTouchState.pullPx >= PTR_THRESHOLD_PX;
+    ptrTouchState = null;
+    if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
+      isPtrSyncing = true;
+      updatePtrVisual(PTR_THRESHOLD_PX, false);
+      syncWithGas({ silent: false });
+    } else {
+      updatePtrVisual(0, false);
     }
+  };
 
-    if (e.cancelable) e.preventDefault();
-    const damped = Math.max(0, Math.min(PTR_MAX_PULL_PX, Math.round((dy - 10) * 0.45)));
-    ptrTouchState.pullPx = damped;
-    updatePtrVisual(damped, true);
-  },
-  { passive: false }
-);
-
-const finishMonthlyPull = () => {
-  if (!ptrTouchState) return;
-  const shouldRefresh = ptrTouchState.activePull && ptrTouchState.pullPx >= PTR_THRESHOLD_PX;
-  ptrTouchState = null;
-  if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
-    isPtrSyncing = true;
-    updatePtrVisual(40, false);
-    syncWithGas({ silent: false });
-  } else {
-    updatePtrVisual(0, false);
-  }
-};
-
-appEl.addEventListener('touchend', finishMonthlyPull, { passive: true });
-appEl.addEventListener('touchcancel', finishMonthlyPull, { passive: true });
+  appEl.addEventListener('touchend', finishMonthlyPull, { passive: true });
+  appEl.addEventListener('touchcancel', finishMonthlyPull, { passive: true });
 }
 
 // Block iOS Safari pinch-zoom gestures without blocking vertical scroll or rapid button taps
@@ -2623,7 +2738,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.4, non-Vite-dev & non-native only)
+// Service Worker registration & incoming push / notification click bridge (v0.7.5, non-Vite-dev & non-native only)
 const isViteDevServer =
   typeof document !== 'undefined' &&
   (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
@@ -2692,6 +2807,15 @@ initFcmService({
 });
 initLocalShiftNotificationTapHandler(openDateFromNotification);
 if (isNativeAndroidApp()) {
+  if (!initAndroidBackButtonHandler()) {
+    window.addEventListener(
+      'load',
+      () => {
+        initAndroidBackButtonHandler();
+      },
+      { once: true }
+    );
+  }
   refreshNativePermissionCache().catch(() => {});
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {

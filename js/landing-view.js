@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.4)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.5)
  */
 
 export const APK_DOWNLOAD_URL =
@@ -12,29 +12,6 @@ const LOCAL_APK_CANDIDATES = [
   './assets/myShift.apk',
   './myShift.apk',
 ];
-
-const ROTATION_CYCLE_28 = [
-  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
-  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
-  'P', 'P', 'S', 'S', 'S', 'M', 'M', 'M',
-  'OFF', 'OFF', 'OFF', 'OFF',
-];
-const GROUP_START_INDEX = { A: 13, B: 6, C: 20, D: 1 };
-
-function getPreviewShiftCode(group, day) {
-  const start = GROUP_START_INDEX[group] ?? 0;
-  const idx = (((start + (day - 1)) % 28) + 28) % 28;
-  return ROTATION_CYCLE_28[idx];
-}
-
-function getPreviewCatClass(code) {
-  if (code === 'I') return 'cat-I';
-  if (code === 'II') return 'cat-II';
-  if (code === 'P') return 'cat-P';
-  if (code === 'S') return 'cat-S';
-  if (code === 'M') return 'cat-M';
-  return 'cat-OFF';
-}
 
 export function detectLandingPlatform(uaInput = null, platformInput = null, maxTouchPointsInput = null) {
   try {
@@ -239,51 +216,29 @@ function buildThemeSwitchIconsHtml(type) {
   `;
 }
 
-function buildFullMonthlyPreviewDaysHtml() {
-  const cells = [];
-  for (let i = 0; i < 5; i++) {
-    cells.push('<div class="mk-day is-empty" aria-hidden="true"></div>');
-  }
-  for (let d = 1; d <= 31; d++) {
-    let code = getPreviewShiftCode('C', d);
-    if (d === 1) code = 'I';
-    const isToday = d === 1;
-    const dotHtml = d === 1 ? '<span class="mk-dot"></span>' : '';
-    const catCls = getPreviewCatClass(code);
-    cells.push(`
-      <div class="mk-day ${isToday ? 'is-today' : ''}">
-        <div class="mk-day-top"><span>${d}</span>${dotHtml}</div>
-        <span class="mk-pill ${catCls}">${code}</span>
-      </div>
-    `);
-  }
-  for (let i = 1; i <= 6; i++) {
-    const nextCode = getPreviewShiftCode('C', 31 + i);
-    const catCls = getPreviewCatClass(nextCode);
-    cells.push(`
-      <div class="mk-day is-adjacent" aria-hidden="true">
-        <div class="mk-day-top"><span>${i}</span></div>
-        <span class="mk-pill ${catCls}">${nextCode}</span>
-      </div>
-    `);
-  }
-  return cells.join('');
-}
-
-function buildFullYearlyPreviewDaysHtml() {
-  const cells = [];
-  for (let i = 0; i < 5; i++) {
-    cells.push('<div class="mk-mini-cell is-empty" aria-hidden="true"></div>');
-  }
-  for (let d = 1; d <= 31; d++) {
-    const code = getPreviewShiftCode('C', d);
-    const catCls = getPreviewCatClass(code);
-    const holidayCls = d === 1 ? ' is-holiday' : '';
-    cells.push(
-      `<div class="mk-mini-cell ${catCls}${holidayCls}"><span>${d}</span><span>${code}</span></div>`
-    );
-  }
-  return cells.join('');
+function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight }) {
+  return `
+    <div class="lp-shot-stage">
+      <img
+        src="./assets/previews/${darkSrc}?v=0.7.5"
+        alt="${altDark}"
+        width="810"
+        height="1722"
+        class="lp-shot-img lp-shot-img--dark"
+        loading="eager"
+        decoding="async"
+      />
+      <img
+        src="./assets/previews/${lightSrc}?v=0.7.5"
+        alt="${altLight}"
+        width="810"
+        height="1722"
+        class="lp-shot-img lp-shot-img--light"
+        loading="eager"
+        decoding="async"
+      />
+    </div>
+  `;
 }
 
 export function renderAndroidApkStepsHtml() {
@@ -385,8 +340,6 @@ export function renderGuideModalMarkup(guideType = 'android') {
 
 export function renderLandingMarkup({ platform = detectLandingPlatform() } = {}) {
   const isIos = platform === 'ios';
-  const monthlyDaysHtml = buildFullMonthlyPreviewDaysHtml();
-  const yearlyDaysHtml = buildFullYearlyPreviewDaysHtml();
 
   const heroCtaHtml = isIos
     ? `
@@ -416,7 +369,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.4" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.5" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -446,42 +399,16 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
 
           <div class="lp-hero-visual">
             <div class="lp-phone-shell" aria-label="Pratinjau antarmuka Shift Bulanan myShift">
-              <div class="lp-mockup-frame">
-                <div class="mk-header">
-                  <span class="mk-circle-btn" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
-                      <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.7" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M12 7.5V12L15 13.8" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                    <span class="mk-dot"></span>
-                  </span>
-                  <span class="mk-month-pill">&lt;&nbsp;&nbsp;JANUARI&nbsp;&nbsp;&gt;</span>
-                  <span class="mk-circle-btn" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
-                      <path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                  </span>
-                </div>
-
-                <div class="mk-cal">
-                  <div class="mk-weekdays">
-                    <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
-                  </div>
-                  <div class="mk-days">
-                    ${monthlyDaysHtml}
-                  </div>
-                  <div class="mk-cal-foot">
-                    <span>Grup C</span>
-                    <span>Lapangan 1</span>
-                  </div>
-                </div>
-
-                <div class="mk-bottom-nav" aria-hidden="true">
-                  <span class="is-active">Shift Bulanan</span>
-                  <span>Shift Tahunan</span>
-                  <span>Pengaturan</span>
-                </div>
+              <div class="lp-hero-shot-wrap">
+                <img
+                  src="./assets/previews/monthly-dark.webp?v=0.7.5"
+                  alt="Tampilan aplikasi myShift tab Shift Bulanan dalam mode gelap"
+                  width="810"
+                  height="1722"
+                  class="lp-shot-img"
+                  loading="eager"
+                  decoding="async"
+                />
               </div>
             </div>
           </div>
@@ -523,29 +450,12 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                     Kalender 1 bulan penuh warna kode shift, lembur, dan titik merah pembaruan.
                   </p>
                 </div>
-                <div class="lp-mockup-frame">
-                  <div class="mk-header">
-                    <strong style="font-size:12.5px;letter-spacing:0.04em;">JANUARI 2027</strong>
-                    <span class="mono" style="font-size:11.5px;color:var(--mk-text-secondary);">Grup C</span>
-                  </div>
-                  <div class="mk-cal">
-                    <div class="mk-weekdays">
-                      <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
-                    </div>
-                    <div class="mk-days">
-                      ${monthlyDaysHtml}
-                    </div>
-                  </div>
-                  <div class="mk-legend">
-                    <span class="mk-legend-item"><span class="mk-pill cat-P">P</span> Pagi</span>
-                    <span class="mk-legend-item"><span class="mk-pill cat-S">S</span> Sore</span>
-                    <span class="mk-legend-item"><span class="mk-pill cat-M">M</span> Malam</span>
-                    <span class="mk-legend-item"><span class="mk-pill cat-OFF">OFF</span> Libur</span>
-                    <span class="mk-legend-item"><span class="mk-pill cat-I">I</span> Lembur Pagi</span>
-                    <span class="mk-legend-item"><span class="mk-pill cat-II">II</span> Lembur Malam</span>
-                    <span class="mk-legend-item"><span class="mk-dot"></span> Belum dibaca</span>
-                  </div>
-                </div>
+                ${renderPreviewScreenshotPairHtml({
+                  darkSrc: 'monthly-dark.webp',
+                  lightSrc: 'monthly-light.webp',
+                  altDark: 'Tampilan Shift Bulanan myShift mode gelap',
+                  altLight: 'Tampilan Shift Bulanan myShift mode terang',
+                })}
               </article>
 
               <article class="lp-gallery-card" data-preview-slot="day-detail">
@@ -558,7 +468,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                     Ketuk tanggal untuk melihat status shift, jam kerja, dan riwayat perubahan.
                   </p>
                 </div>
-                <div class="lp-mockup-frame">
+                <div class="lp-mockup-frame lp-mockup-frame--sheet">
                   <div class="mk-sheet">
                     <div class="mk-handle" aria-hidden="true"></div>
                     <div class="mk-sheet-head">
@@ -605,24 +515,12 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                     Pola tetap P, S, M, OFF setahun penuh beserta daftar tanggal merah nasional.
                   </p>
                 </div>
-                <div class="lp-mockup-frame">
-                  <div class="mk-mini-card">
-                    <div class="mk-header">
-                      <strong style="font-size:12.5px;letter-spacing:0.04em;">JANUARI 2027</strong>
-                      <span class="mono" style="font-size:11.5px;color:var(--mk-text-secondary);">Grup C</span>
-                    </div>
-                    <div class="mk-mini-weekdays">
-                      <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
-                    </div>
-                    <div class="mk-mini-grid">
-                      ${yearlyDaysHtml}
-                    </div>
-                    <div class="mk-holiday-row">
-                      <span class="mk-holiday-date mono">01 JAN 2027</span>
-                      <span>Tahun Baru 2027 Masehi</span>
-                    </div>
-                  </div>
-                </div>
+                ${renderPreviewScreenshotPairHtml({
+                  darkSrc: 'yearly-dark.webp',
+                  lightSrc: 'yearly-light.webp',
+                  altDark: 'Tampilan Shift Tahunan myShift mode gelap',
+                  altLight: 'Tampilan Shift Tahunan myShift mode terang',
+                })}
               </article>
 
               <article class="lp-gallery-card" data-preview-slot="settings-notify">
@@ -635,27 +533,12 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                     Atur mode tema, ganti personil, dan nyalakan notifikasi pengingat shift.
                   </p>
                 </div>
-                <div class="lp-mockup-frame">
-                  <div class="mk-seg" aria-hidden="true">
-                    <span>Otomatis</span>
-                    <span data-mk-theme="light">Terang</span>
-                    <span data-mk-theme="dark" class="is-active">Gelap</span>
-                  </div>
-                  <div class="mk-switch-row">
-                    <div>
-                      <div>Info Perubahan Jadwal</div>
-                      <div class="mk-switch-sub">Saat jadwal baru diperbarui</div>
-                    </div>
-                    <span class="mk-switch-on" aria-hidden="true"><i></i></span>
-                  </div>
-                  <div class="mk-switch-row">
-                    <div>
-                      <div>Pengingat Shift H-1</div>
-                      <div class="mk-switch-sub">12 jam sebelum masuk (8 jam shift sore)</div>
-                    </div>
-                    <span class="mk-switch-on" aria-hidden="true"><i></i></span>
-                  </div>
-                </div>
+                ${renderPreviewScreenshotPairHtml({
+                  darkSrc: 'settings-dark.webp',
+                  lightSrc: 'settings-light.webp',
+                  altDark: 'Tampilan Pengaturan myShift mode gelap',
+                  altLight: 'Tampilan Pengaturan myShift mode terang',
+                })}
               </article>
             </div>
 
@@ -832,11 +715,6 @@ export function applyLandingPreviewTheme(mode, containerEl = document) {
     const active = btn.getAttribute('data-lp-set-theme') === resolved;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
-
-  const mockSegItems = containerEl.querySelectorAll('[data-mk-theme]');
-  mockSegItems.forEach((el) => {
-    el.classList.toggle('is-active', el.getAttribute('data-mk-theme') === resolved);
   });
 }
 

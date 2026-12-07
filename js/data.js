@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Non-Template Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.4)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.5)
  */
 
-export const APP_VERSION = 'v0.7.4';
+export const APP_VERSION = 'v0.7.5';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -455,6 +455,152 @@ export function formatTimestampNoWib(input) {
   return str || '-';
 }
 
+function normalizeShiftCompareToken(val) {
+  const s = String(val ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
+  if (!s || s === '-' || s === '—') return '';
+  return s;
+}
+
+export function isNoOpShiftChange(oldRaw, newRaw, parsedOld = null, parsedNew = null) {
+  const normOld = normalizeShiftCompareToken(oldRaw);
+  const normNew = normalizeShiftCompareToken(newRaw);
+  if (!normOld && !normNew) return true;
+  if (normOld === normNew) return true;
+  if (normOld.replace(/\s*\/\s*/g, '/') === normNew.replace(/\s*\/\s*/g, '/')) {
+    return true;
+  }
+  const pOld = parsedOld || (normOld ? parseShiftCell(oldRaw) : null);
+  const pNew = parsedNew || (normNew ? parseShiftCell(newRaw) : null);
+  if (
+    pOld &&
+    pNew &&
+    pOld.badge &&
+    pNew.badge &&
+    pOld.badge === pNew.badge &&
+    pOld.category === pNew.category &&
+    pOld.description === pNew.description &&
+    pOld.hours === pNew.hours
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function parseChangelogTimestampMs(input) {
+  if (!input) return 0;
+  if (input instanceof Date) {
+    const t = input.getTime();
+    return Number.isNaN(t) ? 0 : t;
+  }
+  if (typeof input === 'number' && Number.isFinite(input)) {
+    return input;
+  }
+  const str = String(input)
+    .trim()
+    .replace(/\s+WIB$/i, '')
+    .replace(/^Diubah\s+/i, '');
+  if (!str || str === '-') return 0;
+
+  const dmy = str.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (dmy) {
+    return Date.UTC(
+      Number(dmy[3]),
+      Number(dmy[2]) - 1,
+      Number(dmy[1]),
+      Number(dmy[4] || 0) - 7,
+      Number(dmy[5] || 0),
+      Number(dmy[6] || 0)
+    );
+  }
+
+  const ymdLocal = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (ymdLocal) {
+    return Date.UTC(
+      Number(ymdLocal[1]),
+      Number(ymdLocal[2]) - 1,
+      Number(ymdLocal[3]),
+      Number(ymdLocal[4] || 0) - 7,
+      Number(ymdLocal[5] || 0),
+      Number(ymdLocal[6] || 0)
+    );
+  }
+
+  const parsedMs = Date.parse(str);
+  return Number.isNaN(parsedMs) ? 0 : parsedMs;
+}
+
+export function cleanAndSortChangelogEntries(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return [];
+
+  const prepared = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    if (!entry || typeof entry !== 'object') continue;
+    if (isNoOpShiftChange(entry.oldRaw, entry.newRaw)) continue;
+
+    const editedAtMs =
+      typeof entry.editedAtMs === 'number' && Number.isFinite(entry.editedAtMs) && entry.editedAtMs > 0
+        ? entry.editedAtMs
+        : parseChangelogTimestampMs(entry.editedAt);
+    const seq = typeof entry._seq === 'number' && Number.isFinite(entry._seq) ? entry._seq : i;
+
+    prepared.push({
+      ...entry,
+      editedAtMs,
+      _seq: seq,
+    });
+  }
+
+  // Urutkan descending berdasarkan waktu perubahan (terbaru selalu di atas)
+  prepared.sort((a, b) => {
+    const diffMs = (b.editedAtMs || 0) - (a.editedAtMs || 0);
+    if (diffMs !== 0) return diffMs;
+    return (b._seq ?? 0) - (a._seq ?? 0);
+  });
+
+  const result = [];
+  const seenMinuteKeys = new Set();
+  const lastKeptByPersonDate = new Map();
+
+  for (const item of prepared) {
+    const personKey = item.nik || item.normName || `${item.group || ''}|${item.roleCode || ''}`;
+    const normOld = normalizeShiftCompareToken(item.oldRaw);
+    const normNew = normalizeShiftCompareToken(item.newRaw);
+    const minuteKey =
+      item.editedAt && item.editedAt !== '-'
+        ? item.editedAt
+        : String(Math.floor((item.editedAtMs || 0) / 60000));
+    const exactKey = `${personKey}|${item.dateKey}|${normOld}|${normNew}|${minuteKey}`;
+    if (seenMinuteKeys.has(exactKey)) continue;
+
+    const personDateKey = `${personKey}|${item.dateKey}`;
+    const prevKept = lastKeptByPersonDate.get(personDateKey);
+    if (
+      prevKept &&
+      prevKept.normOld === normOld &&
+      prevKept.normNew === normNew &&
+      prevKept.editedAtMs > 0 &&
+      item.editedAtMs > 0 &&
+      Math.abs(prevKept.editedAtMs - item.editedAtMs) <= 90000
+    ) {
+      continue;
+    }
+
+    seenMinuteKeys.add(exactKey);
+    lastKeptByPersonDate.set(personDateKey, {
+      normOld,
+      normNew,
+      editedAtMs: item.editedAtMs,
+    });
+    result.push(item);
+  }
+
+  return result;
+}
+
 export function getRealCurrentContext() {
   const wib = getRealWibNow();
   const [rawY, rawM] = wib.dateKey.split('-').map(Number);
@@ -643,8 +789,10 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
     });
   }
 
-  const logs = [];
-  for (const l of source.logs || []) {
+  const rawLogs = [];
+  const rawLogSource = Array.isArray(source.logs) ? source.logs : [];
+  for (let idx = 0; idx < rawLogSource.length; idx += 1) {
+    const l = rawLogSource[idx];
     if (!l || typeof l !== 'object') continue;
     const dateKey = normalizeDateKeyWib(l.dateKey || l.date || l.tanggal);
     const period = normalizePeriodKey(l.period) || (dateKey ? dateKey.slice(0, 7) : null);
@@ -655,12 +803,14 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
     const name = String(l.name ?? l.nama ?? '').trim();
     const rawOld = String(l.oldCode ?? l.oldValue ?? l.from ?? l.before ?? '').trim();
     const rawNew = String(l.newCode ?? l.newValue ?? l.to ?? l.after ?? '').trim();
-    if (!rawOld && !rawNew) continue;
     const parsedOld = parseShiftCell(rawOld);
     const parsedNew = parseShiftCell(rawNew);
-    const editedAt = formatTimestampNoWib(l.editedAt || l.timestamp || l.updatedAt || l.createdAt);
+    if (isNoOpShiftChange(rawOld, rawNew, parsedOld, parsedNew)) continue;
+    const rawTimestamp = l.editedAt || l.timestamp || l.updatedAt || l.createdAt;
+    const editedAt = formatTimestampNoWib(rawTimestamp);
+    const editedAtMs = parseChangelogTimestampMs(rawTimestamp || editedAt);
     const note = String(l.note ?? l.reason ?? l.keterangan ?? '').trim();
-    logs.push({
+    rawLogs.push({
       period,
       dateKey,
       group: SHIFT_GROUPS.includes(group) ? group : '',
@@ -675,9 +825,12 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
       oldCategory: parsedOld.category,
       newCategory: parsedNew.category,
       editedAt,
+      editedAtMs,
+      _seq: idx,
       note,
     });
   }
+  const logs = cleanAndSortChangelogEntries(rawLogs);
 
   // Bangun daftar personil unik dari roles (prioritas periode terbaru, fallback schedules)
   const personMap = new Map();
@@ -977,7 +1130,7 @@ export function getChangelogForMonth(person, year, monthIndex, hubData) {
   const personNormName = person.normName || normalizePersonName(person.nama);
   const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
 
-  return hubData.logs.filter((log) => {
+  const matched = hubData.logs.filter((log) => {
     if (log.period !== period) return false;
     if (log.nik) return log.nik === person.nik;
     if (log.normName && personNormName) {
@@ -992,6 +1145,8 @@ export function getChangelogForMonth(person, year, monthIndex, hubData) {
     }
     return false;
   });
+
+  return cleanAndSortChangelogEntries(matched);
 }
 
 function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day) {
@@ -1013,13 +1168,15 @@ function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day) {
 
   const dateKey = makeDateKey(year, monthIndex, day);
   const sheetRaw = sched.days[day - 1] || '';
-  const monthEdits = Array.isArray(editsForDate) ? editsForDate : [];
+  const monthEdits = cleanAndSortChangelogEntries(editsForDate);
 
+  // monthEdits terurut descending: indeks 0 adalah perubahan terbaru, indeks terakhir adalah perubahan paling awal
   const effectiveRaw =
-    sheetRaw || (monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].newRaw : '');
+    sheetRaw || (monthEdits.length > 0 ? monthEdits[0].newRaw : '');
   const parsed = parseShiftCell(effectiveRaw);
 
-  const baselineRaw = monthEdits.length > 0 ? monthEdits[0].oldRaw : effectiveRaw;
+  const baselineRaw =
+    monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].oldRaw : effectiveRaw;
   const parsedBaseline = parseShiftCell(baselineRaw);
 
   return {
@@ -1123,7 +1280,7 @@ export function detectPersonScheduleChanges(person, prevHub, nextHub) {
     for (let i = 0; i < maxDays; i++) {
       const oldVal = String(prevSched.days?.[i] ?? '').trim();
       const newVal = String(nextSched.days?.[i] ?? '').trim();
-      if (oldVal !== newVal) {
+      if (!isNoOpShiftChange(oldVal, newVal)) {
         const dateKey = makeDateKey(year, monthIndex, i + 1);
         changedMap.set(dateKey, { dateKey, oldRaw: oldVal || '-', newRaw: newVal || '-' });
       }
