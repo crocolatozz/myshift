@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.0] - 2026-12-06
+
+### Added
+- **Rute Terpisah Landing Page (`index.html`) & Aplikasi PWA (`app.html`)**: Menjadikan `index.html` sebagai pintu masuk utama Landing Page (menggantikan `landing.html`), sementara aplikasi jadwal utama berjalan mandiri di `./app.html` (`manifest.webmanifest` `"start_url": "./app.html"`, redirect otomatis non-loop saat mode `standalone`/Capacitor, serta sinkronisasi `sw.js`, `.github/workflows/deploy.yml`, `.github/workflows/build-android-apk.yml`, dan `android-wrapper/scripts/sync-web.mjs`).
+- **Pull-to-Refresh Khusus Tab `Shift Bulanan` (`./js/app.js`, `./css/styles.css`)**: Menambahkan interaksi tarik ke bawah hanya pada tab `Shift Bulanan` saat posisi scroll paling atas dan tidak ada modal terbuka untuk menyegarkan data jadwal GAS Hub + indikator visual `#ptr-indicator`.
+
+### Changed
+- **Konten Hero, CTA Dinamis & Panduan Instalasi (`./js/landing-view.js`, `./css/landing.css`)**:
+  - Memperbarui kalimat hero agar fokus pada pemantauan kalender bulanan/tahunan, info perubahan spreadsheet resmi, dan pengingat shift H-1 tanpa istilah teknis rotasi/grup.
+  - Mengganti duplikasi blok logo di hero menjadi lencana konteks `Urea I B · Kalendar Shift`, menyisakan satu CTA dinamis sesuai perangkat (`Download APK` + pop-up panduan instalasi APK Android vs `Panduan Pasang PWA` + pop-up panduan Safari iPhone), dan mengembalikan ikon SVG inline `currentColor` di depan istilah berhuruf tebal pada panduan instalasi.
+  - Memastikan toggle tema Gelap/Terang pada bagian `"Tampilan Aplikasi"` hanya memengaruhi kartu pratinjau (`[data-lp-preview-theme]` dengan token terisolasi `--mk-*`) tanpa mengubah tema halaman landing gelap.
+  - Menampilkan kalender 1 bulan penuh Januari 2027 (`1`–`31`) pada pratinjau `Shift Bulanan` dan `Shift Tahunan`.
+- **Header Fixed Anti-Bounce & Lebar Pill Bulan (`./css/styles.css`)**: Mengunci `.top-header` (`position: fixed`) dengan kompensasi padding atas `.main-content`, serta melebarkan `.month-label-btn` (`min-width: 132px`) agar `"SEPTEMBER"` muat stabil tanpa menggeser ukuran kapsul header.
+- **Isolasi Token Warna Light Mode & Build Preview (`./css/styles.css`, `./css/landing.css`, `./vite.config.ts`, `./sw.js`)**: Memisahkan pemuatan stylesheet landing & PWA serta mengganti token warna pratinjau landing menjadi `--mk-shift-*` agar pratinjau `Terang` di Setup Wizard Langkah 3 tampil akurat sesuai Light Mode, sekaligus menambah guard `sw.js` dan dukungan multi-page Vite (`index.html` + `app.html`).
+- **Versi & Migrasi (`v0.7.0`)**: Memperbarui `APP_VERSION` menjadi `v0.7.0`, cache Service Worker `myshift-urea1b-v0.7.0`, versi Android `versionCode 7` (`0.7.0`), serta migrasi `localStorage` dari `v0_6_0` ke `v0_7_0`.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added

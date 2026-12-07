@@ -1,47 +1,353 @@
 /**
- * myShift — Unified Browser Landing Page View & Interactions (v0.6.0)
- * Dipakai langsung sebagai tampilan utama di browser biasa (index.html) maupun landing.html.
+ * myShift — Landing Page View, Full 1-Month Previews & OS Guide Modals (v0.7.0)
  */
 
-export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
-  const quickInstallHeroBtn = hasInstallPrompt
-    ? `
-      <button type="button" id="lp-btn-pwa-install" class="lp-btn-primary">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+// Opsional: isi URL langsung berkas APK jika di-host di luar GitHub Releases repo ini
+export const APK_DOWNLOAD_URL = '';
+
+const ROTATION_CYCLE_28 = [
+  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
+  'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
+  'P', 'P', 'S', 'S', 'S', 'M', 'M', 'M',
+  'OFF', 'OFF', 'OFF', 'OFF',
+];
+const GROUP_START_INDEX = { A: 13, B: 6, C: 20, D: 1 };
+
+function getPreviewShiftCode(group, day) {
+  const start = GROUP_START_INDEX[group] ?? 0;
+  const idx = (((start + (day - 1)) % 28) + 28) % 28;
+  return ROTATION_CYCLE_28[idx];
+}
+
+function getPreviewCatClass(code) {
+  if (code === 'I') return 'cat-I';
+  if (code === 'II') return 'cat-II';
+  if (code === 'P') return 'cat-P';
+  if (code === 'S') return 'cat-S';
+  if (code === 'M') return 'cat-M';
+  return 'cat-OFF';
+}
+
+export function detectLandingPlatform(uaInput = null, platformInput = null, maxTouchPointsInput = null) {
+  try {
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const ua = String(uaInput ?? nav.userAgent ?? '').toLowerCase();
+    const plat = String(platformInput ?? nav.platform ?? '');
+    const touchPts = Number(maxTouchPointsInput ?? nav.maxTouchPoints ?? 0);
+    const isIOS = /iphone|ipad|ipod/.test(ua) || (plat === 'MacIntel' && touchPts > 1);
+    return isIOS ? 'ios' : 'android';
+  } catch {
+    return 'android';
+  }
+}
+
+export function resolveApkDownloadUrl(locationLike = null) {
+  if (APK_DOWNLOAD_URL && /^https?:\/\//i.test(APK_DOWNLOAD_URL.trim())) {
+    return APK_DOWNLOAD_URL.trim();
+  }
+  try {
+    const loc = locationLike || (typeof window !== 'undefined' ? window.location : null);
+    if (!loc || !loc.hostname) return '';
+    const host = String(loc.hostname).toLowerCase();
+    if (host.endsWith('.github.io')) {
+      const owner = host.replace(/\.github\.io$/i, '');
+      const segments = String(loc.pathname || '')
+        .split('/')
+        .filter(Boolean);
+      const repo = segments[0] || '';
+      if (owner && repo) {
+        return `https://github.com/${owner}/${repo}/releases/latest`;
+      }
+    }
+  } catch {
+    // Abaikan jika location tidak tersedia
+  }
+  return '';
+}
+
+function lpInlineSvg(name, size = 15) {
+  const wrap = (inner) => `<span class="lp-inline-svg" aria-hidden="true">${inner}</span>`;
+  switch (name) {
+    case 'dl':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
           <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 19.5h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
         </svg>
-        <span>Pasang Aplikasi</span>
+      `);
+    case 'folder':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      `);
+    case 'shield':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 3L4.5 6.3v5.4c0 4.6 3.1 8.8 7.5 9.8 4.4-1 7.5-5.2 7.5-9.8V6.3L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+    case 'bell':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `);
+    case 'safari':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
+          <polygon points="15,9 13.2,13.2 9,15 10.8,10.8" fill="currentColor"/>
+        </svg>
+      `);
+    case 'share':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M12 3v11m0-11l-3.5 3.5M12 3l3.5 3.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 9.5H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+    case 'page-menu':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3" y="5" width="7" height="14" rx="1.8" stroke="currentColor" stroke-width="2"/>
+          <path d="M13 7.5h8M13 12h8M13 16.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `);
+    case 'add-home':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3.5" y="3.5" width="17" height="17" rx="3.8" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      `);
+    case 'myshift':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M11 20H6.5A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5V11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 3.2V6.2M12 3.2V6.2M16 3.2V6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <rect x="7" y="9.5" width="4" height="2" rx="1" fill="#10b981"/>
+          <rect x="12.5" y="9.5" width="3.5" height="2" rx="1" fill="#f59e0b"/>
+          <circle cx="16.5" cy="16.5" r="4.5" stroke="currentColor" stroke-width="1.9"/>
+          <path d="M16.5 14.3v2.3l1.6 1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `);
+    default:
+      return '';
+  }
+}
+
+function buildFullMonthlyPreviewDaysHtml() {
+  // Januari 2027 dimulai pada hari Jumat (index 5 => 5 sel kosong awal)
+  const cells = [];
+  for (let i = 0; i < 5; i++) {
+    cells.push('<div class="mk-day is-empty" aria-hidden="true"></div>');
+  }
+  for (let d = 1; d <= 31; d++) {
+    let code = getPreviewShiftCode('C', d);
+    // Contoh pembaruan lembur Pagi (I) pada 1 Jan 2027
+    if (d === 1) code = 'I';
+    const isToday = d === 1;
+    const dotHtml = d === 1 ? '<span class="mk-dot"></span>' : '';
+    const catCls = getPreviewCatClass(code);
+    cells.push(`
+      <div class="mk-day ${isToday ? 'is-today' : ''}">
+        <div class="mk-day-top"><span>${d}</span>${dotHtml}</div>
+        <span class="mk-pill ${catCls}">${code}</span>
+      </div>
+    `);
+  }
+  // 6 sel penutup akhir bulan agar grid 7 kolom penuh rapi
+  for (let i = 1; i <= 6; i++) {
+    const nextCode = getPreviewShiftCode('C', 31 + i);
+    const catCls = getPreviewCatClass(nextCode);
+    cells.push(`
+      <div class="mk-day is-adjacent" aria-hidden="true">
+        <div class="mk-day-top"><span>${i}</span></div>
+        <span class="mk-pill ${catCls}">${nextCode}</span>
+      </div>
+    `);
+  }
+  return cells.join('');
+}
+
+function buildFullYearlyPreviewDaysHtml() {
+  // Januari 2027 lengkap 1..31 dengan rotasi tetap 28 hari (tanpa kode I/II)
+  const cells = [];
+  for (let i = 0; i < 5; i++) {
+    cells.push('<div class="mk-mini-cell is-empty" aria-hidden="true"></div>');
+  }
+  for (let d = 1; d <= 31; d++) {
+    const code = getPreviewShiftCode('C', d);
+    const catCls = getPreviewCatClass(code);
+    const holidayCls = d === 1 ? ' is-holiday' : '';
+    cells.push(
+      `<div class="mk-mini-cell ${catCls}${holidayCls}"><span>${d}</span><span>${code}</span></div>`
+    );
+  }
+  return cells.join('');
+}
+
+export function renderAndroidApkStepsHtml() {
+  return `
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">1</span>
+      <span>Ketuk tombol ${lpInlineSvg('dl')}<strong>Download APK</strong> untuk mengunduh berkas instalasi resmi <strong>myShift</strong> ke HP Android Anda.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">2</span>
+      <span>Buka berkas <strong>.apk</strong> yang selesai diunduh lewat notifikasi browser atau aplikasi ${lpInlineSvg('folder')}<strong>File Saya</strong>.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">3</span>
+      <span>Bila muncul peringatan keamanan, aktifkan ${lpInlineSvg('shield')}<strong>Izinkan dari sumber ini</strong> pada browser atau pengelola file lalu ketuk <strong>Pasang</strong>.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">4</span>
+      <span>Buka aplikasi ${lpInlineSvg('myshift')}<strong>myShift</strong>, pilih nama personil, lalu cek dan aktifkan ${lpInlineSvg('bell')}<strong>Izin Notifikasi</strong> agar pengingat shift H-1 berjalan otomatis.</span>
+    </li>
+  `;
+}
+
+export function renderIosPwaStepsHtml() {
+  return `
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">1</span>
+      <span>Pastikan halaman ${lpInlineSvg('myshift')}<strong>myShift</strong> dibuka langsung memakai browser ${lpInlineSvg('safari')}<strong>Safari</strong> di iPhone.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">2</span>
+      <span>Ketuk ikon ${lpInlineSvg('share')}<strong>Bagikan</strong> atau ${lpInlineSvg('page-menu')}<strong>Menu Halaman</strong> di bilah Safari.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">3</span>
+      <span>Gulir ke bawah lalu pilih ${lpInlineSvg('add-home')}<strong>Tambah ke Layar Utama (Add to Home Screen)</strong> dan ketuk <strong>Tambah</strong>.</span>
+    </li>
+    <li class="lp-guide-item">
+      <span class="lp-step-num" aria-hidden="true">4</span>
+      <span>Buka ikon ${lpInlineSvg('myshift')}<strong>myShift</strong> dari Layar Utama iPhone, lalu aktifkan ${lpInlineSvg('bell')}<strong>Izin Notifikasi</strong> saat setup awal.</span>
+    </li>
+  `;
+}
+
+export function renderGuideModalMarkup(guideType = 'android', apkUrl = '') {
+  const isIos = guideType === 'ios';
+  const title = isIos ? 'Panduan Pasang PWA — iPhone' : 'Panduan Pasang Aplikasi Android (APK)';
+  const subtitle = isIos
+    ? 'Pasang langsung lewat Safari agar terbuka layar penuh'
+    : 'Langkah cepat unduh & pasang APK myShift di Android';
+
+  const headerIcon = isIos
+    ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16.365 12.64c-.022-2.29 1.87-3.394 1.955-3.448-1.066-1.56-2.724-1.773-3.314-1.797-1.408-.143-2.752.83-3.467.83-.715 0-1.82-.81-2.993-.788-1.54.023-2.962.896-3.755 2.277-1.602 2.779-.41 6.895 1.15 9.148.763 1.103 1.672 2.342 2.866 2.297 1.15-.046 1.585-.744 2.976-.744 1.39 0 1.782.744 2.995.721 1.238-.022 2.021-1.124 2.778-2.231.876-1.281 1.237-2.521 1.258-2.585-.027-.012-2.426-.931-2.449-3.68zM14.084 6.134c.635-.77 1.063-1.84.946-2.909-.916.037-2.024.61-2.681 1.379-.588.68-1.104 1.77-.965 2.815 1.021.079 2.065-.517 2.7-1.285z"/></svg>`
+    : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M7.5 8.5L5.8 5.6M16.5 8.5l1.7-2.9" stroke="#10b981" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 16.5a7.5 7.5 0 0 1 15 0v1.2a1.3 1.3 0 0 1-1.3 1.3H5.8a1.3 1.3 0 0 1-1.3-1.3v-1.2Z" fill="#3ddc84" fill-opacity="0.24" stroke="#10b981" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.2" cy="14" r="1.15" fill="#10b981"/><circle cx="14.8" cy="14" r="1.15" fill="#10b981"/></svg>`;
+
+  const noteText = isIos
+    ? 'Di iPhone, notifikasi jadwal baru bisa aktif setelah myShift ditambahkan ke Layar Utama melalui Safari.'
+    : 'Setelah APK terpasang, pastikan izin notifikasi disetujui agar pengingat shift H-1 (12 jam & 8 jam sebelum masuk) berjalan otomatis.';
+
+  const primaryAction = !isIos && apkUrl
+    ? `<a href="${apkUrl}" target="_blank" rel="noopener noreferrer" class="lp-btn-primary">
+         ${lpInlineSvg('dl', 17)}
+         <span>Buka Unduhan APK</span>
+       </a>`
+    : `<a href="./app.html" class="lp-btn-primary">Buka Aplikasi Web</a>`;
+
+  return `
+    <div class="lp-modal-backdrop" id="lp-guide-backdrop" role="dialog" aria-modal="true" aria-labelledby="lp-modal-title">
+      <div class="lp-modal-panel">
+        <div class="lp-modal-handle" aria-hidden="true"></div>
+        <div class="lp-modal-head">
+          <div>
+            <h2 id="lp-modal-title" class="lp-modal-title">${headerIcon}<span>${title}</span></h2>
+            <p class="lp-modal-sub">${subtitle}</p>
+          </div>
+          <button type="button" class="lp-modal-close" data-lp-close-modal aria-label="Tutup panduan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="lp-modal-body">
+          <ol class="lp-guide-list">
+            ${isIos ? renderIosPwaStepsHtml() : renderAndroidApkStepsHtml()}
+          </ol>
+          <div class="lp-modal-note">${noteText}</div>
+          <div class="lp-modal-actions">
+            ${primaryAction}
+            <button type="button" class="lp-btn-secondary" data-lp-close-modal>Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl = resolveApkDownloadUrl() } = {}) {
+  const isIos = platform === 'ios';
+  const monthlyDaysHtml = buildFullMonthlyPreviewDaysHtml();
+  const yearlyDaysHtml = buildFullYearlyPreviewDaysHtml();
+
+  const heroCtaHtml = isIos
+    ? `
+      <button type="button" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="ios">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M16.365 12.64c-.022-2.29 1.87-3.394 1.955-3.448-1.066-1.56-2.724-1.773-3.314-1.797-1.408-.143-2.752.83-3.467.83-.715 0-1.82-.81-2.993-.788-1.54.023-2.962.896-3.755 2.277-1.602 2.779-.41 6.895 1.15 9.148.763 1.103 1.672 2.342 2.866 2.297 1.15-.046 1.585-.744 2.976-.744 1.39 0 1.782.744 2.995.721 1.238-.022 2.021-1.124 2.778-2.231.876-1.281 1.237-2.521 1.258-2.585-.027-.012-2.426-.931-2.449-3.68zM14.084 6.134c.635-.77 1.063-1.84.946-2.909-.916.037-2.024.61-2.681 1.379-.588.68-1.104 1.77-.965 2.815 1.021.079 2.065-.517 2.7-1.285z"/>
+        </svg>
+        <span>Panduan Pasang PWA</span>
       </button>
     `
-    : `<a href="#instalasi" class="lp-btn-primary">Lihat Cara Pasang</a>`;
-
-  const quickInstallBoxHtml = hasInstallPrompt
-    ? `
-      <div class="lp-apk-box lp-pwa-quick-box">
-        <div>
-          <h3 class="lp-apk-title">Pasang Langsung ke Layar Utama</h3>
-          <p class="lp-apk-desc">
-            Perangkat Android Anda siap memasang myShift langsung dari browser tanpa unduh berkas terpisah.
-          </p>
-        </div>
-        <button type="button" id="lp-btn-pwa-install-guide" class="lp-btn-primary">
+    : apkUrl
+      ? `
+        <a id="lp-hero-cta" class="lp-btn-primary" href="${apkUrl}" target="_blank" rel="noopener noreferrer" data-lp-open-guide="android">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
             <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>Pasang Sekarang</span>
+          <span>Download APK</span>
+        </a>
+      `
+      : `
+        <button type="button" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Download APK</span>
         </button>
-      </div>
+      `;
+
+  const heroMetaNote = isIos
+    ? '<span>Pasang lewat Safari agar myShift terbuka layar penuh langsung dari Layar Utama iPhone.</span>'
+    : '<span>Aplikasi Android siap dengan notifikasi perubahan jadwal dan pengingat shift H-1 otomatis.</span>';
+
+  const apkBoxBtnHtml = apkUrl
+    ? `
+      <a class="lp-btn-primary" href="${apkUrl}" target="_blank" rel="noopener noreferrer" data-lp-open-guide="android">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Download APK</span>
+      </a>
     `
-    : '';
+    : `
+      <button type="button" class="lp-btn-primary" data-lp-open-guide="android">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Download APK</span>
+      </button>
+    `;
 
   return `
     <div class="lp-page">
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon.svg?v=0.6.0" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon.svg?v=0.7.0" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -55,42 +361,21 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
       </header>
 
       <main class="lp-main">
-        <!-- Bagian Atas: Identitas Ikon, Sambutan & Deskripsi Santai -->
+        <!-- Bagian Atas: Ringkasan & CTA Dinamis -->
         <section id="ringkasan" class="lp-hero" aria-labelledby="hero-heading">
           <div>
-            <div class="lp-hero-brand">
-              <img
-                src="./assets/icons/icon.svg?v=0.6.0"
-                alt="Ikon myShift"
-                width="54"
-                height="54"
-                class="lp-hero-icon"
-              />
-              <div>
-                <div class="lp-hero-appname">myShift</div>
-                <p class="lp-kicker">Schedule Shift Urea 1B · Rotasi 28 Hari</p>
-              </div>
-            </div>
+            <p class="lp-kicker">Urea I B · Kalendar Shift</p>
             <h1 id="hero-heading" class="lp-hero-title">
               Cek Jadwal Shift Urea 1B Lebih Cepat &amp; Praktis
             </h1>
             <p class="lp-hero-desc">
-              <strong>myShift</strong> bantu personil Shift Urea 1B memantau jadwal
-              <strong>rotasi tetap 28 hari</strong> untuk Grup A–D, menerima <strong>info perubahan jadwal</strong>
-              dari spreadsheet resmi, menyalakan <strong>pengingat shift H-1</strong>,
-              serta melihat kalender <strong>Shift Bulanan</strong> maupun <strong>Shift Tahunan</strong>
-              dalam satu aplikasi ringan di HP.
+              myShift bantu personil Shift Urea 1B memantau kalender shift bulanan maupun shift tahunan, menerima info perubahan jadwal dari spreadsheet resmi, serta menyalakan pengingat shift H-1 dalam satu aplikasi ringan di HP.
             </p>
             <div class="lp-hero-actions">
-              ${quickInstallHeroBtn}
-              <a href="#tampilan" class="lp-btn-secondary">Lihat Tampilan</a>
+              ${heroCtaHtml}
             </div>
             <div class="lp-hero-meta">
-              <span>Mulai Januari 2027</span>
-              <span aria-hidden="true">·</span>
-              <span>Grup A, B, C, D</span>
-              <span aria-hidden="true">·</span>
-              <span>Aman Saat Sinyal Lemah</span>
+              ${heroMetaNote}
             </div>
           </div>
 
@@ -119,47 +404,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
                     <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
                   </div>
                   <div class="mk-days">
-                    <div class="mk-day is-empty" aria-hidden="true"></div>
-                    <div class="mk-day is-empty" aria-hidden="true"></div>
-                    <div class="mk-day is-empty" aria-hidden="true"></div>
-                    <div class="mk-day is-empty" aria-hidden="true"></div>
-                    <div class="mk-day is-empty" aria-hidden="true"></div>
-                    <div class="mk-day is-today">
-                      <div class="mk-day-top"><span>1</span><span class="mk-dot"></span></div>
-                      <span class="mk-pill cat-I">I</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>2</span></div>
-                      <span class="mk-pill cat-OFF">OFF</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>3</span></div>
-                      <span class="mk-pill cat-OFF">OFF</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>4</span></div>
-                      <span class="mk-pill cat-M">M</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>5</span></div>
-                      <span class="mk-pill cat-M">M</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>6</span></div>
-                      <span class="mk-pill cat-OFF">OFF</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>7</span></div>
-                      <span class="mk-pill cat-P">P</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>8</span></div>
-                      <span class="mk-pill cat-P">P</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>9</span></div>
-                      <span class="mk-pill cat-S">S</span>
-                    </div>
+                    ${monthlyDaysHtml}
                   </div>
                   <div class="mk-cal-foot">
                     <span>Grup C</span>
@@ -177,64 +422,40 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
           </div>
         </section>
 
-        <!-- Bagian Tengah 1: Galeri Tampilan Aplikasi -->
+        <!-- Bagian Tengah 1: Galeri Tampilan Aplikasi (Toggle Terang/Gelap Scoped ke Mockup Saja) -->
         <section id="tampilan" class="lp-section" aria-labelledby="gallery-heading">
           <div class="lp-section-head">
             <div>
               <h2 id="gallery-heading" class="lp-section-title">Tampilan Aplikasi</h2>
               <p class="lp-section-lead">
-                Cuplikan langsung tampilan asli myShift yang bisa dicoba dalam mode Gelap maupun Terang.
+                Cuplikan langsung tampilan asli myShift yang bisa dicoba dalam mode Gelap maupun Terang pada kartu pratinjau.
               </p>
             </div>
-            <div class="lp-theme-switch" role="group" aria-label="Pratinjau tema tampilan">
+            <div class="lp-theme-switch" role="group" aria-label="Pratinjau tema kartu tampilan">
               <button type="button" class="lp-theme-btn is-active" data-lp-set-theme="dark" aria-pressed="true">Gelap</button>
               <button type="button" class="lp-theme-btn" data-lp-set-theme="light" aria-pressed="false">Terang</button>
             </div>
           </div>
 
-          <div class="lp-gallery-grid">
-            <!-- SLOT SCREENSHOT 1: ganti .lp-mockup-frame dengan <img src="./assets/..." alt="..."> jika screenshot asli siap -->
+          <div class="lp-gallery-grid" data-lp-preview-theme="dark">
             <article class="lp-gallery-card" data-preview-slot="monthly-calendar">
               <div class="lp-gallery-meta">
                 <h3 class="lp-gallery-title">Shift Bulanan &amp; Keterangan Kode</h3>
                 <p class="lp-gallery-desc">
-                  Kalender 7 hari dengan warna pembeda shift harian, lembur I/II, libur, dan titik merah untuk jadwal yang baru berubah.
+                  Kalender 1 bulan penuh dengan warna pembeda shift harian, lembur I/II, libur, dan titik merah untuk jadwal yang baru berubah.
                 </p>
               </div>
               <div class="lp-mockup-frame">
+                <div class="mk-header">
+                  <strong style="font-size:12.5px;letter-spacing:0.04em;">JANUARI 2027</strong>
+                  <span class="mono" style="font-size:11.5px;color:var(--mk-text-secondary);">Grup C</span>
+                </div>
                 <div class="mk-cal">
                   <div class="mk-weekdays">
                     <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
                   </div>
                   <div class="mk-days">
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>10</span></div>
-                      <span class="mk-pill cat-S">S</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>11</span></div>
-                      <span class="mk-pill cat-II">II</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>12</span></div>
-                      <span class="mk-pill cat-OFF">OFF</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>13</span></div>
-                      <span class="mk-pill cat-M">M</span>
-                    </div>
-                    <div class="mk-day is-today">
-                      <div class="mk-day-top"><span>14</span><span class="mk-dot"></span></div>
-                      <span class="mk-pill cat-I">I</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>15</span></div>
-                      <span class="mk-pill cat-P">P</span>
-                    </div>
-                    <div class="mk-day">
-                      <div class="mk-day-top"><span>16</span></div>
-                      <span class="mk-pill cat-M">M+</span>
-                    </div>
+                    ${monthlyDaysHtml}
                   </div>
                 </div>
                 <div class="mk-legend">
@@ -249,7 +470,6 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
               </div>
             </article>
 
-            <!-- SLOT SCREENSHOT 2: ganti .lp-mockup-frame dengan <img src="./assets/..." alt="..."> jika screenshot asli siap -->
             <article class="lp-gallery-card" data-preview-slot="day-detail">
               <div class="lp-gallery-meta">
                 <h3 class="lp-gallery-title">Detail Tanggal &amp; Riwayat Perubahan</h3>
@@ -265,25 +485,25 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
                     <span class="mk-close-x" aria-hidden="true">×</span>
                   </div>
                   <div class="mk-kv-row">
-                    <span style="color:var(--lp-text-secondary);">Status Shift</span>
+                    <span class="mk-kv-label">Status Shift</span>
                     <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;">
                       <span class="mk-pill cat-I">I</span> Lembur Pagi
                     </span>
                   </div>
                   <div class="mk-kv-row">
-                    <span style="color:var(--lp-text-secondary);">Jam Kerja</span>
+                    <span class="mk-kv-label">Jam Kerja</span>
                     <strong class="mono">07:00 – 19:00</strong>
                   </div>
                   <div class="mk-kv-row">
-                    <span style="color:var(--lp-text-secondary);">Jadwal Awal</span>
+                    <span class="mk-kv-label">Jadwal Awal</span>
                     <span class="mk-pill cat-OFF">OFF</span>
                   </div>
                   <div class="mk-kv-row">
-                    <span style="color:var(--lp-text-secondary);">Data Asli</span>
+                    <span class="mk-kv-label">Data Asli</span>
                     <strong class="mono">I</strong>
                   </div>
                   <div class="mk-kv-row">
-                    <span class="mono" style="font-size:11.5px;color:var(--lp-text-secondary);">Diubah 29/12/2026 08:15</span>
+                    <span class="mono mk-kv-label" style="font-size:11.5px;">Diubah 29/12/2026 08:15</span>
                     <span style="display:inline-flex;align-items:center;gap:4px;">
                       <span class="mk-pill cat-OFF">OFF</span>
                       <span>→</span>
@@ -294,43 +514,33 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
               </div>
             </article>
 
-            <!-- SLOT SCREENSHOT 3: ganti .lp-mockup-frame dengan <img src="./assets/..." alt="..."> jika screenshot asli siap -->
             <article class="lp-gallery-card" data-preview-slot="yearly-rotation">
               <div class="lp-gallery-meta">
-                <h3 class="lp-gallery-title">Shift Tahunan (Rotasi 28 Hari)</h3>
+                <h3 class="lp-gallery-title">Shift Tahunan</h3>
                 <p class="lp-gallery-desc">
-                  Perkiraan pola jadwal tetap setahun penuh (P, S, M, OFF) untuk Grup A–D lengkap beserta daftar tanggal merah nasional.
+                  Perkiraan pola jadwal tetap setahun penuh (P, S, M, OFF) lengkap 1 bulan beserta daftar tanggal merah nasional.
                 </p>
               </div>
               <div class="lp-mockup-frame">
-                <div class="mk-header">
-                  <strong style="font-size:13px;letter-spacing:0.04em;">JANUARI 2027</strong>
-                  <span class="mono" style="font-size:12px;color:var(--lp-text-secondary);">Grup C</span>
-                </div>
-                <div class="mk-mini-grid">
-                  <div class="mk-mini-cell is-empty" aria-hidden="true"></div>
-                  <div class="mk-mini-cell is-empty" aria-hidden="true"></div>
-                  <div class="mk-mini-cell is-empty" aria-hidden="true"></div>
-                  <div class="mk-mini-cell is-empty" aria-hidden="true"></div>
-                  <div class="mk-mini-cell is-empty" aria-hidden="true"></div>
-                  <div class="mk-mini-cell cat-S is-holiday"><span>1</span><span>S</span></div>
-                  <div class="mk-mini-cell cat-OFF"><span>2</span><span>OFF</span></div>
-                  <div class="mk-mini-cell cat-OFF"><span>3</span><span>OFF</span></div>
-                  <div class="mk-mini-cell cat-M"><span>4</span><span>M</span></div>
-                  <div class="mk-mini-cell cat-M"><span>5</span><span>M</span></div>
-                  <div class="mk-mini-cell cat-OFF"><span>6</span><span>OFF</span></div>
-                  <div class="mk-mini-cell cat-P"><span>7</span><span>P</span></div>
-                  <div class="mk-mini-cell cat-P"><span>8</span><span>P</span></div>
-                  <div class="mk-mini-cell cat-S"><span>9</span><span>S</span></div>
-                </div>
-                <div class="mk-holiday-row">
-                  <span class="mk-holiday-date mono">01 JAN 2027</span>
-                  <span>Tahun Baru 2027 Masehi</span>
+                <div class="mk-mini-card">
+                  <div class="mk-header">
+                    <strong style="font-size:12.5px;letter-spacing:0.04em;">JANUARI 2027</strong>
+                    <span class="mono" style="font-size:11.5px;color:var(--mk-text-secondary);">Grup C</span>
+                  </div>
+                  <div class="mk-mini-weekdays">
+                    <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
+                  </div>
+                  <div class="mk-mini-grid">
+                    ${yearlyDaysHtml}
+                  </div>
+                  <div class="mk-holiday-row">
+                    <span class="mk-holiday-date mono">01 JAN 2027</span>
+                    <span>Tahun Baru 2027 Masehi</span>
+                  </div>
                 </div>
               </div>
             </article>
 
-            <!-- SLOT SCREENSHOT 4: ganti .lp-mockup-frame dengan <img src="./assets/..." alt="..."> jika screenshot asli siap -->
             <article class="lp-gallery-card" data-preview-slot="settings-notify">
               <div class="lp-gallery-meta">
                 <h3 class="lp-gallery-title">Pengaturan Tema &amp; Pengingat</h3>
@@ -354,7 +564,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
                 <div class="mk-switch-row">
                   <div>
                     <div>Pengingat Shift H-1</div>
-                    <div class="mk-switch-sub">Sehari sebelum jadwal masuk</div>
+                    <div class="mk-switch-sub">12 jam sebelum masuk (8 jam shift sore)</div>
                   </div>
                   <span class="mk-switch-on" aria-hidden="true"><i></i></span>
                 </div>
@@ -389,9 +599,9 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
               </p>
             </article>
             <article class="lp-feature-item">
-              <h3 class="lp-feature-title">03. Shift Tahunan 28 Hari</h3>
+              <h3 class="lp-feature-title">03. Kalender Shift Tahunan</h3>
               <p class="lp-feature-desc">
-                Hitung otomatis rotasi tetap 28 hari (P, S, M, OFF) untuk Grup A hingga D lintas tahun mulai 2027 beserta daftar tanggal merah nasional.
+                Pantau pola jadwal P, S, M, OFF lintas bulan dan tahun mulai 2027 lengkap beserta daftar tanggal merah nasional.
               </p>
             </article>
             <article class="lp-feature-item">
@@ -403,7 +613,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
             <article class="lp-feature-item">
               <h3 class="lp-feature-title">05. Pengingat Shift H-1 &amp; Tema</h3>
               <p class="lp-feature-desc">
-                Pengingat jadwal besok agar lebih siap sebelum pergantian shift, plus pilihan tema Otomatis, Terang, dan Gelap yang nyaman di mata.
+                Pengingat otomatis sebelum jam masuk shift, plus pilihan tema Otomatis, Terang, dan Gelap yang nyaman di mata.
               </p>
             </article>
             <article class="lp-feature-item">
@@ -415,33 +625,25 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
           </div>
         </section>
 
-        <!-- Bagian Bawah: Download APK & Panduan Pasang -->
+        <!-- Bagian Bawah: Download APK Android & Panduan Pasang -->
         <section id="instalasi" class="lp-section" aria-labelledby="install-heading">
           <div class="lp-section-head">
             <div>
-              <h2 id="install-heading" class="lp-section-title">Download APK &amp; Panduan Pasang</h2>
+              <h2 id="install-heading" class="lp-section-title">Pasang myShift di HP</h2>
               <p class="lp-section-lead">
-                Pasang myShift ke Layar Utama HP supaya terbuka layar penuh, jadwal tersimpan rapi, dan pengingat bisa aktif.
+                Gunakan aplikasi Android (APK) atau pasang lewat Safari di iPhone agar jadwal tersimpan rapi dan pengingat shift bisa aktif.
               </p>
             </div>
           </div>
 
-          ${quickInstallBoxHtml}
-
           <div class="lp-apk-box">
             <div>
-              <h3 class="lp-apk-title">Paket Aplikasi Android (APK)</h3>
+              <h3 class="lp-apk-title">Aplikasi Android (APK)</h3>
               <p class="lp-apk-desc">
-                Berkas instalasi APK Android saat ini masih dalam tahap penyiapan dan belum dibuka untuk unduhan umum.
+                Unduh berkas APK myShift untuk Android agar pengingat jadwal lokal H-1 dan notifikasi perubahan jadwal berjalan lebih optimal.
               </p>
             </div>
-            <button type="button" class="lp-btn-apk" disabled aria-disabled="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-                <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>Download APK</span>
-            </button>
+            ${apkBoxBtnHtml}
           </div>
 
           <div class="lp-install-wrap">
@@ -453,25 +655,10 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
                   <circle cx="9.2" cy="14" r="1.15" fill="#10b981"/>
                   <circle cx="14.8" cy="14" r="1.15" fill="#10b981"/>
                 </svg>
-                <span>Panduan Pasang — Android</span>
+                <span>Panduan Pasang — Android (APK)</span>
               </h3>
               <ol class="lp-guide-list">
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">1</span>
-                  <span>Untuk versi web aplikasi di <strong>Chrome</strong>: ketuk tombol <strong>Pasang Sekarang</strong> atau buka <strong>menu titik tiga</strong> di kanan atas.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">2</span>
-                  <span>Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Pasang aplikasi</strong> lalu konfirmasi pemasangan.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">3</span>
-                  <span>Jika memasang lewat berkas <strong>APK</strong> nanti: buka berkas dari <strong>File Saya</strong> dan aktifkan izin <strong>Dari sumber ini</strong> bila diminta.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">4</span>
-                  <span>Buka ikon <strong>myShift</strong> dari layar utama HP lalu selesaikan pengaturan awal.</span>
-                </li>
+                ${renderAndroidApkStepsHtml()}
               </ol>
             </div>
 
@@ -483,22 +670,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
                 <span>Panduan Pasang — iPhone (Safari)</span>
               </h3>
               <ol class="lp-guide-list">
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">1</span>
-                  <span>Pastikan halaman <strong>myShift</strong> ini dibuka langsung menggunakan browser <strong>Safari</strong> di iPhone.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">2</span>
-                  <span>Ketuk ikon <strong>Bagikan</strong> (kotak dengan panah ke atas) atau <strong>Menu Halaman</strong> di bilah Safari.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">3</span>
-                  <span>Gulir ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</span>
-                </li>
-                <li class="lp-guide-item">
-                  <span class="lp-step-num" aria-hidden="true">4</span>
-                  <span>Ketuk <strong>Tambah</strong>, lalu buka <strong>myShift</strong> langsung dari ikon Layar Utama iPhone.</span>
-                </li>
+                ${renderIosPwaStepsHtml()}
               </ol>
             </div>
           </div>
@@ -512,9 +684,12 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
   `;
 }
 
-export function applyLandingTheme(mode, containerEl = document) {
+export function applyLandingPreviewTheme(mode, containerEl = document) {
   const resolved = mode === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-lp-theme', resolved);
+  const scopeTargets = containerEl.querySelectorAll('.lp-gallery-grid');
+  scopeTargets.forEach((grid) => {
+    grid.setAttribute('data-lp-preview-theme', resolved);
+  });
 
   const buttons = containerEl.querySelectorAll('[data-lp-set-theme]');
   buttons.forEach((btn) => {
@@ -529,26 +704,54 @@ export function applyLandingTheme(mode, containerEl = document) {
   });
 }
 
-export function bindLandingEvents(containerEl, { onInstallClick } = {}) {
+export function bindLandingEvents(containerEl, modalRootEl = null) {
   if (!containerEl) return;
+
+  const apkUrl = resolveApkDownloadUrl();
+
+  const closeModal = () => {
+    if (modalRootEl) modalRootEl.innerHTML = '';
+  };
+
+  const openGuideModal = (guideType) => {
+    if (!modalRootEl) return;
+    modalRootEl.innerHTML = renderGuideModalMarkup(guideType, apkUrl);
+  };
 
   const themeButtons = containerEl.querySelectorAll('[data-lp-set-theme]');
   themeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.getAttribute('data-lp-set-theme');
-      applyLandingTheme(mode, containerEl);
+      applyLandingPreviewTheme(mode, containerEl);
     });
   });
 
-  if (typeof onInstallClick === 'function') {
-    const installBtns = containerEl.querySelectorAll(
-      '#lp-btn-pwa-install, #lp-btn-pwa-install-guide'
-    );
-    installBtns.forEach((btn) => {
-      btn.addEventListener('click', onInstallClick);
+  const guideTriggers = containerEl.querySelectorAll('[data-lp-open-guide]');
+  guideTriggers.forEach((el) => {
+    el.addEventListener('click', () => {
+      const guideType = el.getAttribute('data-lp-open-guide') || 'android';
+      openGuideModal(guideType);
+    });
+  });
+
+  if (modalRootEl) {
+    modalRootEl.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (target.id === 'lp-guide-backdrop' || target.closest('[data-lp-close-modal]')) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalRootEl.innerHTML) {
+        closeModal();
+      }
     });
   }
 
-  const currentTheme = document.documentElement.getAttribute('data-lp-theme') || 'dark';
-  applyLandingTheme(currentTheme, containerEl);
+  const currentGrid = containerEl.querySelector('.lp-gallery-grid');
+  const initialPreviewTheme =
+    (currentGrid && currentGrid.getAttribute('data-lp-preview-theme')) || 'dark';
+  applyLandingPreviewTheme(initialPreviewTheme, containerEl);
 }

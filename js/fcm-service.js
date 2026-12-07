@@ -1,5 +1,5 @@
 /**
- * myShift — Firebase Cloud Messaging (FCM) & Active NIK Target Manager (v0.6.0)
+ * myShift — Firebase Cloud Messaging (FCM) & Active NIK Target Manager (v0.7.0)
  * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
  * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
  * perpindahan NIK atomik, serta antrean ulang latar belakang yang andal.
@@ -13,11 +13,14 @@ import {
   isFirebaseConfigured,
 } from './firebase-config.js';
 
-const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
-const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_5_0';
-const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
-const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_5_0';
-const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
+const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_7_0';
+const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
+const LEGACY_DEVICE_KEY_STORAGE_V5 = 'myshift_urea1b_device_id_v0_5_0';
+const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_7_0';
+const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
+const LEGACY_FCM_SYNC_STORAGE_V5 = 'myshift_urea1b_fcm_sync_v0_5_0';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_7_0';
+const LEGACY_NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
 const BACKOFF_DELAYS_MS = [5000, 15000, 35000, 75000, 150000, 300000];
 
 let coreSdkPromise = null;
@@ -33,7 +36,7 @@ let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
-let latestAppVersion = 'v0.6.0';
+let latestAppVersion = 'v0.7.0';
 let latestStandaloneFlag = false;
 let cachedNativePermission = 'default';
 let pendingNativeTokenResolve = null;
@@ -131,7 +134,8 @@ export function getOrCreateDeviceKey() {
   try {
     const existing =
       window.localStorage.getItem(DEVICE_KEY_STORAGE) ||
-      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE);
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE) ||
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V5);
     if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
       window.localStorage.setItem(DEVICE_KEY_STORAGE, existing);
       return existing;
@@ -152,7 +156,11 @@ export function getOrCreateDeviceKey() {
 function getStoredNativeToken() {
   if (!hasStorage()) return '';
   try {
-    return String(window.localStorage.getItem(NATIVE_TOKEN_STORAGE) || '').trim();
+    return String(
+      window.localStorage.getItem(NATIVE_TOKEN_STORAGE) ||
+        window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE) ||
+        ''
+    ).trim();
   } catch {
     return '';
   }
@@ -190,7 +198,8 @@ export function loadFcmSyncRecord() {
   try {
     const raw =
       window.localStorage.getItem(FCM_SYNC_STORAGE) ||
-      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE);
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE) ||
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V5);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return base;
@@ -260,7 +269,7 @@ export function buildFcmTargetPayload({
   token,
   enabled = true,
   platform = 'pwa',
-  appVersion = 'v0.6.0',
+  appVersion = 'v0.7.0',
   now = new Date(),
 }) {
   return {
@@ -269,7 +278,7 @@ export function buildFcmTargetPayload({
     token: String(token || '').trim(),
     enabled: Boolean(enabled),
     platform: String(platform || 'pwa'),
-    appVersion: String(appVersion || 'v0.6.0'),
+    appVersion: String(appVersion || 'v0.7.0'),
     updatedAt: now.toISOString(),
     updatedAtWIB: formatUpdatedAtWib(now),
   };
@@ -737,10 +746,10 @@ export async function reconcileFcmTarget() {
 export async function syncFcmTarget({
   enabled = false,
   nik = '',
-  appVersion = 'v0.6.0',
+  appVersion = 'v0.7.0',
   isStandalone = false,
 } = {}) {
-  latestAppVersion = String(appVersion || 'v0.6.0');
+  latestAppVersion = String(appVersion || 'v0.7.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
@@ -814,13 +823,13 @@ export async function requestPushPermissionSafely() {
 export function initFcmService({
   onForegroundMessage = null,
   onNotificationAction = null,
-  appVersion = 'v0.6.0',
+  appVersion = 'v0.7.0',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
   notificationActionHandler =
     typeof onNotificationAction === 'function' ? onNotificationAction : null;
-  latestAppVersion = String(appVersion || 'v0.6.0');
+  latestAppVersion = String(appVersion || 'v0.7.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {

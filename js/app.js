@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.6.0)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.0)
  */
 
 import {
@@ -64,7 +64,6 @@ import {
   saveAppState,
   saveGasCache,
 } from './state.js';
-import { bindLandingEvents, renderLandingMarkup } from './landing-view.js';
 
 const SYNC_TIMEOUT_MS = 15000;
 const SYNC_COOLDOWN_MS = 5000;
@@ -84,7 +83,6 @@ let modalSearchQuery = '';
 let monthPickerYear = state.viewYear;
 let toastTimer = null;
 let splashDismissed = false;
-let deferredInstallPrompt = null;
 let lastHandledPushStamp = { sig: '', at: 0 };
 let cachedNativePermissionStatus = 'default';
 
@@ -301,8 +299,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.6.0',
-    badge: './assets/icons/favicon-32.png?v=0.6.0',
+    icon: './assets/icons/icon-192.png?v=0.7.0',
+    badge: './assets/icons/favicon-32.png?v=0.7.0',
     tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
     data: {
       dateKey,
@@ -331,7 +329,7 @@ async function showSystemNotification(title, body, data = {}) {
 function openDateFromNotification(rawDateKey, targetNik = '') {
   const dateKey = String(rawDateKey || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
-  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) return;
+  if (!state.setupCompleted || !state.lockedNik) return;
 
   const person = getPersonnelByNik(state.lockedNik, hubData);
   if (!person) return;
@@ -365,7 +363,7 @@ function openDateFromNotification(rawDateKey, targetNik = '') {
 
 function handleIncomingPushMessage(detail) {
   if (!detail || typeof detail !== 'object') return;
-  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) return;
+  if (!state.setupCompleted || !state.lockedNik) return;
 
   const targetNik = String(detail.nik || '').trim();
   if (targetNik && targetNik !== String(state.lockedNik)) {
@@ -799,31 +797,8 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
 }
 
 /* ==========================================================================
-   Browser PWA Install Prompt Helper (Dipanggil dari Landing Page)
+   Wizard & Personnel Picker List Helpers
    ========================================================================== */
-
-function triggerBrowserPwaInstall() {
-  if (!deferredInstallPrompt) {
-    showToast('info', 'Gunakan menu browser untuk menambahkan ke Layar Utama.');
-    return;
-  }
-  const promptRef = deferredInstallPrompt;
-  promptRef
-    .prompt()
-    .then(() => promptRef.userChoice)
-    .then((choice) => {
-      if (choice && choice.outcome === 'accepted') {
-        deferredInstallPrompt = null;
-        showToast('success', 'Aplikasi berhasil dipasang. Buka myShift dari Layar Utama.');
-      }
-    })
-    .catch(() => {
-      showToast('warning', 'Prompt instalasi tidak tersedia. Gunakan menu browser.');
-    })
-    .finally(() => {
-      render();
-    });
-}
 
 function renderWizardPersonnelListHtml() {
   const listAll = Array.isArray(hubData?.personnel) ? hubData.personnel : [];
@@ -920,7 +895,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.6.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -1396,6 +1371,10 @@ function renderMonthlyTab(person) {
     : '';
 
   return `
+    <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true">
+      ${iconSvg('refresh', 15)}
+      <span id="ptr-label">Tarik untuk segarkan</span>
+    </div>
     <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
       <div class="calendar-weekdays">${weekdayHeaders}</div>
       ${
@@ -1736,7 +1715,7 @@ function mountModalPortal(html) {
 }
 
 function renderModal(person) {
-  if (!activeModal || !isStandalonePwa()) {
+  if (!activeModal) {
     mountModalPortal('');
     return;
   }
@@ -1961,26 +1940,10 @@ function revealAppFromSplash() {
 function render() {
   applyThemeAttributes(state);
 
-  // 1. Halaman Utama Browser Biasa: langsung tampilkan Landing Page scroll panjang
-  if (!isStandalonePwa()) {
-    activeModal = null;
-    document.documentElement.classList.remove('is-wizard-page');
-    document.documentElement.classList.add('is-landing-page');
-    document.body.classList.remove('is-wizard-page', 'is-history-page');
-    document.body.classList.add('is-landing-page', 'no-top-header');
-    appEl.innerHTML = renderLandingMarkup({
-      hasInstallPrompt: Boolean(deferredInstallPrompt),
-    });
-    bindLandingEvents(appEl, { onInstallClick: triggerBrowserPwaInstall });
-    if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
-    mountModalPortal('');
-    return;
-  }
-
   document.documentElement.classList.remove('is-landing-page');
   document.body.classList.remove('is-landing-page');
 
-  // 2. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
+  // 1. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
   if (!state.setupCompleted || !state.lockedNik) {
     activeModal = null;
     document.documentElement.classList.add('is-wizard-page');
@@ -2521,22 +2484,112 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+/* Pull-to-Refresh Strictly on Tab Shift Bulanan */
+let ptrTouchState = null;
+const PTR_THRESHOLD_PX = 50;
+const PTR_MAX_PULL_PX = 72;
+
+function canStartMonthlyPullToRefresh(target) {
+  if (!state.setupCompleted || state.activeTab !== 'monthly' || activeModal || isSyncing) {
+    return false;
+  }
+  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+  if (scrollTop > 2) return false;
+  if (target && (target.closest('.top-header') || target.closest('.bottom-nav') || target.closest('.modal-root'))) {
+    return false;
+  }
+  return true;
+}
+
+function updatePtrVisual(pullPx, isPulling) {
+  const indicator = document.getElementById('ptr-indicator');
+  const label = document.getElementById('ptr-label');
+  if (!indicator) return;
+  indicator.classList.toggle('is-pulling', Boolean(isPulling));
+  const visible = pullPx > 4;
+  indicator.classList.toggle('is-visible', visible);
+  indicator.style.height = visible ? `${pullPx}px` : '0px';
+  const ready = pullPx >= PTR_THRESHOLD_PX;
+  indicator.classList.toggle('is-ready', ready);
+  if (label) {
+    label.textContent = ready ? 'Lepaskan untuk segarkan' : 'Tarik untuk segarkan';
+  }
+}
+
+appEl.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.touches.length !== 1) {
+      ptrTouchState = null;
+      return;
+    }
+    const target = e.target instanceof Element ? e.target : null;
+    if (!canStartMonthlyPullToRefresh(target)) {
+      ptrTouchState = null;
+      return;
+    }
+    const t = e.touches[0];
+    ptrTouchState = {
+      startX: t.clientX,
+      startY: t.clientY,
+      activePull: false,
+      pullPx: 0,
+    };
+  },
+  { passive: true }
+);
+
+appEl.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!ptrTouchState || e.touches.length !== 1) return;
+    if (state.activeTab !== 'monthly' || activeModal || isSyncing) {
+      updatePtrVisual(0, false);
+      ptrTouchState = null;
+      return;
+    }
+    const t = e.touches[0];
+    const dx = t.clientX - ptrTouchState.startX;
+    const dy = t.clientY - ptrTouchState.startY;
+    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+
+    if (!ptrTouchState.activePull) {
+      if (dy < -4 || scrollTop > 2 || Math.abs(dx) > Math.abs(dy) * 1.1) {
+        ptrTouchState = null;
+        return;
+      }
+      if (dy > 14 && dy > Math.abs(dx) * 1.4) {
+        ptrTouchState.activePull = true;
+      } else {
+        return;
+      }
+    }
+
+    if (e.cancelable) e.preventDefault();
+    const damped = Math.max(0, Math.min(PTR_MAX_PULL_PX, Math.round((dy - 10) * 0.45)));
+    ptrTouchState.pullPx = damped;
+    updatePtrVisual(damped, true);
+  },
+  { passive: false }
+);
+
+const finishMonthlyPull = () => {
+  if (!ptrTouchState) return;
+  const shouldRefresh = ptrTouchState.activePull && ptrTouchState.pullPx >= PTR_THRESHOLD_PX;
+  ptrTouchState = null;
+  updatePtrVisual(0, false);
+  if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
+    syncWithGas({ silent: false });
+  }
+};
+
+appEl.addEventListener('touchend', finishMonthlyPull, { passive: true });
+appEl.addEventListener('touchcancel', finishMonthlyPull, { passive: true });
+
 // Block iOS Safari pinch-zoom gestures without blocking vertical scroll or rapid button taps
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
-
-// PWA install prompt & standalone display-mode change listeners
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  if (!isStandalonePwa()) render();
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  render();
-});
 
 if (window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -2544,13 +2597,13 @@ if (window.matchMedia) {
       applyThemeAttributes(state);
     }
   });
-  window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
-    render();
-  });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.6.0, non-native PWA only)
-if ('serviceWorker' in navigator && !isNativeAndroidApp()) {
+// Service Worker registration & incoming push / notification click bridge (v0.7.0, non-Vite-dev & non-native only)
+const isViteDevServer =
+  typeof document !== 'undefined' && Boolean(document.querySelector('script[src*="/@vite/client"]'));
+
+if ('serviceWorker' in navigator && !isNativeAndroidApp() && !isViteDevServer) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     const msg = event?.data;
     if (!msg || typeof msg !== 'object') return;
@@ -2591,28 +2644,28 @@ initHistoryStack();
 render();
 requestAnimationFrame(revealAppFromSplash);
 
-if (isStandalonePwa()) {
-  initFcmService({
-    onForegroundMessage: handleIncomingPushMessage,
-    onNotificationAction: openDateFromNotification,
-    appVersion: APP_VERSION,
-    isStandalone: true,
-  });
-  initLocalShiftNotificationTapHandler(openDateFromNotification);
-  if (isNativeAndroidApp()) {
-    refreshNativePermissionCache().catch(() => {});
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        refreshNativePermissionCache().catch(() => {});
-      }
-    });
-  }
-  if (state.setupCompleted && state.lockedNik) {
-    syncPushTargetFromState();
-    syncLocalShiftReminders();
-    if (initialOpenDate && /^\d{4}-\d{2}-\d{2}$/.test(initialOpenDate)) {
-      openDateFromNotification(initialOpenDate);
+initFcmService({
+  onForegroundMessage: handleIncomingPushMessage,
+  onNotificationAction: openDateFromNotification,
+  appVersion: APP_VERSION,
+  isStandalone: isStandalonePwa(),
+});
+initLocalShiftNotificationTapHandler(openDateFromNotification);
+if (isNativeAndroidApp()) {
+  refreshNativePermissionCache().catch(() => {});
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshNativePermissionCache().catch(() => {});
     }
-  }
-  syncWithGas({ silent: true });
+  });
 }
+if (state.setupCompleted && state.lockedNik) {
+  if (isStandalonePwa()) {
+    syncPushTargetFromState();
+  }
+  syncLocalShiftReminders();
+  if (initialOpenDate && /^\d{4}-\d{2}-\d{2}$/.test(initialOpenDate)) {
+    openDateFromNotification(initialOpenDate);
+  }
+}
+syncWithGas({ silent: true });

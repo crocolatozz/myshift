@@ -1,12 +1,12 @@
-const CACHE_NAME = 'myshift-urea1b-v0.6.0';
+const CACHE_NAME = 'myshift-urea1b-v0.7.0';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './landing.html',
+  './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.6.0',
-  './css/landing.css?v=0.6.0',
+  './css/styles.css?v=0.7.0',
+  './css/landing.css?v=0.7.0',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
@@ -16,12 +16,12 @@ const PRECACHE_URLS = [
   './js/local-shift-notifier.js',
   './js/landing.js',
   './js/landing-view.js',
-  './assets/icons/icon.svg?v=0.6.0',
-  './assets/icons/favicon-32.png?v=0.6.0',
-  './assets/icons/icon-192.png?v=0.6.0',
-  './assets/icons/icon-512.png?v=0.6.0',
-  './assets/icons/icon-maskable-512.png?v=0.6.0',
-  './assets/icons/apple-touch-icon.png?v=0.6.0',
+  './assets/icons/icon.svg?v=0.7.0',
+  './assets/icons/favicon-32.png?v=0.7.0',
+  './assets/icons/icon-192.png?v=0.7.0',
+  './assets/icons/icon-512.png?v=0.7.0',
+  './assets/icons/icon-maskable-512.png?v=0.7.0',
+  './assets/icons/apple-touch-icon.png?v=0.7.0',
 ];
 
 function parsePushEventPayload(event) {
@@ -58,7 +58,7 @@ function parsePushEventPayload(event) {
 
 function buildTargetUrl(dateKey) {
   const base = self.registration && self.registration.scope ? self.registration.scope : './';
-  const target = new URL('./', base);
+  const target = new URL('./app.html', base);
   if (dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
     target.searchParams.set('openDate', dateKey);
   }
@@ -109,11 +109,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pastikan endpoint Google Apps Script Hub dan origin eksternal selalu memakai jaringan langsung
+  // Pastikan endpoint Google Apps Script Hub, Vite dev modules, dan origin eksternal selalu memakai jaringan langsung
   if (
     url.origin !== self.location.origin ||
     url.hostname.includes('script.google.com') ||
-    url.hostname.includes('script.googleusercontent.com')
+    url.hostname.includes('script.googleusercontent.com') ||
+    url.pathname.startsWith('/@vite/') ||
+    url.pathname.startsWith('/@fs/') ||
+    url.pathname.startsWith('/node_modules/')
   ) {
     return;
   }
@@ -121,7 +124,14 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+        const isCssRequest = url.pathname.endsWith('.css');
+        const contentType = (networkResponse && networkResponse.headers
+          ? networkResponse.headers.get('content-type') || ''
+          : ''
+        ).toLowerCase();
+        const isValidMime = !isCssRequest || contentType.includes('text/css');
+
+        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic' && isValidMime) {
           const responseClone = networkResponse.clone();
           caches
             .open(CACHE_NAME)
@@ -136,9 +146,9 @@ self.addEventListener('fetch', (event) => {
           (await caches.match(request, { ignoreSearch: true }));
         if (cached) return cached;
         if (request.mode === 'navigate') {
-          if (url.pathname.endsWith('/landing.html')) {
-            const fallbackLanding = await caches.match('./landing.html', { ignoreSearch: true });
-            if (fallbackLanding) return fallbackLanding;
+          if (url.pathname.endsWith('/app.html')) {
+            const fallbackApp = await caches.match('./app.html', { ignoreSearch: true });
+            if (fallbackApp) return fallbackApp;
           }
           const fallbackIndex = await caches.match('./index.html', { ignoreSearch: true });
           if (fallbackIndex) return fallbackIndex;
@@ -181,8 +191,8 @@ self.addEventListener('push', (event) => {
         const targetUrl = buildTargetUrl(detail.dateKey);
         await self.registration.showNotification(detail.title, {
           body: detail.body,
-          icon: './assets/icons/icon-192.png?v=0.6.0',
-          badge: './assets/icons/favicon-32.png?v=0.6.0',
+          icon: './assets/icons/icon-192.png?v=0.7.0',
+          badge: './assets/icons/favicon-32.png?v=0.7.0',
           tag: detail.dateKey ? `myshift-shift-${detail.dateKey}` : 'myshift-urea1b-alert',
           renotify: true,
           data: {
@@ -215,7 +225,10 @@ self.addEventListener('notificationclick', (event) => {
             const clientUrl = new URL(client.url);
             return (
               clientUrl.origin === self.location.origin &&
-              !clientUrl.pathname.endsWith('/landing.html')
+              (clientUrl.pathname.endsWith('/app.html') ||
+                (!clientUrl.pathname.endsWith('/') &&
+                  !clientUrl.pathname.endsWith('/index.html') &&
+                  !clientUrl.pathname.endsWith('/landing.html')))
             );
           } catch {
             return false;

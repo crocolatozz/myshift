@@ -2,7 +2,7 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.6.0` — PWA siap iOS 13+ & Android dengan konfigurasi Firebase aktif (`urea1b-project-database`), skrip pengirim FCM HTTP v1 di Google Apps Script (`./gas/FcmNotifier.gs`), pengingat jadwal shift lokal **H-12 jam** (`P`, `I`, `M`, `II`) & **H-8 jam** (Shift Sore `S`), serta fondasi proyek APK Android (`./android-wrapper/`).
+> **Status Rilis:** `v0.7.0` — Landing page utama di `index.html` & aplikasi jadwal PWA mandiri di `app.html`, siap iOS 13+ & Android dengan konfigurasi Firebase aktif (`urea1b-project-database`), pengirim FCM HTTP v1 (`./gas/FcmNotifier.gs`), pengingat shift lokal **H-12/H-8 jam**, header fixed + pull-to-refresh `Shift Bulanan`, serta wrapper APK Android (`./android-wrapper/`).
 
 ## Fitur Utama
 
@@ -13,7 +13,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 2. **Sinkronisasi GAS Hub, Notifikasi FCM Berbasis NIK, Pengingat Shift H-12/H-8 & Cache Lokal (`sw.js`)**
    - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan timeout 15 detik, anti-spam 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
    - Mendukung notifikasi perubahan jadwal berbasis NIK aktif melalui `./js/fcm-service.js` (terhubung ke proyek `urea1b-project-database` dan pengirim `./gas/FcmNotifier.gs`) serta penjadwalan pengingat shift lokal otomatis (**12 jam** sebelum shift `P`/`I`/`M`/`II` dan **8 jam** sebelum shift Sore `S`, tanpa pengingat di hari `OFF`/`ND`).
-   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_6_0`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_7_0`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
 
 3. **Shift Bulanan & Parser Sel Non-Templat**
    - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel padat proporsional dan jarak rapat antara nomor tanggal dan lencana kode shift.
@@ -40,10 +40,10 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml          # Workflow GitHub Actions auto-deploy ke GitHub Pages
-├── index.html                  # Entry point utama (Landing Page di browser biasa, PWA penuh saat standalone)
-├── landing.html                # Versi URL langsung halaman landing page browser
-├── manifest.webmanifest        # Manifest PWA (start_url tetap ./, path relatif ./..., icon ?v=0.6.0)
-├── sw.js                       # Service Worker, cache v0.6.0, handler push & notificationclick
+├── index.html                  # Halaman Landing Page utama (auto-redirect ke app.html saat mode standalone/APK)
+├── app.html                    # Rute aplikasi PWA jadwal shift utama (wizard, kalender, pengaturan)
+├── manifest.webmanifest        # Manifest PWA (start_url ./app.html, path relatif ./..., icon ?v=0.7.0)
+├── sw.js                       # Service Worker, cache v0.7.0, handler push & notificationclick
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── gas/
 │   └── FcmNotifier.gs          # Skrip Google Apps Script pengirim notifikasi FCM HTTP v1 per NIK
@@ -55,15 +55,15 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 │   ├── styles.css              # Sistem desain CSS murni (bottom sheet + swipe-down, toast interaktif, wizard)
 │   └── landing.css             # Stylesheet landing page & swipe fitur horizontal (scroll-snap)
 ├── js/
-│   ├── app.js                  # Controller UI, router browser vs standalone, deep-link tanggal, & trigger notifikasi
+│   ├── app.js                  # Controller UI PWA, deep-link tanggal, pull-to-refresh, & trigger notifikasi
 │   ├── data.js                 # Mesin tanggal WIB, parser sel bersih, deteksi perubahan, & rotasi 28 hari
 │   ├── fcm-service.js          # Layanan izin push, pengikatan target NIK di Firestore, & antrean ulang senyap
 │   ├── firebase-config.js      # Konfigurasi Firebase Web & VAPID Key (urea1b-project-database)
 │   ├── icons.js                # Pustaka ikon SVG inline berwarna, logo Apple, & ikon panduan install inline currentColor
-│   ├── landing-view.js         # Renderer & interaksi landing page (dipakai bersama index.html & landing.html)
-│   ├── landing.js              # Skrip entry halaman landing.html
+│   ├── landing-view.js         # Renderer & interaksi landing page (CTA dinamis, modal APK/PWA, pratinjau terisolasi)
+│   ├── landing.js              # Skrip entry halaman landing index.html
 │   ├── local-shift-notifier.js # Penjadwal pengingat shift lokal H-12 jam (P/I/M/II) & H-8 jam (S)
-│   └── state.js                # Manajemen state, cold start reset/home guard, & cache localStorage (v0_6_0)
+│   └── state.js                # Manajemen state, cold start reset/home guard, & cache localStorage (v0_7_0)
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
 ├── CHANGELOG.md                # Catatan perubahan versi
 └── README.md                   # Dokumentasi utama repository

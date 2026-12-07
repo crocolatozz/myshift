@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - 'index.html'
-      - 'landing.html'
+      - 'app.html'
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'css/**'
@@ -94,7 +94,7 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: myShift-v0.6.0-debug-apk
+          name: myShift-v0.7.0-debug-apk
           path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

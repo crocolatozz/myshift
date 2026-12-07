@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.6.0)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.0)
    ========================================================================== */
 
 :root {
@@ -89,6 +89,7 @@
   --radius-xl: 20px;
 
   --header-height: 58px;
+  --header-total-height: calc(var(--header-height) + max(6px, env(safe-area-inset-top, 0px)));
   --bottom-nav-height: 56px;
   --bottom-nav-inner-height: 48px;
   --bottom-nav-safe-pad: 14px;
@@ -363,13 +364,16 @@ html.skip-custom-splash .app-splash {
 }
 
 .top-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
-  min-height: calc(var(--header-height) + max(6px, env(safe-area-inset-top, 0px)));
+  min-height: var(--header-total-height);
   padding-top: max(6px, env(safe-area-inset-top, 0px));
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-subtle);
+  transform: translateZ(0);
 }
 
 .top-header-inner {
@@ -485,10 +489,10 @@ html.skip-custom-splash .app-splash {
 
 .month-label-btn {
   width: auto;
-  min-width: 104px;
-  max-width: 134px;
+  min-width: 132px;
+  max-width: 156px;
   min-height: 36px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: 9999px;
   font-size: 14px;
   font-weight: 700;
@@ -498,6 +502,7 @@ html.skip-custom-splash .app-splash {
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
   transition: background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -505,13 +510,13 @@ html.skip-custom-splash .app-splash {
   background: var(--bg-surface-hover);
 }
 
-/* Main Content Area */
+/* Main Content Area (Compensates Fixed Header + Safe Areas) */
 .main-content {
   flex: 1;
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 14px 12px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 12px);
+  padding: calc(var(--header-total-height) + 14px) 12px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 12px);
 }
 
 body.no-top-header .main-content {
@@ -520,6 +525,35 @@ body.no-top-header .main-content {
 
 body.is-history-page .main-content {
   padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+}
+
+/* Pull-to-Refresh Indicator (Strictly on Tab Shift Bulanan) */
+.ptr-indicator {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: height 0.18s ease, opacity 0.16s ease, margin-bottom 0.18s ease;
+  margin-bottom: 0;
+}
+
+.ptr-indicator.is-pulling {
+  transition: none;
+}
+
+.ptr-indicator.is-visible {
+  opacity: 1;
+  margin-bottom: 8px;
+}
+
+.ptr-indicator.is-ready {
+  color: var(--accent-emerald);
 }
 
 /* ==========================================================================
@@ -2328,7 +2362,7 @@ body.no-top-header .toast-root {
 
 @media (min-width: 900px) {
   .main-content {
-    padding: 18px 20px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 16px);
+    padding: calc(var(--header-total-height) + 18px) 20px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 16px);
   }
 
   .year-grid {
