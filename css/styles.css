@@ -281,13 +281,9 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-.mono,
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .icon-svg {
@@ -818,50 +814,36 @@ body.is-history-page .main-content {
   border-radius: 9px;
 }
 
-.shift-P,
 .shift-cat-P {
   --pill-bg: var(--shift-p-bg);
   background: var(--pill-bg);
   color: var(--shift-p-text);
   border-color: var(--shift-p-border);
 }
-.shift-I,
 .shift-cat-I {
   --pill-bg: var(--shift-i-bg);
   background: var(--pill-bg);
   color: var(--shift-i-text);
   border-color: var(--shift-i-border);
 }
-.shift-S,
 .shift-cat-S {
   --pill-bg: var(--shift-s-bg);
   background: var(--pill-bg);
   color: var(--shift-s-text);
   border-color: var(--shift-s-border);
 }
-.shift-M,
 .shift-cat-M {
   --pill-bg: var(--shift-m-bg);
   background: var(--pill-bg);
   color: var(--shift-m-text);
   border-color: var(--shift-m-border);
 }
-.shift-II,
 .shift-cat-II {
   --pill-bg: var(--shift-ii-bg);
   background: var(--pill-bg);
   color: var(--shift-ii-text);
   border-color: var(--shift-ii-border);
 }
-.shift-OFF,
-.shift-CUTI,
-.shift-CUBES,
-.shift-SAKIT,
-.shift-IZIN,
-.shift-DISPEN,
-.shift-DISPENSASI,
-.shift-SPPD,
-.shift-TRAINING,
 .shift-cat-OFF {
   --pill-bg: var(--shift-off-bg);
   background: var(--pill-bg);
@@ -869,7 +851,6 @@ body.is-history-page .main-content {
   border-color: var(--shift-off-border);
 }
 
-.shift-NONE,
 .shift-cat-NONE {
   --pill-bg: var(--bg-surface);
   background: transparent;
@@ -1288,6 +1269,14 @@ body.is-history-page .main-content {
   border-radius: var(--radius-md);
 }
 
+.profile-summary-box > div {
+  min-width: 0;
+}
+
+.profile-summary-box .btn-secondary {
+  flex-shrink: 0;
+}
+
 .profile-summary-name {
   font-size: 14.5px;
   font-weight: 700;
@@ -1402,76 +1391,14 @@ body.is-history-page .main-content {
 }
 
 /* ==========================================================================
-   Gerbang Install PWA (Browser Biasa) & 4-Step Fullscreen Setup Wizard
+   4-Step Fullscreen Setup Wizard & Shared Emerald Button
    ========================================================================== */
-
-.install-gate-wrap {
-  min-height: 100dvh;
-  width: 100%;
-  background: var(--bg-canvas);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: max(16px, calc(env(safe-area-inset-top, 0px) + 12px)) 14px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
-}
-
-.install-gate-card {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  padding: 22px 18px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.install-brand-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.install-brand-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
 .install-brand-img {
   display: block;
   width: 56px;
   height: 56px;
   object-fit: contain;
-}
-
-.install-brand-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.install-brand-subtitle {
-  margin: 2px 0 0;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-}
-
-.install-notice-box {
-  padding: 13px 14px;
-  border-radius: var(--radius-md);
-  background: var(--accent-emerald-soft);
-  border: 1px solid rgba(16, 185, 129, 0.28);
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--text-primary);
 }
 
 .btn-emerald {
@@ -1500,106 +1427,6 @@ body.is-history-page .main-content {
 .btn-emerald:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.install-steps-card {
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.install-steps-heading {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.install-step-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.install-step-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.install-step-item strong {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.inline-step-svg {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: -0.18em;
-  margin-right: 3px;
-  color: var(--text-primary);
-  flex-shrink: 0;
-}
-
-.inline-step-svg svg {
-  display: block;
-  width: 1.08em;
-  height: 1.08em;
-  flex-shrink: 0;
-}
-
-.install-step-num {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  border-radius: 9999px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 1px;
-}
-
-.install-landing-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-elevated);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.install-landing-link:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
 }
 
 /* Setup Wizard Full-Screen 4 Halaman (Fixed Viewport inset:0, Anti-Melorot iOS Standalone) */

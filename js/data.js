@@ -994,9 +994,8 @@ export function getChangelogForMonth(person, year, monthIndex, hubData) {
   });
 }
 
-export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
-  const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
-  if (!person || !sched) {
+function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day) {
+  if (!sched) {
     return {
       published: false,
       code: null,
@@ -1014,9 +1013,7 @@ export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
 
   const dateKey = makeDateKey(year, monthIndex, day);
   const sheetRaw = sched.days[day - 1] || '';
-  const monthEdits = getChangelogForMonth(person, year, monthIndex, hubData).filter(
-    (entry) => entry.dateKey === dateKey
-  );
+  const monthEdits = Array.isArray(editsForDate) ? editsForDate : [];
 
   const effectiveRaw =
     sheetRaw || (monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].newRaw : '');
@@ -1041,6 +1038,18 @@ export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
   };
 }
 
+export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
+  const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
+  if (!person || !sched) {
+    return buildDayScheduleDetail(null, [], year, monthIndex, day);
+  }
+  const dateKey = makeDateKey(year, monthIndex, day);
+  const editsForDate = getChangelogForMonth(person, year, monthIndex, hubData).filter(
+    (entry) => entry.dateKey === dateKey
+  );
+  return buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day);
+}
+
 export function getMonthScheduleMap(person, year, monthIndex, hubData) {
   const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
   const daysInMonth = getDaysInMonth(year, monthIndex);
@@ -1048,8 +1057,19 @@ export function getMonthScheduleMap(person, year, monthIndex, hubData) {
 
   if (!sched || !person) return result;
 
+  const editsByDate = new Map();
+  for (const entry of getChangelogForMonth(person, year, monthIndex, hubData)) {
+    const list = editsByDate.get(entry.dateKey);
+    if (list) {
+      list.push(entry);
+    } else {
+      editsByDate.set(entry.dateKey, [entry]);
+    }
+  }
+
   for (let d = 1; d <= daysInMonth; d++) {
-    result[d] = getDayScheduleDetail(person, year, monthIndex, d, hubData);
+    const dateKey = makeDateKey(year, monthIndex, d);
+    result[d] = buildDayScheduleDetail(sched, editsByDate.get(dateKey), year, monthIndex, d);
   }
   return result;
 }

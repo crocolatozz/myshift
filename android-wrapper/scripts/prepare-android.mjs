@@ -43,6 +43,76 @@ const CUSTOM_FILES = [
   'app/src/main/res/mipmap-night-xxxhdpi/ic_launcher_round.png',
 ];
 
+function cleanupConflictingCapacitorResources() {
+  const resDir = path.join(androidDir, 'app/src/main/res');
+  if (!fs.existsSync(resDir)) return;
+
+  const conflictingRelPaths = [
+    'values/ic_launcher_background.xml',
+    'drawable/ic_launcher_background.xml',
+    'drawable-v24/ic_launcher_foreground.xml',
+  ];
+
+  for (const rel of conflictingRelPaths) {
+    const abs = path.join(resDir, rel);
+    if (fs.existsSync(abs)) {
+      fs.rmSync(abs, { force: true });
+      console.log(`Removed conflicting Capacitor template resource: res/${rel}`);
+    }
+  }
+
+  for (const entry of fs.readdirSync(resDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const subDir = path.join(resDir, entry.name);
+    if (entry.name.startsWith('mipmap-')) {
+      for (const file of fs.readdirSync(subDir)) {
+        if (
+          /^ic_launcher(_round|_foreground)?\.webp$/i.test(file) ||
+          /^ic_launcher_foreground\.png$/i.test(file)
+        ) {
+          fs.rmSync(path.join(subDir, file), { force: true });
+          console.log(`Removed stale launcher bitmap: res/${entry.name}/${file}`);
+        }
+      }
+    }
+    if (entry.name.startsWith('drawable') && fs.readdirSync(subDir).length === 0) {
+      fs.rmdirSync(subDir);
+    }
+  }
+}
+
+function validateNoDuplicateXmlResources() {
+  const resDir = path.join(androidDir, 'app/src/main/res');
+  if (!fs.existsSync(resDir)) return;
+
+  const duplicates = [];
+  for (const entry of fs.readdirSync(resDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith('values')) continue;
+    const valuesDir = path.join(resDir, entry.name);
+    const seen = new Map();
+
+    for (const file of fs.readdirSync(valuesDir).sort()) {
+      if (!file.endsWith('.xml')) continue;
+      const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');
+      const tagRegex = /<(color|string|style|dimen|bool|integer|array|string-array)\b[^>]*\bname=["']([^"']+)["']/g;
+      let match;
+      while ((match = tagRegex.exec(xml)) !== null) {
+        const resKey = `${match[1]}/${match[2]}`;
+        const origin = `${entry.name}/${file}`;
+        if (seen.has(resKey)) {
+          duplicates.push(`${resKey} (${seen.get(resKey)} vs ${origin})`);
+        } else {
+          seen.set(resKey, origin);
+        }
+      }
+    }
+  }
+
+  if (duplicates.length > 0) {
+    throw new Error(`Duplicate Android XML resources detected:\n- ${duplicates.join('\n- ')}`);
+  }
+}
+
 function ensureGoogleServicesClasspath() {
   const rootBuildGradle = path.join(androidDir, 'build.gradle');
   if (!fs.existsSync(rootBuildGradle)) return;
@@ -82,4 +152,6 @@ if (!fs.existsSync(gradlewPath)) {
   console.log('Custom myShift Android files restored after cap add android.');
 }
 
+cleanupConflictingCapacitorResources();
+validateNoDuplicateXmlResources();
 ensureGoogleServicesClasspath();

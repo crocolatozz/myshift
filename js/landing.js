@@ -8,7 +8,6 @@ import {
   bindLandingEvents,
   detectLandingPlatform,
   renderLandingMarkup,
-  resolveApkDownloadUrl,
 } from './landing-view.js';
 
 // Pastikan preview dev AI Studio bebas dari Service Worker lama yang meracuni stylesheet
@@ -42,8 +41,7 @@ const modalRootEl = document.getElementById('lp-modal-root');
 
 if (rootEl) {
   const platform = detectLandingPlatform();
-  const apkUrl = resolveApkDownloadUrl();
-  rootEl.innerHTML = renderLandingMarkup({ platform, apkUrl });
+  rootEl.innerHTML = renderLandingMarkup({ platform });
   bindLandingEvents(rootEl, modalRootEl);
   applyLandingPreviewTheme('dark', rootEl);
 }

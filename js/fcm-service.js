@@ -691,7 +691,7 @@ export async function reconcileFcmTarget() {
         throw new Error('sw-unavailable');
       }
       token = await webMsg.messagingMod.getToken(webMsg.messaging, {
-        vapidKey: FIREBASE_CONFIG.vapidKey.trim(),
+        vapidKey: String(FIREBASE_CONFIG.vapidKey || '').trim(),
         serviceWorkerRegistration: swReg,
       });
     }

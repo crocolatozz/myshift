@@ -699,14 +699,14 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
       isPtrSyncing = false;
       updatePtrVisual(0, false);
       const waitSec = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000));
-      showToast('warning', `Tunggu ${waitSec} detik sebelum sinkronisasi ulang.`);
+      showToast('warning', `Tunggu ${waitSec} detik sebelum memuat ulang jadwal.`);
       return;
     }
   }
 
   isSyncing = true;
   if (!silent) {
-    showToast('info', 'Menyinkronkan data jadwal...');
+    showToast('info', 'Memperbarui data jadwal...');
   }
   render();
 
@@ -732,7 +732,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
       !Array.isArray(payload.roles) ||
       !Array.isArray(payload.schedules)
     ) {
-      throw new Error('Respons server jadwal tidak valid');
+      throw new Error('Respons data jadwal tidak valid');
     }
 
     const prevHub = hubData;
@@ -784,7 +784,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
       const msg =
         err && err.name === 'AbortError'
           ? 'Koneksi lambat. Menampilkan data tersimpan di HP.'
-          : 'Tidak bisa terhubung ke server. Menampilkan data tersimpan di HP.';
+          : 'Tidak bisa terhubung ke pusat data. Menampilkan data tersimpan di HP.';
       showToast('warning', msg);
     }
   } finally {
@@ -1255,8 +1255,8 @@ function renderHeader(person) {
             type="button"
             id="btn-sync"
             class="icon-btn-circle ${isSyncing ? 'is-spinning' : ''}"
-            aria-label="Sinkronkan jadwal"
-            title="Sinkronkan jadwal"
+            aria-label="Perbarui jadwal"
+            title="Perbarui jadwal"
             ${isSyncing ? 'disabled aria-busy="true"' : ''}
           >
             ${iconSvg('refresh', 18)}
@@ -1369,7 +1369,7 @@ function renderMonthlyTab(person) {
     ? `
       <div class="cache-status-strip" role="status">
         <span class="cache-status-dot" aria-hidden="true"></span>
-        <span>Menampilkan cache lokal${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` (Sync ${escapeHtml(hubData.lastSyncFormatted)})` : ''}</span>
+        <span>Menampilkan data tersimpan${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` (Diperbarui ${escapeHtml(hubData.lastSyncFormatted)})` : ''}</span>
       </div>
     `
     : '';
@@ -1378,7 +1378,7 @@ function renderMonthlyTab(person) {
   return `
     <div id="ptr-indicator" class="ptr-indicator${ptrActive ? ' is-visible is-syncing is-spinning' : ''}"${ptrActive ? ' style="height:40px;"' : ''} aria-hidden="true">
       ${iconSvg('refresh', 15)}
-      <span id="ptr-label">${ptrActive ? 'Mengupdate...' : 'Tarik untuk update'}</span>
+      <span id="ptr-label">${ptrActive ? 'Memperbarui...' : 'Tarik untuk perbarui'}</span>
     </div>
     <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
       <div class="calendar-weekdays">${weekdayHeaders}</div>
@@ -1390,7 +1390,7 @@ function renderMonthlyTab(person) {
               ${iconSvg('tab-calendar', 28)}
               <h2 class="empty-month-title">Jadwal ${escapeHtml(formatMonthPickerLabel(year, monthIndex))} Belum Tersedia</h2>
               <p class="empty-month-desc">
-                Jadwal resmi bulan ini belum keluar di server. Ketuk tombol muat ulang di kanan atas untuk mengecek lagi.
+                Jadwal resmi bulan ini belum tersedia. Ketuk tombol muat ulang di kanan atas untuk mengecek lagi.
               </p>
             </div>
           `
@@ -1567,7 +1567,7 @@ function renderSettingsTab(person) {
     hubData.sourceMode === 'live' && !isUsingCacheFallback
       ? 'Server Pusat'
       : hubData.sourceMode === 'cache' || isUsingCacheFallback
-        ? 'Cache Lokal'
+        ? 'Data Tersimpan'
         : 'Data Awal';
   const permStatus = getNotificationPermissionStatus();
   const permLabel = getNotificationStatusLabel(permStatus);
@@ -1661,7 +1661,7 @@ function renderSettingsTab(person) {
             <span class="about-source-pill ${isUsingCacheFallback ? 'is-cache' : 'is-live'}">${escapeHtml(sourceLabel)}</span>
           </div>
           <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
-            <span>Sinkronisasi terakhir</span>
+            <span>Pembaruan terakhir</span>
             <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
           </div>
           <div style="margin-top:6px;">
@@ -1999,6 +1999,7 @@ function render() {
    Delegated Event Listeners (Zero Dead Clicks)
    ========================================================================== */
 
+if (appEl) {
 appEl.addEventListener('change', (e) => {
   const target = e.target;
   if (target instanceof HTMLSelectElement && target.id === 'select-yearly-group') {
@@ -2207,6 +2208,7 @@ appEl.addEventListener('click', (e) => {
     renderModal(getPersonnelByNik(state.lockedNik, hubData));
   }
 });
+}
 
 if (bottomNavRootEl) {
   bottomNavRootEl.addEventListener('click', (e) => {
@@ -2235,6 +2237,7 @@ if (bottomNavRootEl) {
 }
 
 /* Modal Events */
+if (modalRootEl) {
 modalRootEl.addEventListener('input', (e) => {
   const target = e.target;
   if (target instanceof HTMLInputElement && target.id === 'modal-person-search') {
@@ -2304,6 +2307,7 @@ modalRootEl.addEventListener('click', (e) => {
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
   }
 });
+}
 
 if (toastRootEl) {
   toastRootEl.addEventListener('click', (e) => {
@@ -2515,7 +2519,7 @@ function updatePtrVisual(pullPx, isPulling) {
     indicator.classList.add('is-visible', 'is-syncing', 'is-spinning');
     indicator.style.height = '40px';
     if (label) {
-      label.textContent = 'Mengupdate...';
+      label.textContent = 'Memperbarui...';
     }
     return;
   }
@@ -2527,10 +2531,11 @@ function updatePtrVisual(pullPx, isPulling) {
   const ready = pullPx >= PTR_THRESHOLD_PX;
   indicator.classList.toggle('is-ready', ready);
   if (label) {
-    label.textContent = 'Tarik untuk update';
+    label.textContent = 'Tarik untuk perbarui';
   }
 }
 
+if (appEl) {
 appEl.addEventListener(
   'touchstart',
   (e) => {
@@ -2603,6 +2608,7 @@ const finishMonthlyPull = () => {
 
 appEl.addEventListener('touchend', finishMonthlyPull, { passive: true });
 appEl.addEventListener('touchcancel', finishMonthlyPull, { passive: true });
+}
 
 // Block iOS Safari pinch-zoom gestures without blocking vertical scroll or rapid button taps
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
