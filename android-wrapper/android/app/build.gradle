@@ -35,6 +35,10 @@ dependencies {
     implementation "com.google.firebase:firebase-messaging:24.0.3"
 }
 
+if (file('capacitor.build.gradle').exists()) {
+    apply from: 'capacitor.build.gradle'
+}
+
 try {
     def servicesJSON = file('google-services.json')
     if (servicesJSON.exists() && servicesJSON.text) {

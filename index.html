@@ -85,7 +85,9 @@
       // (Browser biasa langsung masuk ke Landing Page tanpa splash)
       (function () {
         try {
+          var isNativeCapacitor = Boolean(window.Capacitor);
           var isStandalone =
+            isNativeCapacitor ||
             (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
             window.navigator.standalone === true;
           var ua = (window.navigator && window.navigator.userAgent ? window.navigator.userAgent : '').toLowerCase();

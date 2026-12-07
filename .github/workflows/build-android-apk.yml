@@ -1,0 +1,97 @@
+name: Build Android Debug APK (myShift)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'landing.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'css/**'
+      - 'js/**'
+      - 'assets/**'
+      - 'android-wrapper/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-wrapper
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android wrapper dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Sync static web assets to www
+        run: npm run sync:web
+
+      - name: Prepare Capacitor Android project
+        run: npm run cap:prepare
+
+      - name: Configure google-services.json from secret if provided
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            TRIMMED="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]')"
+            case "$TRIMMED" in
+              \{*)
+                printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+                ;;
+              *)
+                printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
+                ;;
+            esac
+            echo "google-services.json berhasil ditulis dari secret."
+          elif [ -f android/app/google-services.json ]; then
+            echo "Menggunakan google-services.json bawaan repository."
+          else
+            echo "::warning::google-services.json belum dipasang; APK debug tetap dibangun namun FCM native membutuhkan google-services.json."
+          fi
+
+      - name: Capacitor sync Android
+        run: npx cap sync android
+
+      - name: Build Android Debug APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myShift-v0.6.0-debug-apk
+          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

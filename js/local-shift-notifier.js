@@ -1,9 +1,9 @@
 /**
  * myShift — Local Shift Reminder Scheduler (v0.6.0)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
- * - 12 jam sebelum jam mulai shift Pagi (P), Lembur Pagi (I), Malam (M), & Lembur Malam (II)
- * - 8 jam sebelum jam mulai shift Sore (S)
- * - Tidak memicu pengingat jam masuk untuk hari libur (OFF / ND) atau cuti/izin
+ * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
+ * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
+ * - Tidak menjadwalkan hari libur (OFF / ND) atau status cuti/izin
  */
 
 import {
@@ -19,12 +19,15 @@ import {
 } from './data.js';
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
+export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift-schedule-updates';
 const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_6_0';
 const REMINDER_ID_MIN = 600000;
 const REMINDER_ID_MAX = 699999;
+const INSTANT_NOTIF_BASE_ID = 699900;
 
 let localActionListenerBound = false;
 let channelInitialized = false;
+let latestScheduleSeq = 0;
 
 const DEFAULT_START_HOURS = {
   P: 7,
@@ -41,6 +44,20 @@ const SHIFT_READABLE_NAMES = {
   M: 'Shift Malam',
   II: 'Lembur Malam',
 };
+
+const NON_WORKING_CODES = new Set([
+  'OFF',
+  'ND',
+  'NONE',
+  'CUTI',
+  'CUBES',
+  'SAKIT',
+  'IZIN',
+  'DISPEN',
+  'DISPENSASI',
+  'SPPD',
+  'TRAINING',
+]);
 
 export function isNativeAndroidApp() {
   try {
@@ -102,10 +119,8 @@ export function resolveShiftReminderRule(detail) {
 
   if (
     !codeUpper ||
-    codeUpper === 'OFF' ||
-    codeUpper === 'ND' ||
-    rawUpper === 'OFF' ||
-    rawUpper === 'ND' ||
+    NON_WORKING_CODES.has(codeUpper) ||
+    NON_WORKING_CODES.has(rawUpper) ||
     category === 'OFF' ||
     category === 'NONE'
   ) {
@@ -134,12 +149,13 @@ function addDaysToDateKey(dateKey, offsetDays) {
 }
 
 function buildStableNotificationId(index) {
-  return REMINDER_ID_MIN + Math.max(0, Math.min(99999, Number(index) || 0));
+  return REMINDER_ID_MIN + Math.max(0, Math.min(99000, Number(index) || 0));
 }
 
 function formatReminderMessage(dateKey, detail, rule, triggerAtMs) {
   const dateDisplay = formatDateDDMMYYYY(dateKey);
-  const shiftTitle = SHIFT_READABLE_NAMES[rule.category] || SHIFT_META[rule.category]?.shiftName || 'Shift Kerja';
+  const shiftTitle =
+    SHIFT_READABLE_NAMES[rule.category] || SHIFT_META[rule.category]?.shiftName || 'Shift Kerja';
   const cleanHours = String(detail.hours || '').trim();
   const hoursNote = cleanHours && cleanHours !== '-' ? ` (${cleanHours})` : '';
 
@@ -210,6 +226,21 @@ export function buildUpcomingShiftReminders({
   return items;
 }
 
+function loadReminderSnapshotIds() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(LOCAL_REMINDER_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items)) return [];
+    return parsed.items
+      .map((it) => Number(it?.id))
+      .filter((id) => Number.isInteger(id) && id >= REMINDER_ID_MIN && id <= REMINDER_ID_MAX);
+  } catch {
+    return [];
+  }
+}
+
 function saveReminderSnapshot(snapshot) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -220,13 +251,21 @@ function saveReminderSnapshot(snapshot) {
   }
 }
 
-async function ensureAndroidChannel(plugin) {
+async function ensureAndroidChannels(plugin) {
   if (channelInitialized || typeof plugin.createChannel !== 'function') return;
   try {
     await plugin.createChannel({
       id: SHIFT_REMINDER_CHANNEL_ID,
       name: 'Pengingat Jadwal Shift',
-      description: 'Pengingat jam masuk shift Urea 1B (12 jam & 8 jam sebelumnya)',
+      description: 'Pengingat masuk shift 12 jam dan 8 jam sebelumnya.',
+      importance: 4,
+      visibility: 1,
+      vibration: true,
+    });
+    await plugin.createChannel({
+      id: SCHEDULE_UPDATE_CHANNEL_ID,
+      name: 'Info Perubahan Jadwal',
+      description: 'Kabar langsung saat jadwal shift Anda berubah.',
       importance: 4,
       visibility: 1,
       vibration: true,
@@ -235,6 +274,22 @@ async function ensureAndroidChannel(plugin) {
   } catch {
     // Abaikan bila Android versi lama tidak butuh channel
   }
+}
+
+export async function getNativeLocalNotificationPermissionStatus() {
+  const plugin = getLocalNotificationsPlugin();
+  if (!plugin) return null;
+  try {
+    if (typeof plugin.checkPermissions === 'function') {
+      const current = await plugin.checkPermissions();
+      const raw = String(current?.display || 'default').toLowerCase();
+      if (raw === 'granted' || raw === 'denied') return raw;
+      return 'default';
+    }
+  } catch {
+    return 'default';
+  }
+  return 'default';
 }
 
 export async function requestLocalNotificationPermissionIfNative() {
@@ -247,12 +302,52 @@ export async function requestLocalNotificationPermissionIfNative() {
     }
     if (typeof plugin.requestPermissions === 'function') {
       const res = await plugin.requestPermissions();
-      return res?.display || 'default';
+      const val = String(res?.display || 'default').toLowerCase();
+      if (val === 'granted' || val === 'denied') return val;
+      return 'default';
     }
   } catch {
     return null;
   }
   return null;
+}
+
+export async function showNativeImmediateNotification({
+  title = 'myShift',
+  body = '',
+  dateKey = '',
+  nik = '',
+} = {}) {
+  const plugin = getLocalNotificationsPlugin();
+  if (!plugin) return false;
+  try {
+    await ensureAndroidChannels(plugin);
+    if (typeof plugin.checkPermissions === 'function') {
+      const perm = await plugin.checkPermissions();
+      if (perm?.display && perm.display !== 'granted') return false;
+    }
+    await plugin.schedule({
+      notifications: [
+        {
+          id: INSTANT_NOTIF_BASE_ID + (Math.floor(Date.now() / 1000) % 90),
+          title: String(title || 'myShift'),
+          body: String(body || ''),
+          channelId: SCHEDULE_UPDATE_CHANNEL_ID,
+          schedule: {
+            at: new Date(Date.now() + 250),
+            allowWhileIdle: true,
+          },
+          extra: {
+            dateKey: String(dateKey || ''),
+            nik: String(nik || ''),
+          },
+        },
+      ],
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function rescheduleLocalShiftNotifications({
@@ -261,6 +356,9 @@ export async function rescheduleLocalShiftNotifications({
   enabled = true,
   nowMs = Date.now(),
 } = {}) {
+  const mySeq = ++latestScheduleSeq;
+  const previouslyStoredIds = loadReminderSnapshotIds();
+
   const items =
     enabled && person && hubData
       ? buildUpcomingShiftReminders({ person, hubData, nowMs, lookaheadDays: 14 })
@@ -279,16 +377,30 @@ export async function rescheduleLocalShiftNotifications({
   }
 
   try {
-    await ensureAndroidChannel(plugin);
+    await ensureAndroidChannels(plugin);
+    if (mySeq !== latestScheduleSeq) {
+      return { native: true, superseded: true, scheduledCount: 0, items: [] };
+    }
 
-    const pendingRes = await plugin.getPending();
+    const pendingRes = await plugin.getPending().catch(() => ({ notifications: [] }));
     const pendingList = Array.isArray(pendingRes?.notifications) ? pendingRes.notifications : [];
-    const ownedIds = pendingList
-      .filter((n) => Number(n.id) >= REMINDER_ID_MIN && Number(n.id) <= REMINDER_ID_MAX)
-      .map((n) => ({ id: Number(n.id) }));
+    const cancelIdSet = new Set(previouslyStoredIds);
 
-    if (ownedIds.length > 0) {
-      await plugin.cancel({ notifications: ownedIds });
+    for (const n of pendingList) {
+      const idNum = Number(n?.id);
+      if (Number.isInteger(idNum) && idNum >= REMINDER_ID_MIN && idNum <= REMINDER_ID_MAX) {
+        cancelIdSet.add(idNum);
+      }
+    }
+
+    if (cancelIdSet.size > 0) {
+      await plugin.cancel({
+        notifications: Array.from(cancelIdSet).map((id) => ({ id })),
+      });
+    }
+
+    if (mySeq !== latestScheduleSeq) {
+      return { native: true, superseded: true, scheduledCount: 0, items: [] };
     }
 
     if (!enabled || !person || items.length === 0) {
@@ -320,7 +432,8 @@ export async function rescheduleLocalShiftNotifications({
     });
 
     return { native: true, scheduledCount: items.length, items };
-  } catch {
+  } catch (err) {
+    console.warn('[myShift Reminder] Gagal memperbarui jadwal pengingat lokal:', err);
     return { native: true, scheduledCount: 0, items };
   }
 }
@@ -340,7 +453,7 @@ export function initLocalShiftNotificationTapHandler(onOpenDate) {
       }
     });
     localActionListenerBound = true;
-  } catch {
-    // Abaikan bila listener gagal didaftarkan
+  } catch (err) {
+    console.warn('[myShift Reminder] Gagal mendaftarkan aksi ketuk notifikasi:', err);
   }
 }

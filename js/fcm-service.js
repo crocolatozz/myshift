@@ -1,14 +1,15 @@
 /**
  * myShift — Firebase Cloud Messaging (FCM) & Active NIK Target Manager (v0.6.0)
- * Mengelola izin notifikasi PWA, pengambilan pendaftaran perangkat, pengikatan
- * target notifikasi berbasis NIK aktif, perpindahan NIK atomik, serta antrean
- * ulang latar belakang tanpa suara bila jaringan lemah atau offline.
+ * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
+ * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
+ * perpindahan NIK atomik, serta antrean ulang latar belakang yang andal.
  */
 
 import {
   FCM_TARGETS_COLLECTION,
   FIREBASE_CONFIG,
   FIREBASE_SDK_VERSION,
+  getFirebaseClientOptions,
   isFirebaseConfigured,
 } from './firebase-config.js';
 
@@ -16,18 +17,26 @@ const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
 const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_5_0';
 const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
 const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_5_0';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
 const BACKOFF_DELAYS_MS = [5000, 15000, 35000, 75000, 150000, 300000];
 
-let sdkModulesPromise = null;
-let firebaseInstancesPromise = null;
-let messagingListenerAttached = false;
+let coreSdkPromise = null;
+let messagingSdkPromise = null;
+let firestoreInstancePromise = null;
+let webMessagingInstancePromise = null;
+
+let webMessagingListenerAttached = false;
+let nativeListenersAttached = false;
 let foregroundHandler = null;
+let notificationActionHandler = null;
 let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
 let latestAppVersion = 'v0.6.0';
 let latestStandaloneFlag = false;
+let cachedNativePermission = 'default';
+let pendingNativeTokenResolve = null;
 
 function hasStorage() {
   try {
@@ -37,13 +46,57 @@ function hasStorage() {
   }
 }
 
+export function isNativeCapacitorAndroid() {
+  try {
+    if (typeof window === 'undefined' || !window.Capacitor) return false;
+    if (typeof window.Capacitor.isNativePlatform === 'function') {
+      return Boolean(window.Capacitor.isNativePlatform());
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getNativePushPlugin() {
+  try {
+    if (!isNativeCapacitorAndroid()) return null;
+    const plugin = window.Capacitor?.Plugins?.PushNotifications;
+    if (plugin && typeof plugin.register === 'function') {
+      return plugin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizePermissionState(raw) {
+  const val = String(raw || '').toLowerCase();
+  if (val === 'granted') return 'granted';
+  if (val === 'denied') return 'denied';
+  if (val === 'prompt' || val === 'prompt-with-rationale' || val === 'default') return 'default';
+  return 'unsupported';
+}
+
 export function getWebPushSupportStatus() {
   try {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-      return { supported: false, permission: 'unsupported', reason: 'no-window' };
+      return { supported: false, permission: 'unsupported', reason: 'no-window', mode: 'none' };
+    }
+    if (isNativeCapacitorAndroid()) {
+      const nativePlugin = getNativePushPlugin();
+      return {
+        supported: Boolean(nativePlugin),
+        permission: nativePlugin ? cachedNativePermission : 'unsupported',
+        reason: nativePlugin ? 'native-capacitor' : 'native-plugin-missing',
+        mode: 'native',
+      };
     }
     const hasNotification = 'Notification' in window;
-    const permission = hasNotification ? window.Notification.permission || 'default' : 'unsupported';
+    const permission = hasNotification
+      ? normalizePermissionState(window.Notification.permission || 'default')
+      : 'unsupported';
     const hasServiceWorker = 'serviceWorker' in navigator;
     const hasPushManager = 'PushManager' in window;
     const isSecure = Boolean(window.isSecureContext);
@@ -52,10 +105,25 @@ export function getWebPushSupportStatus() {
       supported,
       permission,
       reason: supported ? 'ok' : 'unsupported-context',
+      mode: 'web',
     };
   } catch {
-    return { supported: false, permission: 'unsupported', reason: 'error' };
+    return { supported: false, permission: 'unsupported', reason: 'error', mode: 'none' };
   }
+}
+
+export async function refreshNativePushPermissionStatus() {
+  const plugin = getNativePushPlugin();
+  if (!plugin || typeof plugin.checkPermissions !== 'function') {
+    return getWebPushSupportStatus().permission;
+  }
+  try {
+    const res = await plugin.checkPermissions();
+    cachedNativePermission = normalizePermissionState(res?.receive || 'default');
+  } catch (err) {
+    console.warn('[myShift FCM] Gagal memeriksa izin PushNotifications native:', err);
+  }
+  return cachedNativePermission;
 }
 
 export function getOrCreateDeviceKey() {
@@ -78,6 +146,29 @@ export function getOrCreateDeviceKey() {
     return generated;
   } catch {
     return 'ephemeral-device';
+  }
+}
+
+function getStoredNativeToken() {
+  if (!hasStorage()) return '';
+  try {
+    return String(window.localStorage.getItem(NATIVE_TOKEN_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function saveStoredNativeToken(token) {
+  if (!hasStorage()) return;
+  try {
+    const clean = String(token || '').trim();
+    if (clean) {
+      window.localStorage.setItem(NATIVE_TOKEN_STORAGE, clean);
+    } else {
+      window.localStorage.removeItem(NATIVE_TOKEN_STORAGE);
+    }
+  } catch {
+    // Abaikan jika storage terbatas
   }
 }
 
@@ -126,7 +217,10 @@ function saveFcmSyncRecord(record) {
   }
 }
 
-export function needsTargetReconcile(record = loadFcmSyncRecord(), permission = getWebPushSupportStatus().permission) {
+export function needsTargetReconcile(
+  record = loadFcmSyncRecord(),
+  permission = getWebPushSupportStatus().permission
+) {
   if (!record.desiredEnabled || !record.desiredNik) {
     return Boolean(record.syncedNik);
   }
@@ -141,13 +235,49 @@ export function getBackoffDelayMs(retryCount = 0) {
   return BACKOFF_DELAYS_MS[idx];
 }
 
+export function formatUpdatedAtWib(dateInput = new Date()) {
+  const dt = dateInput instanceof Date ? dateInput : new Date(dateInput || Date.now());
+  const wibMs = dt.getTime() + 7 * 3600000;
+  const wib = new Date(wibMs);
+  const dd = String(wib.getUTCDate()).padStart(2, '0');
+  const mm = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = wib.getUTCFullYear();
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const min = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min} WIB`;
+}
+
+export function buildFcmTargetDocId(nik, deviceKey) {
+  const cleanNik = String(nik || '').trim();
+  const cleanDevice = String(deviceKey || '').trim();
+  if (!cleanNik || !cleanDevice) return '';
+  return `${cleanNik}_${cleanDevice}`;
+}
+
+export function buildFcmTargetPayload({
+  nik,
+  deviceKey,
+  token,
+  enabled = true,
+  platform = 'pwa',
+  appVersion = 'v0.6.0',
+  now = new Date(),
+}) {
+  return {
+    nik: String(nik || '').trim(),
+    deviceKey: String(deviceKey || '').trim(),
+    token: String(token || '').trim(),
+    enabled: Boolean(enabled),
+    platform: String(platform || 'pwa'),
+    appVersion: String(appVersion || 'v0.6.0'),
+    updatedAt: now.toISOString(),
+    updatedAtWIB: formatUpdatedAtWib(now),
+  };
+}
+
 function detectPlatformLabel(isStandalone) {
   try {
-    if (
-      typeof window !== 'undefined' &&
-      window.Capacitor &&
-      (typeof window.Capacitor.isNativePlatform !== 'function' || window.Capacitor.isNativePlatform())
-    ) {
+    if (isNativeCapacitorAndroid()) {
       return 'android-apk';
     }
     const ua = String(navigator?.userAgent || '').toLowerCase();
@@ -163,16 +293,21 @@ function detectPlatformLabel(isStandalone) {
 }
 
 export function extractPushDetails(rawPayload) {
-  const data = (rawPayload && typeof rawPayload.data === 'object' ? rawPayload.data : {}) || {};
-  const notif = (rawPayload && typeof rawPayload.notification === 'object' ? rawPayload.notification : {}) || {};
+  const data =
+    (rawPayload && typeof rawPayload.data === 'object' ? rawPayload.data : null) ||
+    (rawPayload && typeof rawPayload.extra === 'object' ? rawPayload.extra : null) ||
+    {};
+  const notif =
+    (rawPayload && typeof rawPayload.notification === 'object' ? rawPayload.notification : null) ||
+    {};
 
   const nik = String(data.nik || data.targetNik || '').trim();
   const rawDateKey = String(data.dateKey || data.date || data.tanggal || '').trim();
   const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawDateKey) ? rawDateKey : '';
 
-  const title = String(notif.title || data.title || 'myShift').trim() || 'myShift';
+  const title = String(notif.title || rawPayload?.title || data.title || 'myShift').trim() || 'myShift';
   const body = String(
-    notif.body || data.body || data.message || 'Ada pembaruan jadwal shift Anda.'
+    notif.body || rawPayload?.body || data.body || data.message || 'Ada pembaruan jadwal shift Anda.'
   ).trim();
   const oldCode = String(data.oldCode || '').trim();
   const newCode = String(data.newCode || '').trim();
@@ -190,84 +325,206 @@ export function extractPushDetails(rawPayload) {
   };
 }
 
-async function loadFirebaseSdkModules() {
-  if (!sdkModulesPromise) {
+async function loadFirebaseCoreModules() {
+  if (!coreSdkPromise) {
     const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
-    sdkModulesPromise = Promise.all([
+    coreSdkPromise = Promise.all([
       import(`${base}/firebase-app.js`),
-      import(`${base}/firebase-messaging.js`),
       import(`${base}/firebase-firestore.js`),
     ])
-      .then(([appMod, messagingMod, firestoreMod]) => ({
-        appMod,
-        messagingMod,
-        firestoreMod,
-      }))
+      .then(([appMod, firestoreMod]) => ({ appMod, firestoreMod }))
       .catch((err) => {
-        sdkModulesPromise = null;
+        coreSdkPromise = null;
         throw err;
       });
   }
-  return sdkModulesPromise;
+  return coreSdkPromise;
 }
 
-async function getFirebaseInstances() {
+async function loadFirebaseMessagingModule() {
+  if (!messagingSdkPromise) {
+    const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+    messagingSdkPromise = import(`${base}/firebase-messaging.js`).catch((err) => {
+      messagingSdkPromise = null;
+      throw err;
+    });
+  }
+  return messagingSdkPromise;
+}
+
+async function getFirestoreInstance() {
   if (!isFirebaseConfigured()) return null;
-  const pushSupport = getWebPushSupportStatus();
-  if (!pushSupport.supported) return null;
-
-  if (!firebaseInstancesPromise) {
-    firebaseInstancesPromise = (async () => {
-      const { appMod, messagingMod, firestoreMod } = await loadFirebaseSdkModules();
-      const messagingOk = await messagingMod.isSupported().catch(() => false);
-      if (!messagingOk) return null;
-
+  if (!firestoreInstancePromise) {
+    firestoreInstancePromise = (async () => {
+      const { appMod, firestoreMod } = await loadFirebaseCoreModules();
       const existingApps = typeof appMod.getApps === 'function' ? appMod.getApps() : [];
-      const firebaseConfigObj = {
-        apiKey: FIREBASE_CONFIG.apiKey.trim(),
-        authDomain: FIREBASE_CONFIG.authDomain.trim(),
-        projectId: FIREBASE_CONFIG.projectId.trim(),
-        messagingSenderId: FIREBASE_CONFIG.messagingSenderId.trim(),
-        appId: FIREBASE_CONFIG.appId.trim(),
-      };
       const app =
-        existingApps.length > 0 ? appMod.getApp() : appMod.initializeApp(firebaseConfigObj);
+        existingApps.length > 0
+          ? appMod.getApp()
+          : appMod.initializeApp(getFirebaseClientOptions(FIREBASE_CONFIG));
 
       const databaseId = String(FIREBASE_CONFIG.firestoreDatabaseId || '').trim();
       const db =
         databaseId && databaseId !== '(default)'
           ? firestoreMod.getFirestore(app, databaseId)
           : firestoreMod.getFirestore(app);
-      const messaging = messagingMod.getMessaging(app);
 
-      return { app, db, messaging, messagingMod, firestoreMod };
-    })().catch(() => {
-      firebaseInstancesPromise = null;
+      return { app, db, firestoreMod };
+    })().catch((err) => {
+      firestoreInstancePromise = null;
+      console.warn('[myShift FCM] Gagal menginisialisasi Firestore:', err);
       return null;
     });
   }
+  return firestoreInstancePromise;
+}
 
-  return firebaseInstancesPromise;
+async function getWebMessagingInstance() {
+  if (!isFirebaseConfigured() || isNativeCapacitorAndroid()) return null;
+  const pushSupport = getWebPushSupportStatus();
+  if (!pushSupport.supported) return null;
+
+  if (!webMessagingInstancePromise) {
+    webMessagingInstancePromise = (async () => {
+      const [fsInst, messagingMod] = await Promise.all([
+        getFirestoreInstance(),
+        loadFirebaseMessagingModule(),
+      ]);
+      if (!fsInst) return null;
+      const messagingOk = await messagingMod.isSupported().catch(() => false);
+      if (!messagingOk) return null;
+
+      const messaging = messagingMod.getMessaging(fsInst.app);
+      return { messaging, messagingMod };
+    })().catch((err) => {
+      webMessagingInstancePromise = null;
+      console.warn('[myShift FCM] Web Push Messaging tidak tersedia:', err);
+      return null;
+    });
+  }
+  return webMessagingInstancePromise;
 }
 
 async function attachForegroundListenerIfReady() {
-  if (messagingListenerAttached || !isFirebaseConfigured()) return;
+  if (webMessagingListenerAttached || !isFirebaseConfigured() || isNativeCapacitorAndroid()) return;
   const pushSupport = getWebPushSupportStatus();
   if (!pushSupport.supported) return;
 
-  const instances = await getFirebaseInstances();
-  if (!instances || messagingListenerAttached) return;
+  const webMsg = await getWebMessagingInstance();
+  if (!webMsg || webMessagingListenerAttached) return;
 
   try {
-    instances.messagingMod.onMessage(instances.messaging, (payload) => {
+    webMsg.messagingMod.onMessage(webMsg.messaging, (payload) => {
       if (typeof foregroundHandler === 'function') {
         foregroundHandler(extractPushDetails(payload));
       }
     });
-    messagingListenerAttached = true;
-  } catch {
-    // Abaikan jika browser memblokir messaging saat latar belakang
+    webMessagingListenerAttached = true;
+  } catch (err) {
+    console.warn('[myShift FCM] Gagal memasang listener foreground web:', err);
   }
+}
+
+export function attachNativePushListeners() {
+  if (nativeListenersAttached) return;
+  const plugin = getNativePushPlugin();
+  if (!plugin || typeof plugin.addListener !== 'function') return;
+
+  try {
+    plugin.addListener('registration', (tokenObj) => {
+      const token = String(tokenObj?.value || '').trim();
+      if (!token) return;
+      saveStoredNativeToken(token);
+      if (typeof pendingNativeTokenResolve === 'function') {
+        const resolveFn = pendingNativeTokenResolve;
+        pendingNativeTokenResolve = null;
+        resolveFn(token);
+      }
+      reconcileFcmTarget().catch((err) => {
+        console.warn('[myShift FCM] Reconcile pasca registrasi native gagal:', err);
+      });
+    });
+
+    plugin.addListener('registrationError', (err) => {
+      console.warn('[myShift FCM] Registrasi PushNotifications native gagal:', err);
+      if (typeof pendingNativeTokenResolve === 'function') {
+        const resolveFn = pendingNativeTokenResolve;
+        pendingNativeTokenResolve = null;
+        resolveFn('');
+      }
+    });
+
+    plugin.addListener('pushNotificationReceived', (notification) => {
+      if (typeof foregroundHandler === 'function') {
+        foregroundHandler(extractPushDetails(notification));
+      }
+    });
+
+    plugin.addListener('pushNotificationActionPerformed', (action) => {
+      const detail = extractPushDetails(action?.notification || action);
+      if (typeof notificationActionHandler === 'function' && detail.dateKey) {
+        notificationActionHandler(detail.dateKey, detail.nik);
+      }
+    });
+
+    nativeListenersAttached = true;
+  } catch (err) {
+    console.warn('[myShift FCM] Gagal mendaftarkan listener native PushNotifications:', err);
+  }
+}
+
+async function resolveNativeFcmToken(timeoutMs = 8000) {
+  const plugin = getNativePushPlugin();
+  if (!plugin) {
+    throw new Error('native-push-plugin-unavailable');
+  }
+  attachNativePushListeners();
+
+  const cached = getStoredNativeToken();
+  if (cached) {
+    // Tetap segarkan registrasi di latar belakang tanpa memblokir
+    plugin.register().catch(() => {});
+    return cached;
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      if (pendingNativeTokenResolve === onToken) {
+        pendingNativeTokenResolve = null;
+      }
+      const latest = getStoredNativeToken();
+      if (latest) {
+        resolve(latest);
+      } else {
+        reject(new Error('native-token-timeout'));
+      }
+    }, timeoutMs);
+
+    const onToken = (token) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (token) {
+        resolve(token);
+      } else {
+        reject(new Error('native-token-empty'));
+      }
+    };
+
+    pendingNativeTokenResolve = onToken;
+    Promise.resolve(plugin.register()).catch((err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (pendingNativeTokenResolve === onToken) {
+        pendingNativeTokenResolve = null;
+      }
+      reject(err || new Error('native-register-failed'));
+    });
+  });
 }
 
 async function getActiveServiceWorkerRegistration() {
@@ -311,10 +568,20 @@ function scheduleBackgroundRetry() {
 }
 
 export async function reconcileFcmTarget() {
-  const support = getWebPushSupportStatus();
-  if (!isFirebaseConfigured() || !support.supported) {
-    return { status: 'skipped' };
+  if (!isFirebaseConfigured()) {
+    return { status: 'skipped', reason: 'firebase-unconfigured' };
   }
+
+  const isNative = isNativeCapacitorAndroid();
+  if (isNative) {
+    await refreshNativePushPermissionStatus();
+  }
+
+  const support = getWebPushSupportStatus();
+  if (!support.supported) {
+    return { status: 'skipped', reason: support.reason };
+  }
+
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     const cur = loadFcmSyncRecord();
     if (needsTargetReconcile(cur, support.permission)) {
@@ -337,30 +604,33 @@ export async function reconcileFcmTarget() {
       record.desiredEnabled &&
       Boolean(record.desiredNik) &&
       support.permission === 'granted' &&
-      latestStandaloneFlag;
+      (isNative || latestStandaloneFlag);
 
     if (!shouldBind && !record.syncedNik) {
       return { status: 'idle' };
     }
 
-    const instances = await getFirebaseInstances();
-    if (!instances) {
+    const fsInst = await getFirestoreInstance();
+    if (!fsInst) {
       scheduleBackgroundRetry();
-      return { status: 'unavailable' };
+      return { status: 'unavailable', reason: 'firestore-unavailable' };
     }
 
-    const { db, messaging, messagingMod, firestoreMod } = instances;
+    const { db, firestoreMod } = fsInst;
     const { doc, writeBatch, deleteDoc } = firestoreMod;
     const deviceId = record.deviceId || getOrCreateDeviceKey();
 
     if (!shouldBind) {
-      // Hapus ikatan NIK saat fitur dimatikan atau izin ditolak
       const targetIds = new Set();
-      if (record.syncedNik) targetIds.add(`${record.syncedNik}_${deviceId}`);
-      if (record.desiredNik && !record.desiredEnabled) targetIds.add(`${record.desiredNik}_${deviceId}`);
+      if (record.syncedNik) targetIds.add(buildFcmTargetDocId(record.syncedNik, deviceId));
+      if (record.desiredNik && !record.desiredEnabled) {
+        targetIds.add(buildFcmTargetDocId(record.desiredNik, deviceId));
+      }
 
       for (const docId of targetIds) {
-        await deleteDoc(doc(db, FCM_TARGETS_COLLECTION, docId));
+        if (docId) {
+          await deleteDoc(doc(db, FCM_TARGETS_COLLECTION, docId));
+        }
       }
 
       saveFcmSyncRecord({
@@ -374,19 +644,32 @@ export async function reconcileFcmTarget() {
       return { status: 'unbound' };
     }
 
-    await attachForegroundListenerIfReady();
-    const swReg = await getActiveServiceWorkerRegistration();
-    if (!swReg) {
-      throw new Error('sw-unavailable');
+    let token = '';
+    if (isNative) {
+      token = await resolveNativeFcmToken();
+    } else {
+      await attachForegroundListenerIfReady();
+      const webMsg = await getWebMessagingInstance();
+      if (!webMsg) {
+        throw new Error('web-messaging-unavailable');
+      }
+      const swReg = await getActiveServiceWorkerRegistration();
+      if (!swReg) {
+        throw new Error('sw-unavailable');
+      }
+      token = await webMsg.messagingMod.getToken(webMsg.messaging, {
+        vapidKey: FIREBASE_CONFIG.vapidKey.trim(),
+        serviceWorkerRegistration: swReg,
+      });
     }
-
-    const token = await messagingMod.getToken(messaging, {
-      vapidKey: FIREBASE_CONFIG.vapidKey.trim(),
-      serviceWorkerRegistration: swReg,
-    });
 
     if (!token) {
       throw new Error('token-empty');
+    }
+
+    const targetDocId = buildFcmTargetDocId(record.desiredNik, deviceId);
+    if (!targetDocId) {
+      throw new Error('target-doc-id-invalid');
     }
 
     if (record.syncedNik === record.desiredNik && record.syncedToken === token) {
@@ -396,28 +679,28 @@ export async function reconcileFcmTarget() {
         retryCount: 0,
         lastAttemptAt: Date.now(),
       });
-      return { status: 'up-to-date' };
+      return { status: 'up-to-date', nik: record.desiredNik, docId: targetDocId };
     }
 
     const batch = writeBatch(db);
     if (record.syncedNik && record.syncedNik !== record.desiredNik) {
-      batch.delete(doc(db, FCM_TARGETS_COLLECTION, `${record.syncedNik}_${deviceId}`));
+      const oldDocId = buildFcmTargetDocId(record.syncedNik, deviceId);
+      if (oldDocId) {
+        batch.delete(doc(db, FCM_TARGETS_COLLECTION, oldDocId));
+      }
     }
 
-    batch.set(
-      doc(db, FCM_TARGETS_COLLECTION, `${record.desiredNik}_${deviceId}`),
-      {
-        nik: record.desiredNik,
-        token,
-        deviceKey: deviceId,
-        enabled: true,
-        platform: detectPlatformLabel(latestStandaloneFlag),
-        appVersion: latestAppVersion,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    );
+    const targetPayload = buildFcmTargetPayload({
+      nik: record.desiredNik,
+      deviceKey: deviceId,
+      token,
+      enabled: true,
+      platform: detectPlatformLabel(latestStandaloneFlag),
+      appVersion: latestAppVersion,
+      now: new Date(),
+    });
 
+    batch.set(doc(db, FCM_TARGETS_COLLECTION, targetDocId), targetPayload, { merge: true });
     await batch.commit();
 
     saveFcmSyncRecord({
@@ -429,8 +712,9 @@ export async function reconcileFcmTarget() {
       lastAttemptAt: Date.now(),
     });
 
-    return { status: 'bound', nik: record.desiredNik };
-  } catch {
+    return { status: 'bound', nik: record.desiredNik, docId: targetDocId };
+  } catch (err) {
+    console.warn('[myShift FCM] Sinkronisasi target perangkat tertunda:', err?.message || err);
     const record = loadFcmSyncRecord();
     if (needsTargetReconcile(record, getWebPushSupportStatus().permission)) {
       saveFcmSyncRecord({
@@ -440,7 +724,7 @@ export async function reconcileFcmTarget() {
       });
       scheduleBackgroundRetry();
     }
-    return { status: 'deferred' };
+    return { status: 'deferred', error: err?.message || String(err) };
   } finally {
     isReconciling = false;
     if (hasQueuedReconcile) {
@@ -457,18 +741,17 @@ export async function syncFcmTarget({
   isStandalone = false,
 } = {}) {
   latestAppVersion = String(appVersion || 'v0.6.0');
-  latestStandaloneFlag = Boolean(isStandalone);
+  latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
   const prev = loadFcmSyncRecord();
+  const desiredEnabled = Boolean(enabled && cleanNik && latestStandaloneFlag);
   const next = {
     ...prev,
-    desiredEnabled: Boolean(enabled && cleanNik && latestStandaloneFlag),
+    desiredEnabled,
     desiredNik: cleanNik,
     retryCount:
-      prev.desiredNik !== cleanNik || prev.desiredEnabled !== Boolean(enabled && cleanNik)
-        ? 0
-        : prev.retryCount,
+      prev.desiredNik !== cleanNik || prev.desiredEnabled !== desiredEnabled ? 0 : prev.retryCount,
   };
   saveFcmSyncRecord(next);
 
@@ -476,6 +759,33 @@ export async function syncFcmTarget({
 }
 
 export async function requestPushPermissionSafely() {
+  if (isNativeCapacitorAndroid()) {
+    const plugin = getNativePushPlugin();
+    if (!plugin) return 'unsupported';
+    try {
+      let current = cachedNativePermission;
+      if (typeof plugin.checkPermissions === 'function') {
+        const res = await plugin.checkPermissions();
+        current = normalizePermissionState(res?.receive || 'default');
+      }
+      if (current === 'default' && typeof plugin.requestPermissions === 'function') {
+        const req = await plugin.requestPermissions();
+        current = normalizePermissionState(req?.receive || 'default');
+      }
+      cachedNativePermission = current;
+      if (current === 'granted') {
+        attachNativePushListeners();
+        plugin.register().catch((err) => {
+          console.warn('[myShift FCM] Gagal memanggil PushNotifications.register():', err);
+        });
+      }
+      return current;
+    } catch (err) {
+      console.warn('[myShift FCM] Gagal meminta izin PushNotifications native:', err);
+      return cachedNativePermission;
+    }
+  }
+
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
@@ -495,7 +805,7 @@ export async function requestPushPermissionSafely() {
         });
       }
     }
-    return result || 'default';
+    return normalizePermissionState(result || 'default');
   } catch {
     return getWebPushSupportStatus().permission;
   }
@@ -503,25 +813,42 @@ export async function requestPushPermissionSafely() {
 
 export function initFcmService({
   onForegroundMessage = null,
+  onNotificationAction = null,
   appVersion = 'v0.6.0',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
+  notificationActionHandler =
+    typeof onNotificationAction === 'function' ? onNotificationAction : null;
   latestAppVersion = String(appVersion || 'v0.6.0');
-  latestStandaloneFlag = Boolean(isStandalone);
+  latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {
     lifecycleListenersBound = true;
-    window.addEventListener('online', () => {
-      reconcileFcmTarget().catch(() => {});
-    });
-    if (typeof document !== 'undefined') {
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('online', () => {
+        reconcileFcmTarget().catch(() => {});
+      });
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           reconcileFcmTarget().catch(() => {});
         }
       });
     }
+  }
+
+  if (isNativeCapacitorAndroid()) {
+    attachNativePushListeners();
+    refreshNativePushPermissionStatus()
+      .then((perm) => {
+        if (perm === 'granted') {
+          reconcileFcmTarget().catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return;
   }
 
   if (latestStandaloneFlag && isFirebaseConfigured() && getWebPushSupportStatus().supported) {

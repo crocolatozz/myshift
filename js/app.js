@@ -42,14 +42,17 @@ import { getRoleIconName, iconSvg } from './icons.js';
 import {
   getWebPushSupportStatus,
   initFcmService,
+  refreshNativePushPermissionStatus,
   requestPushPermissionSafely,
   syncFcmTarget,
 } from './fcm-service.js';
 import {
+  getNativeLocalNotificationPermissionStatus,
   initLocalShiftNotificationTapHandler,
   isNativeAndroidApp,
   requestLocalNotificationPermissionIfNative,
   rescheduleLocalShiftNotifications,
+  showNativeImmediateNotification,
 } from './local-shift-notifier.js';
 import {
   applyThemeAttributes,
@@ -83,6 +86,7 @@ let toastTimer = null;
 let splashDismissed = false;
 let deferredInstallPrompt = null;
 let lastHandledPushStamp = { sig: '', at: 0 };
+let cachedNativePermissionStatus = 'default';
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -163,7 +167,29 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
    Notification API & Safe H-1 / Change Alert Helpers
    ========================================================================== */
 
+async function refreshNativePermissionCache() {
+  if (!isNativeAndroidApp()) return getWebPushSupportStatus().permission;
+  const [localPerm, pushPerm] = await Promise.all([
+    getNativeLocalNotificationPermissionStatus().catch(() => null),
+    refreshNativePushPermissionStatus().catch(() => null),
+  ]);
+  const nextPerm =
+    localPerm === 'granted' || pushPerm === 'granted'
+      ? 'granted'
+      : localPerm === 'denied' || pushPerm === 'denied'
+        ? 'denied'
+        : localPerm || pushPerm || 'default';
+  if (nextPerm !== cachedNativePermissionStatus) {
+    cachedNativePermissionStatus = nextPerm;
+    render();
+  }
+  return cachedNativePermissionStatus;
+}
+
 function getNotificationPermissionStatus() {
+  if (isNativeAndroidApp()) {
+    return cachedNativePermissionStatus;
+  }
   return getWebPushSupportStatus().permission;
 }
 
@@ -216,9 +242,20 @@ async function requestNotificationPermissionSafely() {
     return 'unsupported';
   }
   try {
-    const nativePerm = await requestLocalNotificationPermissionIfNative();
-    const result =
-      nativePerm || (await requestPushPermissionSafely());
+    let result = 'default';
+    if (isNativeAndroidApp()) {
+      const localPerm = await requestLocalNotificationPermissionIfNative();
+      const pushPerm = await requestPushPermissionSafely();
+      result =
+        localPerm === 'granted' || pushPerm === 'granted'
+          ? 'granted'
+          : localPerm === 'denied' || pushPerm === 'denied'
+            ? 'denied'
+            : localPerm || pushPerm || 'default';
+      cachedNativePermissionStatus = result;
+    } else {
+      result = await requestPushPermissionSafely();
+    }
 
     if (result === 'granted') {
       showToast('success', 'Izin notifikasi berhasil diaktifkan.');
@@ -250,6 +287,18 @@ async function requestNotificationPermissionSafely() {
 async function showSystemNotification(title, body, data = {}) {
   if (getNotificationPermissionStatus() !== 'granted') return;
   const dateKey = data && typeof data.dateKey === 'string' ? data.dateKey : '';
+  const targetNik = data?.nik || state.lockedNik || '';
+
+  if (isNativeAndroidApp()) {
+    await showNativeImmediateNotification({
+      title,
+      body,
+      dateKey,
+      nik: targetNik,
+    });
+    return;
+  }
+
   const options = {
     body,
     icon: './assets/icons/icon-192.png?v=0.6.0',
@@ -257,7 +306,7 @@ async function showSystemNotification(title, body, data = {}) {
     tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
     data: {
       dateKey,
-      nik: data?.nik || state.lockedNik || '',
+      nik: targetNik,
     },
   };
   try {
@@ -337,7 +386,13 @@ function handleIncomingPushMessage(detail) {
 }
 
 function checkHMinus1Reminder() {
-  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik || !state.notifyHMinus1) {
+  if (
+    isNativeAndroidApp() ||
+    !isStandalonePwa() ||
+    !state.setupCompleted ||
+    !state.lockedNik ||
+    !state.notifyHMinus1
+  ) {
     return;
   }
   const person = getPersonnelByNik(state.lockedNik, hubData);
@@ -350,7 +405,14 @@ function checkHMinus1Reminder() {
   if (!isMonthPublished(year, monthIndex, hubData)) return;
 
   const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
-  if (!detail.published || !detail.code) return;
+  if (
+    !detail.published ||
+    !detail.code ||
+    detail.category === 'OFF' ||
+    detail.category === 'NONE'
+  ) {
+    return;
+  }
 
   const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
   const labelText = cleanDesc ? `${detail.code} (${cleanDesc})` : detail.code;
@@ -359,7 +421,10 @@ function checkHMinus1Reminder() {
 
   updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
   showToast('info', `Pengingat H-1: ${body}`);
-  showSystemNotification('Pengingat Shift Besok', body);
+  showSystemNotification('Pengingat Shift Besok', body, {
+    dateKey: tomorrowKey,
+    nik: person.nik,
+  });
 }
 
 /* ==========================================================================
@@ -2484,8 +2549,8 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.6.0)
-if ('serviceWorker' in navigator) {
+// Service Worker registration & incoming push / notification click bridge (v0.6.0, non-native PWA only)
+if ('serviceWorker' in navigator && !isNativeAndroidApp()) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     const msg = event?.data;
     if (!msg || typeof msg !== 'object') return;
@@ -2529,10 +2594,19 @@ requestAnimationFrame(revealAppFromSplash);
 if (isStandalonePwa()) {
   initFcmService({
     onForegroundMessage: handleIncomingPushMessage,
+    onNotificationAction: openDateFromNotification,
     appVersion: APP_VERSION,
     isStandalone: true,
   });
   initLocalShiftNotificationTapHandler(openDateFromNotification);
+  if (isNativeAndroidApp()) {
+    refreshNativePermissionCache().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        refreshNativePermissionCache().catch(() => {});
+      }
+    });
+  }
   if (state.setupCompleted && state.lockedNik) {
     syncPushTargetFromState();
     syncLocalShiftReminders();
