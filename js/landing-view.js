@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.5)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.7)
  */
 
 export const APK_DOWNLOAD_URL =
@@ -220,7 +220,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
   return `
     <div class="lp-shot-stage">
       <img
-        src="./assets/previews/${darkSrc}?v=0.7.5"
+        src="./assets/previews/${darkSrc}?v=0.7.7"
         alt="${altDark}"
         width="810"
         height="1722"
@@ -229,7 +229,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
         decoding="async"
       />
       <img
-        src="./assets/previews/${lightSrc}?v=0.7.5"
+        src="./assets/previews/${lightSrc}?v=0.7.7"
         alt="${altLight}"
         width="810"
         height="1722"
@@ -369,7 +369,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.5" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.7" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -378,7 +378,11 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
             <a href="#fitur" class="lp-nav-link">Fitur</a>
             <a href="#instalasi" class="lp-nav-link">Cara Pasang</a>
           </nav>
-          <span class="lp-header-spacer" aria-hidden="true"></span>
+          <div class="lp-header-right">
+            <span class="lp-urea-mark" title="Urea 1B">
+              <img src="./assets/icons/urea1b-logo.svg?v=0.7.7" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
+            </span>
+          </div>
         </div>
       </header>
 
@@ -390,26 +394,10 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
               Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; <span class="lp-nowrap">Praktis<span class="lp-hero-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8 12.4l2.7 2.7 5.5-5.8" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
             </h1>
             <p class="lp-hero-desc">
-              Pantau kalender shift bulanan, rotasi tahunan, perubahan resmi, dan pengingat shift H-1 langsung dari HP.
+              Pantau kalender shift bulanan, rotasi tahunan, perubahan jadwal shift, dan pengingat shift H-1 langsung dari HP.
             </p>
             <div class="lp-hero-actions">
               ${heroCtaHtml}
-            </div>
-          </div>
-
-          <div class="lp-hero-visual">
-            <div class="lp-phone-shell" aria-label="Pratinjau antarmuka Shift Bulanan myShift">
-              <div class="lp-hero-shot-wrap">
-                <img
-                  src="./assets/previews/monthly-dark.webp?v=0.7.5"
-                  alt="Tampilan aplikasi myShift tab Shift Bulanan dalam mode gelap"
-                  width="810"
-                  height="1722"
-                  class="lp-shot-img"
-                  loading="eager"
-                  decoding="async"
-                />
-              </div>
             </div>
           </div>
         </section>
@@ -468,41 +456,12 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                     Ketuk tanggal untuk melihat status shift, jam kerja, dan riwayat perubahan.
                   </p>
                 </div>
-                <div class="lp-mockup-frame lp-mockup-frame--sheet">
-                  <div class="mk-sheet">
-                    <div class="mk-handle" aria-hidden="true"></div>
-                    <div class="mk-sheet-head">
-                      <strong class="mono" style="font-size:13.5px;">01/01/2027</strong>
-                      <span class="mk-close-x" aria-hidden="true">×</span>
-                    </div>
-                    <div class="mk-kv-row">
-                      <span class="mk-kv-label">Status Shift</span>
-                      <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;">
-                        <span class="mk-pill cat-I">I</span> Lembur Pagi
-                      </span>
-                    </div>
-                    <div class="mk-kv-row">
-                      <span class="mk-kv-label">Jam Kerja</span>
-                      <strong class="mono">07:00 – 19:00</strong>
-                    </div>
-                    <div class="mk-kv-row">
-                      <span class="mk-kv-label">Jadwal Awal</span>
-                      <span class="mk-pill cat-OFF">OFF</span>
-                    </div>
-                    <div class="mk-kv-row">
-                      <span class="mk-kv-label">Data Asli</span>
-                      <strong class="mono">I</strong>
-                    </div>
-                    <div class="mk-kv-row">
-                      <span class="mono mk-kv-label" style="font-size:11.5px;">Diubah 29/12/2026 08:15</span>
-                      <span style="display:inline-flex;align-items:center;gap:4px;">
-                        <span class="mk-pill cat-OFF">OFF</span>
-                        <span>→</span>
-                        <span class="mk-pill cat-I">I</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                ${renderPreviewScreenshotPairHtml({
+                  darkSrc: 'detail-tanggal-dark.webp',
+                  lightSrc: 'detail-tanggal-light.webp',
+                  altDark: 'Tampilan Detail Tanggal myShift mode gelap',
+                  altLight: 'Tampilan Detail Tanggal myShift mode terang',
+                })}
               </article>
 
               <article class="lp-gallery-card" data-preview-slot="yearly-rotation">
@@ -587,7 +546,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                 <h3 class="lp-feature-title">Kalender Shift Bulanan</h3>
               </div>
               <p class="lp-feature-desc">
-                Terhubung langsung ke spreadsheet resmi lengkap dengan kode shift, lembur, dan cuti.
+                Terhubung langsung ke spreadsheet jadwal shift lengkap dengan kode shift, lembur, dan cuti.
               </p>
             </article>
             <article class="lp-feature-item">

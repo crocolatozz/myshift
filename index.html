@@ -23,9 +23,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="myShift" />
     <meta name="theme-color" content="#090a0b" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.5" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.5" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.5" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.7" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.7" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.7" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,7 +33,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/landing.css?v=0.7.5" />
+    <link rel="stylesheet" href="./css/landing.css?v=0.7.7" />
     <script>
       // 1. Jika dibuka sebagai aplikasi terpasang (PWA standalone / APK Capacitor) di top-level window, arahkan langsung ke ./app.html tanpa loop.
       // 2. Di AI Studio Vite dev preview, bersihkan Service Worker lama agar CSS tidak tertimpa modul JS HMR (plain HTML).
@@ -70,8 +70,8 @@
                     });
                   }
                 }).finally(function () {
-                  if (!window.sessionStorage.getItem('myshift_sw_purged_v075')) {
-                    window.sessionStorage.setItem('myshift_sw_purged_v075', '1');
+                  if (!window.sessionStorage.getItem('myshift_sw_purged_v077')) {
+                    window.sessionStorage.setItem('myshift_sw_purged_v077', '1');
                     window.location.reload();
                   }
                 });
@@ -87,7 +87,7 @@
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.5" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.7" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -96,7 +96,11 @@
             <a href="#fitur" class="lp-nav-link">Fitur</a>
             <a href="#instalasi" class="lp-nav-link">Cara Pasang</a>
           </nav>
-          <span class="lp-header-spacer" aria-hidden="true"></span>
+          <div class="lp-header-right">
+            <span class="lp-urea-mark" title="Urea 1B">
+              <img src="./assets/icons/urea1b-logo.svg?v=0.7.7" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
+            </span>
+          </div>
         </div>
       </header>
 
@@ -107,7 +111,7 @@
               Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; <span class="lp-nowrap">Praktis<span class="lp-hero-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8 12.4l2.7 2.7 5.5-5.8" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
             </h1>
             <p class="lp-hero-desc">
-              Pantau jadwal shift bulanan dan tahunan, perubahan resmi, serta pengingat shift H-1 langsung dari HP.
+              Pantau kalender shift bulanan, rotasi tahunan, perubahan jadwal shift, dan pengingat shift H-1 langsung dari HP.
             </p>
             <div class="lp-hero-actions">
               <a href="https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk" download="myShift.apk" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>

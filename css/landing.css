@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Browser Landing Page Stylesheet (v0.7.5)
+   myShift — Browser Landing Page Stylesheet (v0.7.7)
    Pure CSS, Carbon Dark Page + Real Screenshot Previews + Carousel
    ========================================================================== */
 
@@ -24,86 +24,6 @@
   --lp-accent-soft: rgba(16, 185, 129, 0.14);
   --lp-accent-text: #f8fafc;
   --lp-backdrop: rgba(0, 0, 0, 0.74);
-
-  /* Mockup Frame Defaults (Dark) — Scoped Only to Preview Mockups */
-  --mk-bg: #090a0b;
-  --mk-surface: #111317;
-  --mk-surface-elevated: #181b20;
-  --mk-today: #1e232b;
-  --mk-border: rgba(255, 255, 255, 0.09);
-  --mk-border-strong: rgba(255, 255, 255, 0.18);
-  --mk-text: #f8fafc;
-  --mk-text-secondary: #94a3b8;
-  --mk-text-muted: #64748b;
-  --mk-accent: #10b981;
-  --mk-accent-text: #f1f5f9;
-  --mk-holiday: #fb7185;
-  --mk-red-dot: #f87171;
-
-  --mk-shift-p-bg: #11422c;
-  --mk-shift-p-text: #a7f3d0;
-  --mk-shift-p-border: rgba(52, 211, 153, 0.56);
-
-  --mk-shift-i-bg: #065f46;
-  --mk-shift-i-text: #ecfdf5;
-  --mk-shift-i-border: rgba(110, 231, 183, 0.72);
-
-  --mk-shift-s-bg: #58290f;
-  --mk-shift-s-text: #ffedd5;
-  --mk-shift-s-border: rgba(251, 146, 60, 0.58);
-
-  --mk-shift-m-bg: #3e1b66;
-  --mk-shift-m-text: #f3e8ff;
-  --mk-shift-m-border: rgba(192, 132, 252, 0.58);
-
-  --mk-shift-ii-bg: #5b21b6;
-  --mk-shift-ii-text: #f5f3ff;
-  --mk-shift-ii-border: rgba(221, 214, 254, 0.72);
-
-  --mk-shift-off-bg: #5c162b;
-  --mk-shift-off-text: #ffe4e6;
-  --mk-shift-off-border: rgba(251, 113, 133, 0.6);
-}
-
-/* Scoped Light Theme ONLY on Live Preview Cards (Zero #ffffff) */
-[data-lp-preview-theme='light'] .lp-mockup-frame {
-  --mk-bg: #eef2f6;
-  --mk-surface: #f7f9fc;
-  --mk-surface-elevated: #e5ebf2;
-  --mk-today: #dfe7f2;
-  --mk-border: #d5dee8;
-  --mk-border-strong: #b6c4d4;
-  --mk-text: #0f172a;
-  --mk-text-secondary: #475569;
-  --mk-text-muted: #64748b;
-  --mk-accent: #059669;
-  --mk-accent-text: #f7f9fc;
-  --mk-holiday: #e11d48;
-  --mk-red-dot: #ef4444;
-
-  --mk-shift-p-bg: #d1fae5;
-  --mk-shift-p-text: #065f46;
-  --mk-shift-p-border: #a7f3d0;
-
-  --mk-shift-i-bg: #6ee7b7;
-  --mk-shift-i-text: #064e3b;
-  --mk-shift-i-border: #34d399;
-
-  --mk-shift-s-bg: #fed7aa;
-  --mk-shift-s-text: #9a3412;
-  --mk-shift-s-border: #fdba74;
-
-  --mk-shift-m-bg: #e9d5ff;
-  --mk-shift-m-text: #581c87;
-  --mk-shift-m-border: #d8b4fe;
-
-  --mk-shift-ii-bg: #c4b5fd;
-  --mk-shift-ii-text: #3b0764;
-  --mk-shift-ii-border: #a78bfa;
-
-  --mk-shift-off-bg: #fecdd3;
-  --mk-shift-off-text: #9f1239;
-  --mk-shift-off-border: #fda4af;
 }
 
 .lp-page *,
@@ -247,8 +167,29 @@ html.lp-standalone-doc body.lp-modal-open {
   text-underline-offset: 6px;
 }
 
-.lp-header-spacer {
-  display: none;
+.lp-header-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.lp-urea-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.lp-urea-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 9999px;
 }
 
 /* Container & Section Rhythm */
@@ -390,31 +331,6 @@ html.lp-standalone-doc body.lp-modal-open {
 
 .lp-btn-secondary:active {
   transform: scale(0.97);
-}
-
-/* Hero Device Frame */
-.lp-hero-visual {
-  display: flex;
-  justify-content: center;
-}
-
-.lp-phone-shell {
-  width: 100%;
-  max-width: 300px;
-  background: var(--lp-surface);
-  border: 1px solid var(--lp-border-strong);
-  border-radius: 26px;
-  overflow: hidden;
-  padding: 10px;
-}
-
-.lp-hero-shot-wrap {
-  width: 100%;
-  aspect-ratio: 810 / 1722;
-  border-radius: 17px;
-  overflow: hidden;
-  border: 1px solid var(--lp-border);
-  background: var(--lp-bg);
 }
 
 .lp-section-head {
@@ -717,105 +633,6 @@ html.lp-standalone-doc body.lp-modal-open {
 
 [data-lp-preview-theme='light'] .lp-shot-img--light {
   opacity: 1;
-}
-
-.lp-mockup-frame {
-  background: var(--mk-bg);
-  color: var(--mk-text);
-  border: 1px solid var(--mk-border);
-  border-radius: 14px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.lp-gallery-card .lp-mockup-frame {
-  flex: 1;
-}
-
-.lp-mockup-frame--sheet {
-  justify-content: center;
-}
-
-.mk-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 6px;
-  border-radius: 5px;
-  border: 1px solid transparent;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.mk-pill.cat-I { background: var(--mk-shift-i-bg); color: var(--mk-shift-i-text); border-color: var(--mk-shift-i-border); }
-.mk-pill.cat-OFF { background: var(--mk-shift-off-bg); color: var(--mk-shift-off-text); border-color: var(--mk-shift-off-border); }
-
-/* Mockup Bottom Sheet (Detail Tanggal) */
-.mk-sheet {
-  background: var(--mk-surface);
-  border: 1px solid var(--mk-border-strong);
-  border-radius: 18px 18px 10px 10px;
-  padding: 10px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: var(--mk-text);
-}
-
-.mk-handle {
-  width: 34px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--mk-border-strong);
-  margin: 0 auto 2px;
-}
-
-.mk-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 2px;
-}
-
-.mk-close-x {
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  background: var(--mk-surface-elevated);
-  color: var(--mk-text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.mk-kv-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: var(--mk-surface-elevated);
-  font-size: 12px;
-  color: var(--mk-text);
-}
-
-.mk-kv-label {
-  color: var(--mk-text-secondary);
-}
-
-.mk-kv-row .mk-pill {
-  width: auto;
-  padding: 3px 8px;
 }
 
 /* Numbered Features — Mobile Horizontal Scroll Snap with Right Peek */
@@ -1149,16 +966,13 @@ html.lp-standalone-doc body.lp-modal-open {
     display: flex;
   }
 
-  .lp-header-spacer {
-    display: block;
+  .lp-header-right {
     width: 108px;
-    flex-shrink: 0;
   }
 
   .lp-hero {
-    padding: 52px 0 60px;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 44px;
+    padding: 52px 0 56px;
+    max-width: 760px;
   }
 
   .lp-gallery-card {
