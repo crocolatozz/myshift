@@ -1,5 +1,5 @@
 /**
- * myShift — Local Shift Reminder Scheduler (v0.7.7)
+ * myShift — Local Shift Reminder Scheduler (v0.7.8)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
  * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
  * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
@@ -20,7 +20,7 @@ import {
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
 export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift-schedule-updates';
-const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_7_7';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_7_8';
 const REMINDER_ID_MIN = 600000;
 const REMINDER_ID_MAX = 699999;
 const INSTANT_NOTIF_BASE_ID = 699900;

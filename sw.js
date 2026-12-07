@@ -1,12 +1,12 @@
-const CACHE_NAME = 'myshift-urea1b-v0.7.7';
+const CACHE_NAME = 'myshift-urea1b-v0.7.8';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.7.7',
-  './css/landing.css?v=0.7.7',
+  './css/styles.css?v=0.7.8',
+  './css/landing.css?v=0.7.8',
   './js/app.js',
   './js/data.js',
   './js/icons.js',

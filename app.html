@@ -25,7 +25,7 @@
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090a0b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#090a0b" id="meta-theme-color" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.7" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.8" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.7" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.7" />
     <!-- Custom Splash Screen Khusus iOS PWA Ter-Install (Baseline iPhone 13: 1170x2532+, Ikon 264px @3x = 88px CSS) -->
@@ -94,6 +94,7 @@
             document.documentElement.classList.add('skip-custom-splash');
           }
           var savedRaw =
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_8') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_7_7') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_7_6') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_7_5') ||

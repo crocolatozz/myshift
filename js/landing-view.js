@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.7)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.8)
  */
 
 export const APK_DOWNLOAD_URL =
@@ -220,7 +220,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
   return `
     <div class="lp-shot-stage">
       <img
-        src="./assets/previews/${darkSrc}?v=0.7.7"
+        src="./assets/previews/${darkSrc}?v=0.7.8"
         alt="${altDark}"
         width="810"
         height="1722"
@@ -229,7 +229,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
         decoding="async"
       />
       <img
-        src="./assets/previews/${lightSrc}?v=0.7.7"
+        src="./assets/previews/${lightSrc}?v=0.7.8"
         alt="${altLight}"
         width="810"
         height="1722"
@@ -237,6 +237,56 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
         loading="eager"
         decoding="async"
       />
+    </div>
+  `;
+}
+
+function renderHeroMonthlyPreviewHtml() {
+  return `
+    <div class="lp-hero-preview" id="lp-hero-preview" data-lp-preview-theme="dark" aria-hidden="true">
+      <div class="lp-hero-preview-frame">
+        <div class="lp-hero-shot-sharp">
+          <img
+            src="./assets/previews/monthly-dark.webp?v=0.7.8"
+            alt=""
+            width="810"
+            height="1722"
+            class="lp-hero-shot-img lp-shot-img--dark"
+            loading="eager"
+            decoding="async"
+          />
+          <img
+            src="./assets/previews/monthly-light.webp?v=0.7.8"
+            alt=""
+            width="810"
+            height="1722"
+            class="lp-hero-shot-img lp-shot-img--light"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div class="lp-hero-shot-blur">
+          <img
+            src="./assets/previews/monthly-dark.webp?v=0.7.8"
+            alt=""
+            width="810"
+            height="1722"
+            class="lp-hero-shot-img lp-shot-img--dark"
+            loading="eager"
+            decoding="async"
+          />
+          <img
+            src="./assets/previews/monthly-light.webp?v=0.7.8"
+            alt=""
+            width="810"
+            height="1722"
+            class="lp-hero-shot-img lp-shot-img--light"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div class="lp-hero-preview-fade"></div>
+      </div>
     </div>
   `;
 }
@@ -306,7 +356,7 @@ export function renderGuideModalMarkup(guideType = 'android') {
        <a href="${APK_RELEASES_FALLBACK_URL}" target="_blank" rel="noopener noreferrer" class="lp-btn-secondary" data-lp-releases-fallback>
          Halaman Unduhan
        </a>`
-    : `<a href="./app.html" class="lp-btn-primary">Buka Aplikasi Web</a>`;
+    : '';
 
   return `
     <div class="lp-modal-backdrop" id="lp-guide-backdrop" role="dialog" aria-modal="true" aria-labelledby="lp-modal-title">
@@ -330,7 +380,7 @@ export function renderGuideModalMarkup(guideType = 'android') {
           <div class="lp-modal-note">${noteText}</div>
           <div class="lp-modal-actions">
             ${primaryAction}
-            <button type="button" class="lp-btn-secondary" data-lp-close-modal>Tutup</button>
+            <button type="button" class="lp-btn-secondary${isIos ? ' lp-btn-full' : ''}" data-lp-close-modal>Tutup</button>
           </div>
         </div>
       </div>
@@ -347,7 +397,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
           <path d="M16.365 12.64c-.022-2.29 1.87-3.394 1.955-3.448-1.066-1.56-2.724-1.773-3.314-1.797-1.408-.143-2.752.83-3.467.83-.715 0-1.82-.81-2.993-.788-1.54.023-2.962.896-3.755 2.277-1.602 2.779-.41 6.895 1.15 9.148.763 1.103 1.672 2.342 2.866 2.297 1.15-.046 1.585-.744 2.976-.744 1.39 0 1.782.744 2.995.721 1.238-.022 2.021-1.124 2.778-2.231.876-1.281 1.237-2.521 1.258-2.585-.027-.012-2.426-.931-2.449-3.68zM14.084 6.134c.635-.77 1.063-1.84.946-2.909-.916.037-2.024.61-2.681 1.379-.588.68-1.104 1.77-.965 2.815 1.021.079 2.065-.517 2.7-1.285z"/>
         </svg>
-        <span>Panduan Pasang PWA</span>
+        <span>Pasang di iPhone</span>
       </button>
     `
     : `
@@ -369,7 +419,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.7" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.8" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -380,7 +430,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
           </nav>
           <div class="lp-header-right">
             <span class="lp-urea-mark" title="Urea 1B">
-              <img src="./assets/icons/urea1b-logo.svg?v=0.7.7" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
+              <img src="./assets/icons/urea1b-logo.svg?v=0.7.8" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
             </span>
           </div>
         </div>
@@ -400,6 +450,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
               ${heroCtaHtml}
             </div>
           </div>
+          ${renderHeroMonthlyPreviewHtml()}
         </section>
 
         <!-- Bagian Tengah 1: Galeri Tampilan Aplikasi Horizontal Carousel + SVG Theme Switcher -->
@@ -664,9 +715,9 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
 
 export function applyLandingPreviewTheme(mode, containerEl = document) {
   const resolved = mode === 'light' ? 'light' : 'dark';
-  const scopeTargets = containerEl.querySelectorAll('.lp-gallery-grid');
-  scopeTargets.forEach((grid) => {
-    grid.setAttribute('data-lp-preview-theme', resolved);
+  const scopeTargets = containerEl.querySelectorAll('[data-lp-preview-theme]');
+  scopeTargets.forEach((target) => {
+    target.setAttribute('data-lp-preview-theme', resolved);
   });
 
   const buttons = containerEl.querySelectorAll('[data-lp-set-theme]');
@@ -690,6 +741,21 @@ function bindGalleryCarousel(containerEl) {
   let activeIdx = 0;
   let rafId = 0;
 
+  const getMaxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+  const usesProportionalDesktopStops = () => {
+    const maxScroll = getMaxScroll();
+    const lastOffset = cards[cards.length - 1].offsetLeft - track.offsetLeft;
+    return maxScroll > 0 && lastOffset - maxScroll > (cards[0].offsetWidth || 280) * 0.45;
+  };
+  const getTargetLeft = (idx) => {
+    const maxScroll = getMaxScroll();
+    if (maxScroll <= 0) return 0;
+    if (usesProportionalDesktopStops()) {
+      return Math.round((idx / Math.max(1, cards.length - 1)) * maxScroll);
+    }
+    return Math.min(maxScroll, cards[idx].offsetLeft - track.offsetLeft);
+  };
+
   const updateControls = (idx) => {
     activeIdx = Math.max(0, Math.min(cards.length - 1, idx));
     dots.forEach((dot, i) => {
@@ -710,19 +776,28 @@ function bindGalleryCarousel(containerEl) {
     const clamped = Math.max(0, Math.min(cards.length - 1, idx));
     const card = cards[clamped];
     if (!card) return;
-    const targetLeft = card.offsetLeft - track.offsetLeft;
-    track.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    track.scrollTo({ left: getTargetLeft(clamped), behavior: 'smooth' });
     updateControls(clamped);
   };
 
   const syncFromScroll = () => {
     rafId = 0;
     const left = track.scrollLeft;
+    const maxScroll = getMaxScroll();
+    if (maxScroll <= 0) {
+      updateControls(0);
+      return;
+    }
+    if (usesProportionalDesktopStops()) {
+      const ratioIdx = Math.round((left / maxScroll) * (cards.length - 1));
+      updateControls(ratioIdx);
+      return;
+    }
     let closestIdx = 0;
     let minDist = Infinity;
-    cards.forEach((card, i) => {
-      const cardLeft = card.offsetLeft - track.offsetLeft;
-      const dist = Math.abs(cardLeft - left);
+    cards.forEach((_, i) => {
+      const targetLeft = getTargetLeft(i);
+      const dist = Math.abs(targetLeft - left);
       if (dist < minDist) {
         minDist = dist;
         closestIdx = i;
