@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.0)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.1)
    ========================================================================== */
 
 :root {
@@ -552,7 +552,8 @@ body.is-history-page .main-content {
   margin-bottom: 8px;
 }
 
-.ptr-indicator.is-ready {
+.ptr-indicator.is-ready,
+.ptr-indicator.is-syncing {
   color: var(--accent-emerald);
 }
 

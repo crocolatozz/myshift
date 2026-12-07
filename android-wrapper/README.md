@@ -1,4 +1,4 @@
-# myShift Android APK (`com.urea1b.myshift` · `v0.7.0`)
+# myShift Android APK (`com.urea1b.myshift` · `v0.7.1`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
 - Pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`, melewati `OFF` / `ND` / cuti).

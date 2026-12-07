@@ -1,9 +1,15 @@
 /**
- * myShift — Landing Page View, Full 1-Month Previews & OS Guide Modals (v0.7.0)
+ * myShift — Landing Page View, Full 1-Month Previews & OS Guide Modals (v0.7.1)
  */
 
-// Opsional: isi URL langsung berkas APK jika di-host di luar GitHub Releases repo ini
+// Opsional: isi URL langsung berkas .apk (mis. './assets/apk/myShift.apk' atau CDN langsung)
 export const APK_DOWNLOAD_URL = '';
+export const APK_FILE_NAME = 'myShift-v0.7.1.apk';
+const LOCAL_APK_CANDIDATES = [
+  './assets/apk/myShift.apk',
+  './assets/myShift.apk',
+  './myShift.apk',
+];
 
 const ROTATION_CYCLE_28 = [
   'P', 'P', 'S', 'S', 'M', 'M', 'OFF', 'OFF',
@@ -41,10 +47,14 @@ export function detectLandingPlatform(uaInput = null, platformInput = null, maxT
   }
 }
 
-export function resolveApkDownloadUrl(locationLike = null) {
-  if (APK_DOWNLOAD_URL && /^https?:\/\//i.test(APK_DOWNLOAD_URL.trim())) {
+export function resolveApkDownloadUrl() {
+  if (APK_DOWNLOAD_URL && APK_DOWNLOAD_URL.trim()) {
     return APK_DOWNLOAD_URL.trim();
   }
+  return '';
+}
+
+function resolveGithubReleaseAssetDownloadUrl(locationLike = null) {
   try {
     const loc = locationLike || (typeof window !== 'undefined' ? window.location : null);
     if (!loc || !loc.hostname) return '';
@@ -56,13 +66,59 @@ export function resolveApkDownloadUrl(locationLike = null) {
         .filter(Boolean);
       const repo = segments[0] || '';
       if (owner && repo) {
-        return `https://github.com/${owner}/${repo}/releases/latest`;
+        return `https://github.com/${owner}/${repo}/releases/latest/download/myShift.apk`;
       }
     }
   } catch {
     // Abaikan jika location tidak tersedia
   }
   return '';
+}
+
+async function probeLocalApkAsset() {
+  if (typeof fetch !== 'function') return '';
+  for (const candidate of LOCAL_APK_CANDIDATES) {
+    try {
+      const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
+      const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && !contentType.includes('text/html')) {
+        return candidate;
+      }
+    } catch {
+      // Lanjut cek kandidat berikutnya
+    }
+  }
+  return '';
+}
+
+function triggerAnchorDownload(url) {
+  if (typeof document === 'undefined' || !url) return false;
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', APK_FILE_NAME);
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return true;
+}
+
+function triggerBackgroundIframeDownload(url) {
+  if (typeof document === 'undefined' || !url) return false;
+  const iframe = document.createElement('iframe');
+  iframe.style.display = 'none';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.src = url;
+  document.body.appendChild(iframe);
+  setTimeout(() => {
+    try {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    } catch {
+      // Abaikan cleanup error
+    }
+  }, 15000);
+  return true;
 }
 
 function lpInlineSvg(name, size = 15) {
@@ -247,11 +303,11 @@ export function renderGuideModalMarkup(guideType = 'android', apkUrl = '') {
     ? 'Di iPhone, notifikasi jadwal baru bisa aktif setelah myShift ditambahkan ke Layar Utama melalui Safari.'
     : 'Setelah APK terpasang, pastikan izin notifikasi disetujui agar pengingat shift H-1 (12 jam & 8 jam sebelum masuk) berjalan otomatis.';
 
-  const primaryAction = !isIos && apkUrl
-    ? `<a href="${apkUrl}" target="_blank" rel="noopener noreferrer" class="lp-btn-primary">
+  const primaryAction = !isIos
+    ? `<button type="button" class="lp-btn-primary" data-lp-download-apk>
          ${lpInlineSvg('dl', 17)}
-         <span>Buka Unduhan APK</span>
-       </a>`
+         <span>Download APK</span>
+       </button>`
     : `<a href="./app.html" class="lp-btn-primary">Buka Aplikasi Web</a>`;
 
   return `
@@ -298,42 +354,8 @@ export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl
         <span>Panduan Pasang PWA</span>
       </button>
     `
-    : apkUrl
-      ? `
-        <a id="lp-hero-cta" class="lp-btn-primary" href="${apkUrl}" target="_blank" rel="noopener noreferrer" data-lp-open-guide="android">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-            <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Download APK</span>
-        </a>
-      `
-      : `
-        <button type="button" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-            <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Download APK</span>
-        </button>
-      `;
-
-  const heroMetaNote = isIos
-    ? '<span>Pasang lewat Safari agar myShift terbuka layar penuh langsung dari Layar Utama iPhone.</span>'
-    : '<span>Aplikasi Android siap dengan notifikasi perubahan jadwal dan pengingat shift H-1 otomatis.</span>';
-
-  const apkBoxBtnHtml = apkUrl
-    ? `
-      <a class="lp-btn-primary" href="${apkUrl}" target="_blank" rel="noopener noreferrer" data-lp-open-guide="android">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Download APK</span>
-      </a>
-    `
     : `
-      <button type="button" class="lp-btn-primary" data-lp-open-guide="android">
+      <button type="button" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
           <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -342,12 +364,22 @@ export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl
       </button>
     `;
 
+  const apkBoxBtnHtml = `
+    <button type="button" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+        <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Download APK</span>
+    </button>
+  `;
+
   return `
     <div class="lp-page">
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon.svg?v=0.7.0" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon.svg?v=0.7.1" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -364,7 +396,6 @@ export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl
         <!-- Bagian Atas: Ringkasan & CTA Dinamis -->
         <section id="ringkasan" class="lp-hero" aria-labelledby="hero-heading">
           <div>
-            <p class="lp-kicker">Urea I B · Kalendar Shift</p>
             <h1 id="hero-heading" class="lp-hero-title">
               Cek Jadwal Shift Urea 1B Lebih Cepat &amp; Praktis
             </h1>
@@ -373,9 +404,6 @@ export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl
             </p>
             <div class="lp-hero-actions">
               ${heroCtaHtml}
-            </div>
-            <div class="lp-hero-meta">
-              ${heroMetaNote}
             </div>
           </div>
 
@@ -428,7 +456,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform(), apkUrl
             <div>
               <h2 id="gallery-heading" class="lp-section-title">Tampilan Aplikasi</h2>
               <p class="lp-section-lead">
-                Cuplikan langsung tampilan asli myShift yang bisa dicoba dalam mode Gelap maupun Terang pada kartu pratinjau.
+                Tampilan aplikasi myShift dalam mode Gelap dan Terang.
               </p>
             </div>
             <div class="lp-theme-switch" role="group" aria-label="Pratinjau tema kartu tampilan">
@@ -707,15 +735,70 @@ export function applyLandingPreviewTheme(mode, containerEl = document) {
 export function bindLandingEvents(containerEl, modalRootEl = null) {
   if (!containerEl) return;
 
-  const apkUrl = resolveApkDownloadUrl();
+  let resolvedDirectApkUrl = resolveApkDownloadUrl();
+  probeLocalApkAsset()
+    .then((foundUrl) => {
+      if (foundUrl) resolvedDirectApkUrl = foundUrl;
+    })
+    .catch(() => {});
+
+  let lockedScrollY = null;
+
+  const lockBackgroundScroll = () => {
+    if (lockedScrollY !== null || typeof window === 'undefined' || typeof document === 'undefined') return;
+    lockedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.documentElement.classList.add('lp-modal-open');
+    document.body.classList.add('lp-modal-open');
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+  };
+
+  const unlockBackgroundScroll = () => {
+    if (lockedScrollY === null || typeof window === 'undefined' || typeof document === 'undefined') return;
+    const restoreY = lockedScrollY;
+    lockedScrollY = null;
+    document.body.classList.remove('lp-modal-open');
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.width = '';
+    window.scrollTo(0, restoreY);
+    document.documentElement.classList.remove('lp-modal-open');
+  };
 
   const closeModal = () => {
     if (modalRootEl) modalRootEl.innerHTML = '';
+    unlockBackgroundScroll();
+  };
+
+  const startDirectApkDownload = () => {
+    if (resolvedDirectApkUrl) {
+      triggerAnchorDownload(resolvedDirectApkUrl);
+      return true;
+    }
+    const ghDirectUrl = resolveGithubReleaseAssetDownloadUrl();
+    if (ghDirectUrl) {
+      triggerBackgroundIframeDownload(ghDirectUrl);
+      return true;
+    }
+    if (modalRootEl) {
+      const noteEl = modalRootEl.querySelector('.lp-modal-note');
+      if (noteEl) {
+        noteEl.textContent =
+          'Berkas APK belum tersedia di server pratinjau ini. Di situs resmi terpasang, unduhan APK otomatis dimulai tanpa membuka GitHub.';
+      }
+    }
+    return false;
   };
 
   const openGuideModal = (guideType) => {
     if (!modalRootEl) return;
-    modalRootEl.innerHTML = renderGuideModalMarkup(guideType, apkUrl);
+    lockBackgroundScroll();
+    modalRootEl.innerHTML = renderGuideModalMarkup(guideType, resolvedDirectApkUrl);
   };
 
   const themeButtons = containerEl.querySelectorAll('[data-lp-set-theme]');
@@ -728,9 +811,13 @@ export function bindLandingEvents(containerEl, modalRootEl = null) {
 
   const guideTriggers = containerEl.querySelectorAll('[data-lp-open-guide]');
   guideTriggers.forEach((el) => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
       const guideType = el.getAttribute('data-lp-open-guide') || 'android';
       openGuideModal(guideType);
+      if (el.hasAttribute('data-lp-download-apk') || guideType === 'android') {
+        startDirectApkDownload();
+      }
     });
   });
 
@@ -738,10 +825,31 @@ export function bindLandingEvents(containerEl, modalRootEl = null) {
     modalRootEl.addEventListener('click', (e) => {
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
+      if (target.closest('[data-lp-download-apk]')) {
+        e.preventDefault();
+        startDirectApkDownload();
+        return;
+      }
       if (target.id === 'lp-guide-backdrop' || target.closest('[data-lp-close-modal]')) {
         closeModal();
       }
     });
+
+    modalRootEl.addEventListener(
+      'touchmove',
+      (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const bodyEl = target ? target.closest('.lp-modal-body') : null;
+        if (!bodyEl) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (bodyEl.scrollHeight <= bodyEl.clientHeight && e.cancelable) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modalRootEl.innerHTML) {

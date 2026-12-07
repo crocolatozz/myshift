@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.0)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.1)
  */
 
 import {
@@ -71,6 +71,7 @@ const SYNC_COOLDOWN_MS = 5000;
 let hubData = loadGasCache();
 let state = loadAppState(hubData);
 let isSyncing = false;
+let isPtrSyncing = false;
 let isUsingCacheFallback = hubData.sourceMode !== 'live';
 let lastSyncCompletedAt = 0;
 let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson', payload?: any }
@@ -299,8 +300,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.0',
-    badge: './assets/icons/favicon-32.png?v=0.7.0',
+    icon: './assets/icons/icon-192.png?v=0.7.1',
+    badge: './assets/icons/favicon-32.png?v=0.7.1',
     tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
     data: {
       dateKey,
@@ -695,6 +696,8 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
   if (!silent && lastSyncCompletedAt > 0) {
     const elapsed = Date.now() - lastSyncCompletedAt;
     if (elapsed < SYNC_COOLDOWN_MS) {
+      isPtrSyncing = false;
+      updatePtrVisual(0, false);
       const waitSec = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000));
       showToast('warning', `Tunggu ${waitSec} detik sebelum sinkronisasi ulang.`);
       return;
@@ -787,6 +790,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
   } finally {
     clearTimeout(timeoutId);
     isSyncing = false;
+    isPtrSyncing = false;
     if (!silent) {
       lastSyncCompletedAt = Date.now();
     }
@@ -895,7 +899,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.1" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -1370,10 +1374,11 @@ function renderMonthlyTab(person) {
     `
     : '';
 
+  const ptrActive = Boolean(isPtrSyncing && isSyncing);
   return `
-    <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true">
+    <div id="ptr-indicator" class="ptr-indicator${ptrActive ? ' is-visible is-syncing is-spinning' : ''}"${ptrActive ? ' style="height:40px;"' : ''} aria-hidden="true">
       ${iconSvg('refresh', 15)}
-      <span id="ptr-label">Tarik untuk segarkan</span>
+      <span id="ptr-label">${ptrActive ? 'Mengupdate...' : 'Tarik untuk update'}</span>
     </div>
     <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
       <div class="calendar-weekdays">${weekdayHeaders}</div>
@@ -2505,6 +2510,16 @@ function updatePtrVisual(pullPx, isPulling) {
   const indicator = document.getElementById('ptr-indicator');
   const label = document.getElementById('ptr-label');
   if (!indicator) return;
+  if (isPtrSyncing && isSyncing) {
+    indicator.classList.remove('is-pulling', 'is-ready');
+    indicator.classList.add('is-visible', 'is-syncing', 'is-spinning');
+    indicator.style.height = '40px';
+    if (label) {
+      label.textContent = 'Mengupdate...';
+    }
+    return;
+  }
+  indicator.classList.remove('is-syncing', 'is-spinning');
   indicator.classList.toggle('is-pulling', Boolean(isPulling));
   const visible = pullPx > 4;
   indicator.classList.toggle('is-visible', visible);
@@ -2512,7 +2527,7 @@ function updatePtrVisual(pullPx, isPulling) {
   const ready = pullPx >= PTR_THRESHOLD_PX;
   indicator.classList.toggle('is-ready', ready);
   if (label) {
-    label.textContent = ready ? 'Lepaskan untuk segarkan' : 'Tarik untuk segarkan';
+    label.textContent = 'Tarik untuk update';
   }
 }
 
@@ -2577,9 +2592,12 @@ const finishMonthlyPull = () => {
   if (!ptrTouchState) return;
   const shouldRefresh = ptrTouchState.activePull && ptrTouchState.pullPx >= PTR_THRESHOLD_PX;
   ptrTouchState = null;
-  updatePtrVisual(0, false);
   if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
+    isPtrSyncing = true;
+    updatePtrVisual(40, false);
     syncWithGas({ silent: false });
+  } else {
+    updatePtrVisual(0, false);
   }
 };
 
@@ -2599,9 +2617,25 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.0, non-Vite-dev & non-native only)
+// Service Worker registration & incoming push / notification click bridge (v0.7.1, non-Vite-dev & non-native only)
 const isViteDevServer =
-  typeof document !== 'undefined' && Boolean(document.querySelector('script[src*="/@vite/client"]'));
+  typeof document !== 'undefined' &&
+  (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
+    /^ais-dev-/i.test(window.location.hostname || ''));
+
+if (isViteDevServer && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => {
+      if (!regs || !regs.length) return;
+      return Promise.all(regs.map((r) => r.unregister())).then(() => {
+        if (typeof caches !== 'undefined' && caches.keys) {
+          return caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))));
+        }
+      });
+    })
+    .catch(() => {});
+}
 
 if ('serviceWorker' in navigator && !isNativeAndroidApp() && !isViteDevServer) {
   navigator.serviceWorker.addEventListener('message', (event) => {

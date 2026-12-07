@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Browser Landing Page Stylesheet (v0.7.0)
+   myShift — Browser Landing Page Stylesheet (v0.7.1)
    Pure CSS, Zero #ffffff, Carbon Dark Page + Scoped Light/Dark Preview Cards
    ========================================================================== */
 
@@ -118,6 +118,12 @@ html.lp-standalone-doc {
   background: var(--lp-bg);
 }
 
+html.lp-standalone-doc.lp-modal-open {
+  scroll-behavior: auto;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html.lp-standalone-doc body {
   margin: 0;
   min-height: 100vh;
@@ -128,6 +134,15 @@ html.lp-standalone-doc body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html.lp-standalone-doc body.lp-modal-open {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .lp-page {
@@ -270,20 +285,12 @@ html.lp-standalone-doc body {
 
 /* Hero Section */
 .lp-hero {
-  padding: 36px 0 56px;
+  padding: 36px 0 48px;
   border-bottom: 1px solid var(--lp-border);
   display: grid;
   grid-template-columns: 1fr;
-  gap: 36px;
+  gap: 32px;
   align-items: center;
-}
-
-.lp-kicker {
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--lp-accent);
 }
 
 .lp-hero-title {
@@ -304,7 +311,7 @@ html.lp-standalone-doc body {
 }
 
 .lp-hero-actions {
-  margin-top: 24px;
+  margin-top: 22px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -354,16 +361,6 @@ html.lp-standalone-doc body {
 
 .lp-btn-secondary:hover {
   background: var(--lp-surface-hover);
-}
-
-.lp-hero-meta {
-  margin-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--lp-text-muted);
 }
 
 /* Hero Device Frame */
@@ -1045,6 +1042,8 @@ html.lp-standalone-doc body {
   align-items: flex-end;
   justify-content: center;
   padding: max(20px, calc(env(safe-area-inset-top, 0px) + 12px)) 0 0;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 .lp-modal-panel {
@@ -1060,6 +1059,7 @@ html.lp-standalone-doc body {
   border-radius: 22px 22px 0 0;
   padding: 14px 18px max(20px, calc(env(safe-area-inset-bottom, 0px) + 16px));
   font-family: var(--font-sans);
+  overscroll-behavior: contain;
 }
 
 .lp-modal-handle {
@@ -1117,6 +1117,9 @@ html.lp-standalone-doc body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 14px;

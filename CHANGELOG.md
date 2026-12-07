@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.1] - 2026-12-06
+
+### Fixed
+- **Unduh Langsung APK Tanpa Redirect GitHub (`./js/landing-view.js`)**: Mengubah seluruh tombol `Download APK` menjadi aksi unduhan langsung ke perangkat/browser (mendeteksi berkas `.apk` lokal atau aset rilis langsung melalui tautan unduh/iframe latar belakang) tanpa mengalihkan tab ke halaman GitHub sambil tetap menampilkan modal panduan pemasangan APK.
+- **Kunci Scroll Halaman Belakang Saat Modal Panduan Terbuka (`./css/landing.css`, `./js/landing-view.js`)**: Mengunci scroll `html`/`body` secara aman (termasuk iOS Safari via `position: fixed` + offset `scrollY` dan guard `touchmove`) saat modal panduan pasang APK/PWA terbuka dan mengembalikan posisi scroll semula saat modal ditutup.
+- **Guard Preview AI Studio Anti-Plain-HTML (`./index.html`, `./js/landing.js`, `./js/app.js`, `./sw.js`)**: Menambahkan pembersihan otomatis Service Worker & cache lama pada host/preview Vite dev (`/@vite/client` & `ais-dev-*`), validasi MIME CSS, serta guard iframe untuk deteksi `standalone` pada `index.html`.
+
+### Changed
+- **Penyederhanaan Hero & Deskripsi Tampilan (`./index.html`, `./js/landing-view.js`, `./css/landing.css`)**: Menghapus lencana `"Urea I B · Kalendar Shift"` di atas judul hero, menghapus sub-teks di bawah tombol CTA pada mode Android maupun iPhone, merapikan jarak vertikal hero, serta memperbarui deskripsi bagian **Tampilan Aplikasi** menjadi `"Tampilan aplikasi myShift dalam mode Gelap dan Terang."`.
+- **Label Pull-to-Refresh `Shift Bulanan` (`./js/app.js`, `./css/styles.css`)**: Mengubah teks indikator tarik-untuk-segarkan menjadi `"Tarik untuk update"` saat ditarik dan `"Mengupdate..."` dengan ikon berputar selama sinkronisasi berjalan.
+- **Versi & Migrasi (`v0.7.1`)**: Memperbarui `APP_VERSION` (`v0.7.1`), Service Worker (`myshift-urea1b-v0.7.1`), query aset `?v=0.7.1`, `versionCode 8` (`0.7.1`), serta migrasi `localStorage` dari `v0_7_0` ke `v0_7_1`.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added

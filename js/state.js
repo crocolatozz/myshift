@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v0.7.0)
+ * State & LocalStorage Persistence Manager (v0.7.1)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -13,8 +13,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_7_0';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_7_1';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_7_0',
   'myshift_urea1b_state_v0_6_0',
   'myshift_urea1b_state_v0_5_0',
   'myshift_urea1b_state_v0_4_8',
@@ -30,8 +31,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_7_0';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_7_1';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_7_0',
   'myshift_urea1b_gas_cache_v0_6_0',
   'myshift_urea1b_gas_cache_v0_5_0',
   'myshift_urea1b_gas_cache_v0_4_8',
