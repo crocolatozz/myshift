@@ -2,6 +2,28 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.6.0] - 2026-12-06
+
+### Added
+- **Konfigurasi Firebase Aktif (`urea1b-project-database`)**: Mengisi `FIREBASE_CONFIG` dan `vapidKey` resmi pada `./js/firebase-config.js` agar pendaftaran target `fcm_targets/{nik}_{deviceKey}`, perpindahan NIK otomatis saat **Ganti Personil**, antrean ulang diam-diam di latar belakang, serta navigasi `dayDetail` dari ketukan notifikasi berjalan aktif.
+- **Pengirim Notifikasi Google Apps Script (`./gas/FcmNotifier.gs`)**: Menambahkan skrip siap tempel untuk spreadsheet Hub / Master Jadwal Presensi berbasis FCM HTTP v1 (`urea1b-project-database`) dengan pembacaan kredensial Service Account aman dari `PropertiesService.getScriptProperties()`, pembuatan JWT/OAuth2, pengelompokan perubahan per NIK, pembacaan `fcm_targets` aktif di Firestore `(default)`, pembersihan otomatis token tidak terdaftar, wrapper aman `notifyScheduleChangesSafely()`, serta fungsi cek & uji kirim ke NIK `2170057`.
+- **Fondasi APK Android & Penjadwalan Pengingat Shift Lokal (`./android-wrapper/`, `./js/local-shift-notifier.js`)**: Menyiapkan proyek Capacitor Android (`com.urea1b.myshift`) lengkap dengan `AndroidManifest.xml`, `build.gradle`, `MainActivity.java` (*channel* notifikasi Android 8+), skrip salin aset `sync-web.mjs`, serta modul `./js/local-shift-notifier.js` yang menjadwalkan pengingat lokal **12 jam sebelum mulai shift** (`P`, `I`, `M`, `II`) dan **8 jam sebelum mulai Shift Sore (`S`)**, mengabaikan hari libur (`OFF` / `ND`), dan memperbarui jadwal otomatis saat ganti personil atau data jadwal berubah.
+
+### Changed
+- **Versi, Cache & Migrasi (`v0.6.0`)**: Memperbarui `APP_VERSION` menjadi `v0.6.0`, cache Service Worker menjadi `myshift-urea1b-v0.6.0` (termasuk precache `./js/local-shift-notifier.js` dan query aset `?v=0.6.0`), serta migrasi `localStorage` dari `v0_5_0` ke `v0_6_0`.
+
+## [0.5.0] - 2026-12-06
+
+### Added
+- **Arsitektur & Inisialisasi Aman Firebase Cloud Messaging PWA (`./js/firebase-config.js`, `./js/fcm-service.js`)**: Menambahkan modul konfigurasi Firebase terpusat (`apiKey`, `authDomain`, `projectId`, `messagingSenderId`, `appId`, `vapidKey`, dan `firestoreDatabaseId`) beserta layanan notifikasi dorong berbasis Web Push dengan *guard* aman—saat konfigurasi masih kosong atau perangkat belum mendukung Web Push (misalnya iOS sebelum ditambahkan ke Layar Utama), aplikasi tetap berjalan mulus tanpa *error console* maupun crash.
+- **Pengikatan Target Berbasis NIK Aktif & Perpindahan Atomik (`fcm_targets/{nik}_{deviceKey}`)**: Saat **Info Perubahan Jadwal** aktif dan izin notifikasi disetujui, perangkat didaftarkan pada dokumen Firestore untuk NIK aktif; ketika pengguna mengganti profil melalui **Ganti Personil**, ikatan NIK lama dilepas dan dipindahkan secara atomik (`writeBatch`) ke NIK baru; ketika toggle **Info Perubahan Jadwal** dimatikan, ikatan target pada NIK aktif dilepas bersih.
+- **Antrean Ulang Latar Belakang Tanpa Indikator UI**: Menambahkan pemulihan otomatis dengan jeda bertahap eksponensial (`5s` hingga `300s`, serta pemicu `online` dan `visibilitychange`) apabila pendaftaran/perpindahan NIK gagal akibat jaringan lemah atau offline, tanpa memunculkan label teknis maupun status antrean di antarmuka.
+- **Penanganan Push & Deep-Link di Service Worker (`./sw.js`)**: Menangani event `push` dan `notificationclick` tanpa mengganggu precache offline maupun alur *cold start*; ketukan notifikasi (baik dari latar belakang maupun saat aplikasi aktif) membuka fokus ke `myShift`, berpindah langsung ke bulan dan tanggal terkait, serta membuka bottom sheet detail tanggal (`dayDetail`). Notifikasi saat aplikasi terbuka juga menyegarkan jadwal/riwayat dan menampilkan toast interaktif yang dapat diketuk.
+
+### Changed
+- **Versi, Cache & Migrasi (`v0.5.0`)**: Memperbarui `APP_VERSION` menjadi `v0.5.0`, cache Service Worker menjadi `myshift-urea1b-v0.5.0` (menambahkan precache `./js/firebase-config.js` & `./js/fcm-service.js`, query aset `?v=0.5.0`), serta migrasi `localStorage` dari `v0_4_8` ke `v0_5_0`.
+- **Bahasa Operator Bersih**: Menyempurnakan teks izin, pengingat, serta pesan notifikasi dalam bahasa Indonesia yang santai tanpa istilah teknis.
+
 ## [0.4.8] - 2026-12-06
 
 ### Added

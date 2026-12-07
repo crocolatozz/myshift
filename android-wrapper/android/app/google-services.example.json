@@ -1,0 +1,23 @@
+{
+  "project_info": {
+    "project_number": "81558545497",
+    "project_id": "urea1b-project-database",
+    "storage_bucket": "urea1b-project-database.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:81558545497:android:REPLACE_WITH_ANDROID_APP_ID",
+        "android_client_info": {
+          "package_name": "com.urea1b.myshift"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "REPLACE_WITH_GOOGLE_SERVICES_JSON_FROM_FIREBASE_CONSOLE"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

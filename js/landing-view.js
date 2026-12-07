@@ -1,5 +1,5 @@
 /**
- * myShift — Unified Browser Landing Page View & Interactions (v0.4.8)
+ * myShift — Unified Browser Landing Page View & Interactions (v0.6.0)
  * Dipakai langsung sebagai tampilan utama di browser biasa (index.html) maupun landing.html.
  */
 
@@ -41,7 +41,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon.svg?v=0.4.8-1" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon.svg?v=0.6.0" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -60,7 +60,7 @@ export function renderLandingMarkup({ hasInstallPrompt = false } = {}) {
           <div>
             <div class="lp-hero-brand">
               <img
-                src="./assets/icons/icon.svg?v=0.4.8-1"
+                src="./assets/icons/icon.svg?v=0.6.0"
                 alt="Ikon myShift"
                 width="54"
                 height="54"

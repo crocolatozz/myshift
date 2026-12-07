@@ -1,0 +1,346 @@
+/**
+ * myShift — Local Shift Reminder Scheduler (v0.6.0)
+ * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
+ * - 12 jam sebelum jam mulai shift Pagi (P), Lembur Pagi (I), Malam (M), & Lembur Malam (II)
+ * - 8 jam sebelum jam mulai shift Sore (S)
+ * - Tidak memicu pengingat jam masuk untuk hari libur (OFF / ND) atau cuti/izin
+ */
+
+import {
+  MIN_YEAR,
+  SHIFT_META,
+  formatDateDDMMYYYY,
+  getDayScheduleDetail,
+  getDaysInMonth,
+  getRealWibNow,
+  isMonthPublished,
+  makeDateKey,
+  parseDateKey,
+} from './data.js';
+
+export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_6_0';
+const REMINDER_ID_MIN = 600000;
+const REMINDER_ID_MAX = 699999;
+
+let localActionListenerBound = false;
+let channelInitialized = false;
+
+const DEFAULT_START_HOURS = {
+  P: 7,
+  I: 7,
+  S: 15,
+  M: 23,
+  II: 19,
+};
+
+const SHIFT_READABLE_NAMES = {
+  P: 'Shift Pagi',
+  I: 'Lembur Pagi',
+  S: 'Shift Sore',
+  M: 'Shift Malam',
+  II: 'Lembur Malam',
+};
+
+export function isNativeAndroidApp() {
+  try {
+    if (typeof window === 'undefined' || !window.Capacitor) return false;
+    if (typeof window.Capacitor.isNativePlatform === 'function') {
+      return Boolean(window.Capacitor.isNativePlatform());
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getLocalNotificationsPlugin() {
+  try {
+    if (!isNativeAndroidApp()) return null;
+    const plugin = window.Capacitor?.Plugins?.LocalNotifications;
+    if (
+      plugin &&
+      typeof plugin.schedule === 'function' &&
+      typeof plugin.cancel === 'function' &&
+      typeof plugin.getPending === 'function'
+    ) {
+      return plugin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function parseStartTimeFromHours(hoursStr, category) {
+  const match = String(hoursStr || '').match(/^(\d{1,2}):(\d{2})/);
+  if (match) {
+    const h = Number(match[1]);
+    const m = Number(match[2]);
+    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+      return { startHour: h, startMinute: m };
+    }
+  }
+  return {
+    startHour: DEFAULT_START_HOURS[category] ?? 7,
+    startMinute: 0,
+  };
+}
+
+export function resolveShiftReminderRule(detail) {
+  if (!detail || !detail.published) return null;
+
+  const rawUpper = String(detail.rawValue || detail.code || '')
+    .trim()
+    .toUpperCase();
+  const codeUpper = String(detail.code || '')
+    .trim()
+    .toUpperCase();
+  const category = String(detail.category || '')
+    .trim()
+    .toUpperCase();
+
+  if (
+    !codeUpper ||
+    codeUpper === 'OFF' ||
+    codeUpper === 'ND' ||
+    rawUpper === 'OFF' ||
+    rawUpper === 'ND' ||
+    category === 'OFF' ||
+    category === 'NONE'
+  ) {
+    return null;
+  }
+
+  if (!['P', 'I', 'S', 'M', 'II'].includes(category)) {
+    return null;
+  }
+
+  const leadHours = category === 'S' ? 8 : 12;
+  const { startHour, startMinute } = parseStartTimeFromHours(detail.hours, category);
+
+  return {
+    category,
+    leadHours,
+    startHour,
+    startMinute,
+  };
+}
+
+function addDaysToDateKey(dateKey, offsetDays) {
+  const { year, monthIndex, day } = parseDateKey(dateKey);
+  const dt = new Date(Date.UTC(year, monthIndex, day + offsetDays, 12, 0, 0));
+  return makeDateKey(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+}
+
+function buildStableNotificationId(index) {
+  return REMINDER_ID_MIN + Math.max(0, Math.min(99999, Number(index) || 0));
+}
+
+function formatReminderMessage(dateKey, detail, rule, triggerAtMs) {
+  const dateDisplay = formatDateDDMMYYYY(dateKey);
+  const shiftTitle = SHIFT_READABLE_NAMES[rule.category] || SHIFT_META[rule.category]?.shiftName || 'Shift Kerja';
+  const cleanHours = String(detail.hours || '').trim();
+  const hoursNote = cleanHours && cleanHours !== '-' ? ` (${cleanHours})` : '';
+
+  const triggerWibDate = new Date(triggerAtMs + 7 * 3600000);
+  const triggerDateKey = makeDateKey(
+    triggerWibDate.getUTCFullYear(),
+    triggerWibDate.getUTCMonth(),
+    triggerWibDate.getUTCDate()
+  );
+  const dayRelation = triggerDateKey === dateKey ? 'Hari ini' : 'Besok';
+
+  return {
+    title: `Pengingat ${shiftTitle}`,
+    body: `${dayRelation} ${dateDisplay} Anda jadwal ${shiftTitle}${hoursNote}. Masuk dalam ${rule.leadHours} jam lagi.`,
+  };
+}
+
+export function buildUpcomingShiftReminders({
+  person,
+  hubData,
+  nowMs = Date.now(),
+  lookaheadDays = 14,
+} = {}) {
+  if (!person || !hubData) return [];
+
+  const wibNow = getRealWibNow(new Date(nowMs));
+  const items = [];
+
+  for (let offset = 0; offset <= lookaheadDays; offset += 1) {
+    const dateKey = addDaysToDateKey(wibNow.dateKey, offset);
+    const { year, monthIndex, day } = parseDateKey(dateKey);
+    if (year < MIN_YEAR) continue;
+    const daysInMonth = getDaysInMonth(year, monthIndex);
+    if (day < 1 || day > daysInMonth) continue;
+    if (!isMonthPublished(year, monthIndex, hubData)) continue;
+
+    const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+    const rule = resolveShiftReminderRule(detail);
+    if (!rule) continue;
+
+    const shiftStartUtcMs = Date.UTC(
+      year,
+      monthIndex,
+      day,
+      rule.startHour - 7,
+      rule.startMinute,
+      0
+    );
+    const triggerAtMs = shiftStartUtcMs - rule.leadHours * 3600000;
+
+    if (triggerAtMs <= nowMs + 15000) continue;
+
+    const msg = formatReminderMessage(dateKey, detail, rule, triggerAtMs);
+    items.push({
+      id: buildStableNotificationId(items.length),
+      nik: String(person.nik),
+      dateKey,
+      code: detail.code,
+      category: rule.category,
+      leadHours: rule.leadHours,
+      shiftStartUtcMs,
+      triggerAtMs,
+      title: msg.title,
+      body: msg.body,
+    });
+  }
+
+  return items;
+}
+
+function saveReminderSnapshot(snapshot) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(LOCAL_REMINDER_STORAGE_KEY, JSON.stringify(snapshot));
+    }
+  } catch {
+    // Abaikan jika penyimpanan dibatasi
+  }
+}
+
+async function ensureAndroidChannel(plugin) {
+  if (channelInitialized || typeof plugin.createChannel !== 'function') return;
+  try {
+    await plugin.createChannel({
+      id: SHIFT_REMINDER_CHANNEL_ID,
+      name: 'Pengingat Jadwal Shift',
+      description: 'Pengingat jam masuk shift Urea 1B (12 jam & 8 jam sebelumnya)',
+      importance: 4,
+      visibility: 1,
+      vibration: true,
+    });
+    channelInitialized = true;
+  } catch {
+    // Abaikan bila Android versi lama tidak butuh channel
+  }
+}
+
+export async function requestLocalNotificationPermissionIfNative() {
+  const plugin = getLocalNotificationsPlugin();
+  if (!plugin) return null;
+  try {
+    if (typeof plugin.checkPermissions === 'function') {
+      const current = await plugin.checkPermissions();
+      if (current?.display === 'granted') return 'granted';
+    }
+    if (typeof plugin.requestPermissions === 'function') {
+      const res = await plugin.requestPermissions();
+      return res?.display || 'default';
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function rescheduleLocalShiftNotifications({
+  person = null,
+  hubData = null,
+  enabled = true,
+  nowMs = Date.now(),
+} = {}) {
+  const items =
+    enabled && person && hubData
+      ? buildUpcomingShiftReminders({ person, hubData, nowMs, lookaheadDays: 14 })
+      : [];
+
+  saveReminderSnapshot({
+    nik: person?.nik || '',
+    enabled: Boolean(enabled),
+    updatedAt: nowMs,
+    items,
+  });
+
+  const plugin = getLocalNotificationsPlugin();
+  if (!plugin) {
+    return { native: false, scheduledCount: items.length, items };
+  }
+
+  try {
+    await ensureAndroidChannel(plugin);
+
+    const pendingRes = await plugin.getPending();
+    const pendingList = Array.isArray(pendingRes?.notifications) ? pendingRes.notifications : [];
+    const ownedIds = pendingList
+      .filter((n) => Number(n.id) >= REMINDER_ID_MIN && Number(n.id) <= REMINDER_ID_MAX)
+      .map((n) => ({ id: Number(n.id) }));
+
+    if (ownedIds.length > 0) {
+      await plugin.cancel({ notifications: ownedIds });
+    }
+
+    if (!enabled || !person || items.length === 0) {
+      return { native: true, scheduledCount: 0, items: [] };
+    }
+
+    if (typeof plugin.checkPermissions === 'function') {
+      const perm = await plugin.checkPermissions();
+      if (perm?.display && perm.display !== 'granted') {
+        return { native: true, scheduledCount: 0, items };
+      }
+    }
+
+    await plugin.schedule({
+      notifications: items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        channelId: SHIFT_REMINDER_CHANNEL_ID,
+        schedule: {
+          at: new Date(item.triggerAtMs),
+          allowWhileIdle: true,
+        },
+        extra: {
+          dateKey: item.dateKey,
+          nik: item.nik,
+        },
+      })),
+    });
+
+    return { native: true, scheduledCount: items.length, items };
+  } catch {
+    return { native: true, scheduledCount: 0, items };
+  }
+}
+
+export function initLocalShiftNotificationTapHandler(onOpenDate) {
+  if (localActionListenerBound || typeof onOpenDate !== 'function') return;
+  const plugin = getLocalNotificationsPlugin();
+  if (!plugin || typeof plugin.addListener !== 'function') return;
+
+  try {
+    plugin.addListener('localNotificationActionPerformed', (event) => {
+      const extra = event?.notification?.extra || {};
+      const dateKey = String(extra.dateKey || '').trim();
+      const nik = String(extra.nik || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+        onOpenDate(dateKey, nik);
+      }
+    });
+    localActionListenerBound = true;
+  } catch {
+    // Abaikan bila listener gagal didaftarkan
+  }
+}

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.4.8)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.6.0)
    ========================================================================== */
 
 :root {
@@ -2254,9 +2254,30 @@ body.no-top-header .toast-root {
   color: var(--toast-error-text);
 }
 
+.toast-card.is-clickable {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.toast-card.is-clickable:active {
+  transform: scale(0.985);
+}
+
 .toast-msg {
   flex: 1;
   min-width: 0;
+}
+
+.toast-action-chip {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  opacity: 0.92;
 }
 
 @keyframes toastSlideIn {

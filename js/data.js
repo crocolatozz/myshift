@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Non-Template Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.4.8)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.6.0)
  */
 
-export const APP_VERSION = 'v0.4.8';
+export const APP_VERSION = 'v0.6.0';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -475,9 +475,10 @@ export function formatMonthPickerLabel(year, monthIndex) {
   return `${MONTH_UPPER_SHORT_ID[monthIndex]} ${year}`;
 }
 
-export function getRealWibNow() {
+export function getRealWibNow(referenceDate = new Date()) {
+  const targetDate = referenceDate instanceof Date ? referenceDate : new Date(referenceDate || Date.now());
   return (
-    extractWibPartsFromDate(new Date()) || {
+    extractWibPartsFromDate(targetDate) || {
       dateKey: '2027-01-01',
       formattedDate: '01/01/2027',
       formattedTimestamp: '01/01/2027 00:00',

@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.4.8)
+ * Main Application Controller (Pure Vanilla ES Module, v0.6.0)
  */
 
 import {
@@ -38,7 +38,19 @@ import {
   normalizeHubData,
   parseDateKey,
 } from './data.js';
-import { getRoleIconName, iconSvg, inlineStepIcon } from './icons.js';
+import { getRoleIconName, iconSvg } from './icons.js';
+import {
+  getWebPushSupportStatus,
+  initFcmService,
+  requestPushPermissionSafely,
+  syncFcmTarget,
+} from './fcm-service.js';
+import {
+  initLocalShiftNotificationTapHandler,
+  isNativeAndroidApp,
+  requestLocalNotificationPermissionIfNative,
+  rescheduleLocalShiftNotifications,
+} from './local-shift-notifier.js';
 import {
   applyThemeAttributes,
   isDateUnread,
@@ -70,6 +82,7 @@ let monthPickerYear = state.viewYear;
 let toastTimer = null;
 let splashDismissed = false;
 let deferredInstallPrompt = null;
+let lastHandledPushStamp = { sig: '', at: 0 };
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -82,22 +95,11 @@ const toastRootEl = document.getElementById('toast-root');
 
 function isStandalonePwa() {
   try {
+    if (isNativeAndroidApp()) return true;
     const mqlStandalone =
       window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     const navStandalone = window.navigator && window.navigator.standalone === true;
     return Boolean(mqlStandalone || navStandalone);
-  } catch {
-    return false;
-  }
-}
-
-function isIosDevice() {
-  try {
-    const ua = (window.navigator?.userAgent || '').toLowerCase();
-    return (
-      /iphone|ipad|ipod/.test(ua) ||
-      (window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1)
-    );
   } catch {
     return false;
   }
@@ -162,14 +164,7 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
    ========================================================================== */
 
 function getNotificationPermissionStatus() {
-  try {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      return 'unsupported';
-    }
-    return window.Notification.permission || 'default';
-  } catch {
-    return 'unsupported';
-  }
+  return getWebPushSupportStatus().permission;
 }
 
 function getNotificationStatusLabel(status) {
@@ -185,52 +180,85 @@ function getNotificationStatusLabel(status) {
   }
 }
 
+function syncPushTargetFromState() {
+  const shouldEnable = Boolean(
+    isStandalonePwa() &&
+      state.setupCompleted &&
+      state.lockedNik &&
+      state.notifyOnScheduleChange
+  );
+  syncFcmTarget({
+    enabled: shouldEnable,
+    nik: state.lockedNik || '',
+    appVersion: APP_VERSION,
+    isStandalone: isStandalonePwa(),
+  }).catch(() => {});
+}
+
+function syncLocalShiftReminders() {
+  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) {
+    rescheduleLocalShiftNotifications({ person: null, hubData: null, enabled: false }).catch(
+      () => {}
+    );
+    return;
+  }
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  rescheduleLocalShiftNotifications({
+    person,
+    hubData,
+    enabled: Boolean(state.notifyHMinus1),
+  }).catch(() => {});
+}
+
 async function requestNotificationPermissionSafely() {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    showToast('warning', 'Perangkat atau browser ini belum mendukung notifikasi web.');
+  if (!isNativeAndroidApp() && (typeof window === 'undefined' || !('Notification' in window))) {
+    showToast('warning', 'Perangkat atau aplikasi ini belum mendukung notifikasi.');
     return 'unsupported';
   }
   try {
-    let result = window.Notification.permission;
-    if (result === 'default') {
-      const req = window.Notification.requestPermission();
-      if (req && typeof req.then === 'function') {
-        result = await req;
-      } else {
-        result = await new Promise((resolve) => {
-          try {
-            window.Notification.requestPermission(resolve);
-          } catch {
-            resolve('default');
-          }
-        });
-      }
-    }
+    const nativePerm = await requestLocalNotificationPermissionIfNative();
+    const result =
+      nativePerm || (await requestPushPermissionSafely());
 
     if (result === 'granted') {
       showToast('success', 'Izin notifikasi berhasil diaktifkan.');
-      showSystemNotification('myShift Aktif', 'Notifikasi perubahan jadwal & pengingat H-1 siap digunakan.');
+      showSystemNotification(
+        'myShift Aktif',
+        'Info perubahan jadwal dan pengingat shift siap digunakan.'
+      );
+      if (state.setupCompleted) {
+        syncPushTargetFromState();
+        syncLocalShiftReminders();
+      }
     } else if (result === 'denied') {
-      showToast('warning', 'Izin notifikasi ditolak. Aktifkan melalui pengaturan aplikasi/perangkat.');
+      showToast('warning', 'Izin notifikasi ditolak. Aktifkan melalui setelan aplikasi atau HP.');
+      if (state.setupCompleted) {
+        syncPushTargetFromState();
+      }
     } else {
       showToast('info', 'Permintaan izin notifikasi belum disetujui.');
     }
     render();
     return result;
   } catch {
-    showToast('warning', 'Izin notifikasi tidak dapat diminta pada konteks ini.');
+    showToast('warning', 'Izin notifikasi tidak dapat diminta saat ini.');
     render();
     return getNotificationPermissionStatus();
   }
 }
 
-async function showSystemNotification(title, body) {
+async function showSystemNotification(title, body, data = {}) {
   if (getNotificationPermissionStatus() !== 'granted') return;
+  const dateKey = data && typeof data.dateKey === 'string' ? data.dateKey : '';
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.4.8-1',
-    badge: './assets/icons/favicon-32.png?v=0.4.8',
-    tag: 'myshift-urea1b-alert',
+    icon: './assets/icons/icon-192.png?v=0.6.0',
+    badge: './assets/icons/favicon-32.png?v=0.6.0',
+    tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
+    data: {
+      dateKey,
+      nik: data?.nik || state.lockedNik || '',
+    },
   };
   try {
     if ('serviceWorker' in navigator) {
@@ -241,14 +269,71 @@ async function showSystemNotification(title, body) {
       }
     }
   } catch {
-    // Fallback ke constructor Notification standar
+    // Fallback ke notifikasi standar bila tersedia
   }
   try {
     // eslint-disable-next-line no-new
     new window.Notification(title, options);
   } catch {
-    // Abaikan jika browser mewajibkan SW notification
+    // Abaikan jika browser mewajibkan notifikasi lewat latar belakang
   }
+}
+
+function openDateFromNotification(rawDateKey, targetNik = '') {
+  const dateKey = String(rawDateKey || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) return;
+
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  if (!person) return;
+  if (targetNik && String(targetNik).trim() !== String(person.nik)) {
+    return;
+  }
+
+  const { year, monthIndex } = parseDateKey(dateKey);
+  if (year < MIN_YEAR || (year === MIN_YEAR && monthIndex < MIN_MONTH)) {
+    updateState({ activeTab: 'monthly' });
+    showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
+    return;
+  }
+
+  const clampedYear = Math.min(MAX_PICKER_YEAR, Math.max(MIN_YEAR, year));
+  activeModal = null;
+  state = {
+    ...state,
+    activeTab: 'monthly',
+    viewYear: clampedYear,
+    viewMonth: Math.min(11, Math.max(0, monthIndex)),
+  };
+  saveAppState(state);
+  applyThemeAttributes(state);
+  replaceNavEntry(0);
+  render();
+
+  markDateEditsReadAndOpenModal(person, dateKey);
+  syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+}
+
+function handleIncomingPushMessage(detail) {
+  if (!detail || typeof detail !== 'object') return;
+  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) return;
+
+  const targetNik = String(detail.nik || '').trim();
+  if (targetNik && targetNik !== String(state.lockedNik)) {
+    return;
+  }
+
+  const dateKey = String(detail.dateKey || '').trim();
+  const body = String(detail.body || 'Ada pembaruan jadwal shift Anda.').trim();
+  const sig = `${targetNik}|${dateKey}|${body}`;
+  const now = Date.now();
+  if (lastHandledPushStamp.sig === sig && now - lastHandledPushStamp.at < 2000) {
+    return;
+  }
+  lastHandledPushStamp = { sig, at: now };
+
+  showToast('info', body, dateKey ? { dateKey, actionLabel: 'Lihat' } : undefined);
+  syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
 }
 
 function checkHMinus1Reminder() {
@@ -452,7 +537,7 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
    Toast Notification System (Single Active Slot Below Header)
    ========================================================================== */
 
-function showToast(type, message) {
+function showToast(type, message, options = null) {
   if (!toastRootEl) return;
   if (toastTimer) {
     clearTimeout(toastTimer);
@@ -467,17 +552,36 @@ function showToast(type, message) {
   };
 
   const iconName = iconMap[type] || 'toast-info';
-  toastRootEl.innerHTML = `
-    <div class="toast-card toast-${escapeHtml(type)}" role="status">
-      ${iconSvg(iconName, 19)}
-      <span class="toast-msg">${escapeHtml(message)}</span>
-    </div>
-  `;
+  const dateKey =
+    options && typeof options.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(options.dateKey)
+      ? options.dateKey
+      : '';
+  const actionLabel =
+    options && typeof options.actionLabel === 'string' && options.actionLabel
+      ? options.actionLabel
+      : 'Lihat';
+
+  if (dateKey) {
+    toastRootEl.innerHTML = `
+      <button type="button" class="toast-card toast-${escapeHtml(type)} is-clickable" data-toast-open-date="${escapeHtml(dateKey)}" role="status">
+        ${iconSvg(iconName, 19)}
+        <span class="toast-msg">${escapeHtml(message)}</span>
+        <span class="toast-action-chip">${escapeHtml(actionLabel)}</span>
+      </button>
+    `;
+  } else {
+    toastRootEl.innerHTML = `
+      <div class="toast-card toast-${escapeHtml(type)}" role="status">
+        ${iconSvg(iconName, 19)}
+        <span class="toast-msg">${escapeHtml(message)}</span>
+      </div>
+    `;
+  }
 
   toastTimer = setTimeout(() => {
     if (toastRootEl) toastRootEl.innerHTML = '';
     toastTimer = null;
-  }, 3200);
+  }, dateKey ? 5200 : 3200);
 }
 
 /* ==========================================================================
@@ -522,7 +626,7 @@ function navigateYearlyYear(delta) {
   updateState({ yearlyViewYear: nextYear });
 }
 
-async function syncWithGas({ silent = false } = {}) {
+async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
   if (isSyncing) return;
 
   if (!silent && lastSyncCompletedAt > 0) {
@@ -588,14 +692,18 @@ async function syncWithGas({ silent = false } = {}) {
         ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
         : { count: 0, changedDates: [] };
 
-    if (personDiff.count > 0) {
+    if (personDiff.count > 0 && !skipDiffToast) {
+      const firstChangedKey = personDiff.changedDates[0]?.dateKey || '';
       const msg =
         personDiff.count === 1
-          ? `Ada perubahan jadwal pada ${formatDateShortUpper(personDiff.changedDates[0].dateKey)}.`
+          ? `Ada perubahan jadwal pada ${formatDateShortUpper(firstChangedKey)}.`
           : `Ada ${personDiff.count} perubahan jadwal baru untuk Anda.`;
-      showToast('info', msg);
+      showToast('info', msg, firstChangedKey ? { dateKey: firstChangedKey, actionLabel: 'Lihat' } : undefined);
       if (state.notifyOnScheduleChange) {
-        showSystemNotification('myShift — Perubahan Jadwal', msg);
+        showSystemNotification('myShift — Perubahan Jadwal', msg, {
+          dateKey: firstChangedKey,
+          nik: activePerson.nik,
+        });
       }
     } else if (!silent) {
       if (nextSig !== prevSig) {
@@ -620,6 +728,7 @@ async function syncWithGas({ silent = false } = {}) {
       lastSyncCompletedAt = Date.now();
     }
     render();
+    syncLocalShiftReminders();
     checkHMinus1Reminder();
   }
 }
@@ -746,7 +855,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.4.8-1" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.6.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -884,7 +993,7 @@ function renderSetupWizard() {
       <div class="toggle-card">
         <div class="toggle-card-info">
           <div class="toggle-card-title">Info Perubahan Jadwal</div>
-          <div class="toggle-card-desc">Muncul saat jadwal diperbarui dan ada pergantian shift Anda.</div>
+          <div class="toggle-card-desc">Kabar langsung ke HP saat jadwal Anda berubah atau diperbarui.</div>
         </div>
         <button
           type="button"
@@ -901,7 +1010,7 @@ function renderSetupWizard() {
       <div class="toggle-card">
         <div class="toggle-card-info">
           <div class="toggle-card-title">Pengingat Shift H-1</div>
-          <div class="toggle-card-desc">Muncul saat aplikasi dibuka sehari sebelum jadwal shift Anda.</div>
+          <div class="toggle-card-desc">Pengingat 12 jam sebelum masuk shift (dan 8 jam khusus shift sore).</div>
         </div>
         <button
           type="button"
@@ -931,7 +1040,7 @@ function renderSetupWizard() {
           <span>${permStatus === 'granted' ? 'Izin Notifikasi Sudah Aktif' : 'Aktifkan Izin Notifikasi'}</span>
         </button>
         <div style="font-size:12px;line-height:1.5;color:var(--text-secondary);">
-          Catatan: Info perubahan jadwal dan pengingat H-1 berjalan otomatis saat aplikasi dibuka atau disegarkan di HP.
+          Catatan: Aktifkan izin notifikasi di atas agar info perubahan jadwal dan pengingat H-1 berjalan lancar di HP Anda.
         </div>
       </div>
     `;
@@ -1442,7 +1551,7 @@ function renderSettingsTab(person) {
           <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
             <div class="toggle-card-info">
               <div class="toggle-card-title" style="font-size:13.5px;">Info Perubahan Jadwal</div>
-              <div class="toggle-card-desc">Aktif saat jadwal diperbarui atau aplikasi dibuka</div>
+              <div class="toggle-card-desc">Kirim kabar ke HP saat jadwal Anda berubah</div>
             </div>
             <button
               type="button"
@@ -1459,7 +1568,7 @@ function renderSettingsTab(person) {
           <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
             <div class="toggle-card-info">
               <div class="toggle-card-title" style="font-size:13.5px;">Pengingat Shift H-1</div>
-              <div class="toggle-card-desc">Aktif saat aplikasi dibuka sehari sebelum shift</div>
+              <div class="toggle-card-desc">Pengingat 12 jam sebelum shift &amp; 8 jam untuk shift sore</div>
             </div>
             <button
               type="button"
@@ -1486,7 +1595,7 @@ function renderSettingsTab(person) {
             ${permStatus === 'unsupported' ? 'disabled' : ''}
           >
             ${iconSvg('bell', 16)}
-            <span>${permStatus === 'granted' ? 'Uji &amp; Verifikasi Notifikasi' : 'Aktifkan Izin Notifikasi'}</span>
+            <span>${permStatus === 'granted' ? 'Kirim Notifikasi Uji Coba' : 'Aktifkan Izin Notifikasi'}</span>
           </button>
         </div>
       </section>
@@ -1946,6 +2055,8 @@ appEl.addEventListener('click', (e) => {
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     replaceNavEntry(0);
+    syncPushTargetFromState();
+    syncLocalShiftReminders();
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
     checkHMinus1Reminder();
     return;
@@ -1966,9 +2077,20 @@ appEl.addEventListener('click', (e) => {
   if (notifToggleBtn) {
     const kind = notifToggleBtn.getAttribute('data-toggle-notify');
     if (kind === 'change') {
-      updateState({ notifyOnScheduleChange: !state.notifyOnScheduleChange });
+      const nextEnabled = !state.notifyOnScheduleChange;
+      updateState({ notifyOnScheduleChange: nextEnabled });
+      if (state.setupCompleted) {
+        if (nextEnabled && getNotificationPermissionStatus() === 'default') {
+          requestNotificationPermissionSafely();
+        } else {
+          syncPushTargetFromState();
+        }
+      }
     } else if (kind === 'h1') {
       updateState({ notifyHMinus1: !state.notifyHMinus1 });
+      if (state.setupCompleted) {
+        syncLocalShiftReminders();
+      }
     }
     return;
   }
@@ -2144,9 +2266,28 @@ modalRootEl.addEventListener('click', (e) => {
       lockedNik: chosen.nik,
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
+    syncPushTargetFromState();
+    syncLocalShiftReminders();
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
   }
 });
+
+if (toastRootEl) {
+  toastRootEl.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const clickableToast = target ? target.closest('[data-toast-open-date]') : null;
+    if (!clickableToast) return;
+    const dateKey = clickableToast.getAttribute('data-toast-open-date') || '';
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    toastRootEl.innerHTML = '';
+    if (dateKey) {
+      openDateFromNotification(dateKey);
+    }
+  });
+}
 
 /* Bottom Sheet Swipe-Down Gesture (Strict Control for Pop-Up Modals Only) */
 let sheetDragState = null;
@@ -2343,18 +2484,61 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration for offline asset caching & cache busting (v0.4.8)
+// Service Worker registration & incoming push / notification click bridge (v0.6.0)
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const msg = event?.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'MYSHIFT_PUSH_RECEIVED' && msg.detail) {
+      handleIncomingPushMessage(msg.detail);
+    } else if (msg.type === 'MYSHIFT_OPEN_DATE' && msg.dateKey) {
+      openDateFromNotification(msg.dateKey, msg.nik || '');
+    }
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => {
+        if (isStandalonePwa() && state.setupCompleted && state.lockedNik) {
+          syncPushTargetFromState();
+        }
+      })
+      .catch(() => {});
   });
 }
 
-// Initial boot, history stack initialization & background GAS sync
+// Initial boot, history stack initialization, FCM service, local shift reminders & background GAS sync
+const initialSearchParams = new URLSearchParams(window.location.search || '');
+const initialOpenDate = initialSearchParams.get('openDate') || '';
+if (initialOpenDate) {
+  try {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('openDate');
+    window.history.replaceState(window.history.state, '', cleanUrl.toString());
+  } catch {
+    // Abaikan jika URL cleanup dibatasi
+  }
+}
+
 applyThemeAttributes(state);
 initHistoryStack();
 render();
 requestAnimationFrame(revealAppFromSplash);
+
 if (isStandalonePwa()) {
+  initFcmService({
+    onForegroundMessage: handleIncomingPushMessage,
+    appVersion: APP_VERSION,
+    isStandalone: true,
+  });
+  initLocalShiftNotificationTapHandler(openDateFromNotification);
+  if (state.setupCompleted && state.lockedNik) {
+    syncPushTargetFromState();
+    syncLocalShiftReminders();
+    if (initialOpenDate && /^\d{4}-\d{2}-\d{2}$/.test(initialOpenDate)) {
+      openDateFromNotification(initialOpenDate);
+    }
+  }
   syncWithGas({ silent: true });
 }

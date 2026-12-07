@@ -1,0 +1,24 @@
+{
+  "name": "myshift-android-apk",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Proyek pembungkus APK Android untuk aplikasi myShift (Schedule Shift Urea 1B)",
+  "scripts": {
+    "sync:web": "node ./scripts/sync-web.mjs",
+    "cap:sync": "npm run sync:web && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "apk:release": "npm run cap:sync && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/push-notifications": "^6.0.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
