@@ -1,11 +1,12 @@
 /* ==========================================================================
-   myShift — Browser Landing Page Stylesheet (v0.7.2)
+   myShift — Browser Landing Page Stylesheet (v0.7.3)
    Pure CSS, Carbon Dark Page + Scoped Light/Dark Preview Cards + Carousel
    ========================================================================== */
 
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --lp-header-offset: calc(74px + env(safe-area-inset-top, 0px));
 
   /* Landing Page Always Dark Carbon */
   --lp-bg: #090a0b;
@@ -158,14 +159,12 @@ html.lp-standalone-doc body.lp-modal-open {
   line-height: 1.6;
 }
 
-.lp-page a,
-.lp-modal-root a {
+:where(.lp-page, .lp-modal-root) a {
   color: inherit;
   text-decoration: none;
 }
 
-.lp-page button,
-.lp-modal-root button {
+:where(.lp-page, .lp-modal-root) button {
   font: inherit;
   color: inherit;
   background: none;
@@ -288,6 +287,13 @@ html.lp-standalone-doc body.lp-modal-open {
   border-bottom: none;
 }
 
+.lp-hero[id],
+.lp-section[id],
+.lp-hero-title[id],
+.lp-section-title[id] {
+  scroll-margin-top: var(--lp-header-offset);
+}
+
 /* Hero Section */
 .lp-hero {
   padding: 34px 0 44px;
@@ -302,7 +308,7 @@ html.lp-standalone-doc body.lp-modal-open {
   margin: 0;
   font-size: clamp(1.66rem, 4.3vw, 3.2rem);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.18;
   letter-spacing: -0.028em;
   text-wrap: balance;
   max-width: 100%;
@@ -311,6 +317,23 @@ html.lp-standalone-doc body.lp-modal-open {
 .lp-nowrap {
   white-space: nowrap;
   display: inline-block;
+}
+
+.lp-hero-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.84em;
+  height: 0.84em;
+  margin-left: 0.22em;
+  vertical-align: -0.1em;
+  flex-shrink: 0;
+}
+
+.lp-hero-check svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .lp-hero-desc {
@@ -337,6 +360,7 @@ html.lp-standalone-doc body.lp-modal-open {
   min-height: 46px;
   padding: 11px 22px;
   border-radius: 12px;
+  background-color: #10b981;
   background-color: var(--lp-accent);
   color: var(--lp-accent-text);
   font-size: 14.5px;
@@ -345,11 +369,20 @@ html.lp-standalone-doc body.lp-modal-open {
   transition: background-color 0.16s ease, transform 0.12s ease;
 }
 
+.lp-btn-primary svg,
+.lp-btn-secondary svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+}
+
 .lp-btn-primary:hover {
+  background-color: #059669;
   background-color: var(--lp-accent-hover);
 }
 
 .lp-btn-primary:active {
+  background-color: #047857;
   background-color: var(--lp-accent-active);
   transform: scale(0.97);
 }
@@ -412,7 +445,7 @@ html.lp-standalone-doc body.lp-modal-open {
   line-height: 1.2;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.42em;
 }
 
 .lp-accent-icon {
@@ -421,15 +454,28 @@ html.lp-standalone-doc body.lp-modal-open {
   justify-content: center;
   color: var(--lp-accent);
   flex-shrink: 0;
+  line-height: 1;
+}
+
+.lp-accent-icon svg {
+  display: block;
+  width: 1.05em;
+  height: 1.05em;
+  flex-shrink: 0;
 }
 
 .lp-accent-icon--subtle {
-  width: 32px;
-  height: 32px;
+  width: 1.95em;
+  height: 1.95em;
   border-radius: 9px;
   background: var(--lp-accent-soft);
   border: 1px solid rgba(16, 185, 129, 0.24);
   color: var(--lp-accent);
+}
+
+.lp-accent-icon--subtle svg {
+  width: 1.05em;
+  height: 1.05em;
 }
 
 .lp-section-lead {
@@ -1166,6 +1212,12 @@ html.lp-standalone-doc body.lp-modal-open {
   gap: 9px;
 }
 
+.lp-guide-head svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+}
+
 .lp-guide-list {
   margin: 0;
   padding: 0;
@@ -1194,8 +1246,9 @@ html.lp-standalone-doc body.lp-modal-open {
   align-items: center;
   justify-content: center;
   vertical-align: -0.18em;
-  margin-right: 3px;
-  color: var(--lp-accent);
+  margin-right: 4px;
+  color: var(--lp-text);
+  flex-shrink: 0;
 }
 
 .lp-btn-primary .lp-inline-svg {
@@ -1204,6 +1257,9 @@ html.lp-standalone-doc body.lp-modal-open {
 
 .lp-inline-svg svg {
   display: block;
+  width: 1.08em;
+  height: 1.08em;
+  flex-shrink: 0;
 }
 
 .lp-step-num {
@@ -1211,15 +1267,16 @@ html.lp-standalone-doc body.lp-modal-open {
   height: 24px;
   min-width: 24px;
   border-radius: 9999px;
-  background: var(--lp-accent-soft);
-  border: 1px solid rgba(16, 185, 129, 0.34);
-  color: var(--lp-accent);
+  background: var(--lp-surface-elevated);
+  border: 1px solid var(--lp-border-strong);
+  color: var(--lp-text);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-top: 1px;
+  flex-shrink: 0;
 }
 
 /* Guide Modal Dialog (Android APK & iOS Safari PWA) */

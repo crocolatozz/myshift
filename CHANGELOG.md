@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.3] - 2026-12-07
+
+### Fixed
+- **Default Hijau Emerald CTA Download APK & Fallback Rilis (`./css/landing.css`, `./js/landing-view.js`)**: Mengganti reset tombol `.lp-page button` ke `:where(.lp-page, .lp-modal-root) button` agar spesifisitas reset tidak lagi menimpa `.lp-btn-primary`, sehingga tombol utama **Download APK** langsung tampil hijau emerald solid (`#10b981`) sejak render awal (hover `#059669`, active/tap `#047857` + press scale). Tautan unduhan diarahkan ke `https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk` dengan umpan balik status responsif dan tombol fallback `Rilis GitHub` di dalam modal panduan.
+- **Offset Lompatan Section Bebas Tertutup Header (`./css/landing.css`)**: Menambahkan `scroll-margin-top: calc(74px + env(safe-area-inset-top, 0px))` pada seluruh section dan judul ber-ID (`#ringkasan`, `#tampilan`, `#fitur`, `#instalasi`) agar navigasi anchor mendarat akurat di bawah navbar fixed.
+- **Ikon Centang Bulat Hijau Hero, Proporsi SVG Label & Warna Panduan (`./index.html`, `./css/landing.css`, `./js/landing-view.js`)**: Menambahkan ikon centang bulat hijau (`.lp-hero-check`) tepat setelah `Praktis` di akhir judul hero (terikat bersama agar tidak yatim ke baris baru) sambil mempertahankan `Urea 1B` pada 1 baris, menyeragamkan ukuran ikon SVG di tombol/judul/fitur secara proporsional berbasis `em`, serta mengembalikan warna ikon inline & nomor langkah pada panduan instalasi ke monokrom terang (`var(--lp-text)` / elevated surface).
+- **Favicon Tab Browser Konsisten Terang/Transparan (`./index.html`, `./app.html`)**: Menghapus selector `media="(prefers-color-scheme: ...)"` dan tautan `192x192`/`512x512` pada `<link rel="icon">` agar tab browser selalu memakai ikon transparan bergaris terang (`icon-dark.svg?v=0.7.3` & `favicon-32-dark.png?v=0.7.3`) tanpa tertimpa ikon gelap.
+
+### Changed
+- **Rilis Web/PWA `v0.7.3` (Wrapper APK Tetap di `v0.7.2`)**: Memperbarui `APP_VERSION` (`v0.7.3`), cache Service Worker (`myshift-urea1b-v0.7.3`), query aset `?v=0.7.3`, dan migrasi `localStorage` dari `v0_7_2` ke `v0_7_3`, sambil menjaga wrapper APK Android tetap di `v0.7.2` (`versionCode: 9`).
+
 ## [0.7.2] - 2026-12-07
 
 ### Added

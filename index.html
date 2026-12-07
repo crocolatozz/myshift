@@ -23,14 +23,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="myShift" />
     <meta name="theme-color" content="#090a0b" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.2" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-light.svg?v=0.7.2" media="(prefers-color-scheme: light)" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.2" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-light.png?v=0.7.2" media="(prefers-color-scheme: light)" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=0.7.2" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.7.2" />
-    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.7.2" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.2" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.3" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -38,7 +33,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/landing.css?v=0.7.2" />
+    <link rel="stylesheet" href="./css/landing.css?v=0.7.3" />
     <script>
       // 1. Jika dibuka sebagai aplikasi terpasang (PWA standalone / APK Capacitor) di top-level window, arahkan langsung ke ./app.html tanpa loop.
       // 2. Di AI Studio Vite dev preview, bersihkan Service Worker lama agar CSS tidak tertimpa modul JS HMR (plain HTML).
@@ -75,8 +70,8 @@
                     });
                   }
                 }).finally(function () {
-                  if (!window.sessionStorage.getItem('myshift_sw_purged_v072')) {
-                    window.sessionStorage.setItem('myshift_sw_purged_v072', '1');
+                  if (!window.sessionStorage.getItem('myshift_sw_purged_v073')) {
+                    window.sessionStorage.setItem('myshift_sw_purged_v073', '1');
                     window.location.reload();
                   }
                 });
@@ -92,7 +87,7 @@
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.2" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.3" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -109,7 +104,7 @@
         <section id="ringkasan" class="lp-hero" aria-labelledby="hero-heading">
           <div>
             <h1 id="hero-heading" class="lp-hero-title">
-              Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; Praktis
+              Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; <span class="lp-nowrap">Praktis<span class="lp-hero-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8 12.4l2.7 2.7 5.5-5.8" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
             </h1>
             <p class="lp-hero-desc">
               Pantau jadwal shift bulanan dan tahunan, perubahan resmi, serta pengingat shift H-1 langsung dari HP.

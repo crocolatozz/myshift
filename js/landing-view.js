@@ -1,9 +1,11 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.2)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.3)
  */
 
-// Opsional: isi URL langsung berkas .apk (mis. './assets/apk/myShift.apk' atau CDN langsung)
-export const APK_DOWNLOAD_URL = '';
+export const APK_DOWNLOAD_URL =
+  'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
+export const APK_RELEASES_FALLBACK_URL =
+  'https://github.com/crocolatozz/myshift/releases';
 export const APK_FILE_NAME = 'myShift.apk';
 const LOCAL_APK_CANDIDATES = [
   './assets/apk/myShift.apk',
@@ -51,28 +53,29 @@ export function resolveApkDownloadUrl() {
   if (APK_DOWNLOAD_URL && APK_DOWNLOAD_URL.trim()) {
     return APK_DOWNLOAD_URL.trim();
   }
-  return '';
+  return APK_RELEASES_FALLBACK_URL;
 }
 
 function resolveGithubReleaseAssetDownloadUrl(locationLike = null) {
   try {
     const loc = locationLike || (typeof window !== 'undefined' ? window.location : null);
-    if (!loc || !loc.hostname) return '';
-    const host = String(loc.hostname).toLowerCase();
-    if (host.endsWith('.github.io')) {
-      const owner = host.replace(/\.github\.io$/i, '');
-      const segments = String(loc.pathname || '')
-        .split('/')
-        .filter(Boolean);
-      const repo = segments[0] || '';
-      if (owner && repo) {
-        return `https://github.com/${owner}/${repo}/releases/latest/download/myShift.apk`;
+    if (loc && loc.hostname) {
+      const host = String(loc.hostname).toLowerCase();
+      if (host.endsWith('.github.io')) {
+        const owner = host.replace(/\.github\.io$/i, '');
+        const segments = String(loc.pathname || '')
+          .split('/')
+          .filter(Boolean);
+        const repo = segments[0] || '';
+        if (owner && repo) {
+          return `https://github.com/${owner}/${repo}/releases/latest/download/myShift.apk`;
+        }
       }
     }
   } catch {
     // Abaikan jika location tidak tersedia
   }
-  return '';
+  return APK_DOWNLOAD_URL;
 }
 
 async function probeLocalApkAsset() {
@@ -104,11 +107,14 @@ function triggerAnchorDownload(url) {
   return true;
 }
 
-function triggerBackgroundIframeDownload(url) {
+function triggerBackgroundIframeDownload(url, onError = null) {
   if (typeof document === 'undefined' || !url) return false;
   const iframe = document.createElement('iframe');
   iframe.style.display = 'none';
   iframe.setAttribute('aria-hidden', 'true');
+  if (typeof onError === 'function') {
+    iframe.addEventListener('error', onError, { once: true });
+  }
   iframe.src = url;
   document.body.appendChild(iframe);
   setTimeout(() => {
@@ -367,10 +373,13 @@ export function renderGuideModalMarkup(guideType = 'android') {
     : 'Pastikan izin notifikasi aktif agar pengingat shift H-1 berjalan otomatis di HP.';
 
   const primaryAction = !isIos
-    ? `<button type="button" class="lp-btn-primary" data-lp-download-apk>
+    ? `<a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" class="lp-btn-primary" data-lp-download-apk>
          ${lpInlineSvg('dl', 17)}
          <span>Download APK</span>
-       </button>`
+       </a>
+       <a href="${APK_RELEASES_FALLBACK_URL}" target="_blank" rel="noopener noreferrer" class="lp-btn-secondary" data-lp-releases-fallback>
+         Rilis GitHub
+       </a>`
     : `<a href="./app.html" class="lp-btn-primary">Buka Aplikasi Web</a>`;
 
   return `
@@ -418,23 +427,23 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       </button>
     `
     : `
-      <button type="button" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
+      <a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
           <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Download APK</span>
-      </button>
+      </a>
     `;
 
   const apkBoxBtnHtml = `
-    <button type="button" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
+    <a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
         <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span>Download APK</span>
-    </button>
+    </a>
   `;
 
   return `
@@ -442,7 +451,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.2" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.3" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -460,7 +469,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
         <section id="ringkasan" class="lp-hero" aria-labelledby="hero-heading">
           <div>
             <h1 id="hero-heading" class="lp-hero-title">
-              Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; Praktis
+              Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; <span class="lp-nowrap">Praktis<span class="lp-hero-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8 12.4l2.7 2.7 5.5-5.8" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
             </h1>
             <p class="lp-hero-desc">
               Pantau kalender shift bulanan, rotasi tahunan, perubahan resmi, dan pengingat shift H-1 langsung dari HP.
@@ -949,10 +958,10 @@ function bindGalleryCarousel(containerEl) {
 export function bindLandingEvents(containerEl, modalRootEl = null) {
   if (!containerEl) return;
 
-  let resolvedDirectApkUrl = resolveApkDownloadUrl();
+  let localApkUrl = '';
   probeLocalApkAsset()
     .then((foundUrl) => {
-      if (foundUrl) resolvedDirectApkUrl = foundUrl;
+      if (foundUrl) localApkUrl = foundUrl;
     })
     .catch(() => {});
 
@@ -989,23 +998,37 @@ export function bindLandingEvents(containerEl, modalRootEl = null) {
     unlockBackgroundScroll();
   };
 
+  const updateModalDownloadFeedback = (message) => {
+    if (!modalRootEl) return;
+    const noteEl = modalRootEl.querySelector('.lp-modal-note');
+    if (noteEl && message) {
+      noteEl.textContent = message;
+    }
+  };
+
   const startDirectApkDownload = () => {
-    if (resolvedDirectApkUrl) {
-      triggerAnchorDownload(resolvedDirectApkUrl);
+    if (localApkUrl) {
+      triggerAnchorDownload(localApkUrl);
+      updateModalDownloadFeedback(
+        'Mengunduh myShift.apk langsung ke perangkat. Ikuti langkah pemasangan di atas.'
+      );
       return true;
     }
-    const ghDirectUrl = resolveGithubReleaseAssetDownloadUrl();
-    if (ghDirectUrl) {
-      triggerBackgroundIframeDownload(ghDirectUrl);
+    const targetUrl = resolveApkDownloadUrl() || resolveGithubReleaseAssetDownloadUrl();
+    if (targetUrl && targetUrl !== APK_RELEASES_FALLBACK_URL) {
+      triggerBackgroundIframeDownload(targetUrl, () => {
+        updateModalDownloadFeedback(
+          'Unduhan langsung belum merespons. Ketuk tombol Rilis GitHub di bawah untuk mengunduh myShift.apk.'
+        );
+      });
+      updateModalDownloadFeedback(
+        'Memulai unduhan myShift.apk. Bila unduhan belum berjalan atau file belum tersedia, ketuk tombol Rilis GitHub di bawah.'
+      );
       return true;
     }
-    if (modalRootEl) {
-      const noteEl = modalRootEl.querySelector('.lp-modal-note');
-      if (noteEl) {
-        noteEl.textContent =
-          'Berkas APK belum tersedia di server pratinjau ini. Di situs resmi terpasang, unduhan APK otomatis dimulai tanpa membuka GitHub.';
-      }
-    }
+    updateModalDownloadFeedback(
+      'File APK dapat diunduh lewat tombol Rilis GitHub di bawah.'
+    );
     return false;
   };
 
