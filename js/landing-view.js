@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.3)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v0.7.4)
  */
 
 export const APK_DOWNLOAD_URL =
@@ -94,11 +94,14 @@ async function probeLocalApkAsset() {
   return '';
 }
 
-function triggerAnchorDownload(url) {
+function triggerAnchorDownload(url, { newTab = false } = {}) {
   if (typeof document === 'undefined' || !url) return false;
   const link = document.createElement('a');
   link.href = url;
   link.setAttribute('download', APK_FILE_NAME);
+  if (newTab) {
+    link.target = '_blank';
+  }
   link.rel = 'noopener noreferrer';
   link.style.display = 'none';
   document.body.appendChild(link);
@@ -107,24 +110,15 @@ function triggerAnchorDownload(url) {
   return true;
 }
 
-function triggerBackgroundIframeDownload(url, onError = null) {
-  if (typeof document === 'undefined' || !url) return false;
-  const iframe = document.createElement('iframe');
-  iframe.style.display = 'none';
-  iframe.setAttribute('aria-hidden', 'true');
-  if (typeof onError === 'function') {
-    iframe.addEventListener('error', onError, { once: true });
-  }
-  iframe.src = url;
-  document.body.appendChild(iframe);
-  setTimeout(() => {
-    try {
-      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    } catch {
-      // Abaikan cleanup error
-    }
-  }, 15000);
-  return true;
+function buildAndroidCtaSvgHtml(size = 18) {
+  return `
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true">
+      <path d="M7.6 8.2L5.9 5.3M16.4 8.2l1.7-2.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M4.2 16.5a7.8 7.8 0 0 1 15.6 0v1.1a1.4 1.4 0 0 1-1.4 1.4H5.6a1.4 1.4 0 0 1-1.4-1.4v-1.1Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+      <circle cx="9.2" cy="14" r="1.2" fill="currentColor"/>
+      <circle cx="14.8" cy="14" r="1.2" fill="currentColor"/>
+    </svg>
+  `;
 }
 
 function lpInlineSvg(name, size = 15) {
@@ -174,8 +168,8 @@ function lpInlineSvg(name, size = 15) {
     case 'page-menu':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <rect x="3" y="5" width="7" height="14" rx="1.8" stroke="currentColor" stroke-width="1.9"/>
-          <path d="M13 7.5h8M13 12h8M13 16.5h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M5.5 6.2h4.2c0-1.7.9-2.7 2.3-2.7s2.3 1 2.3 2.7h2.9A1.5 1.5 0 0 1 18.7 7.7v1c1.6 0 2.3.8 2.3 2s-.7 2-2.3 2H5.5A1.5 1.5 0 0 1 4 11.2V7.7a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>
+          <path d="M4.5 16.5h15M4.5 20.2h15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
         </svg>
       `);
     case 'add-home':
@@ -242,13 +236,12 @@ function buildThemeSwitchIconsHtml(type) {
   if (type === 'dark') {
     return `
       <span class="lp-theme-icon-wrap" aria-hidden="true">
-        <svg class="lp-icon-on" viewBox="0 0 24 24" fill="none">
+        <svg class="lp-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none">
           <path d="M19.2 14.3A7.5 7.5 0 0 1 9.7 4.8a7.6 7.6 0 1 0 9.5 9.5Z" fill="#f8fafc" stroke="#f8fafc" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M17.5 4.2v2.4M16.3 5.4h2.4M20.4 8.6v1.8M19.5 9.5h1.8" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
-        <svg class="lp-icon-off" viewBox="0 0 24 24" fill="none">
+        <svg class="lp-icon-off" viewBox="0 0 24 24" width="17" height="17" fill="none">
           <path d="M19.2 14.3A7.5 7.5 0 0 1 9.7 4.8a7.6 7.6 0 1 0 9.5 9.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-          <path d="M17.5 4.6v1.8M16.6 5.5h1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
       </span>
     `;
@@ -373,8 +366,8 @@ export function renderGuideModalMarkup(guideType = 'android') {
     : 'Pastikan izin notifikasi aktif agar pengingat shift H-1 berjalan otomatis di HP.';
 
   const primaryAction = !isIos
-    ? `<a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" class="lp-btn-primary" data-lp-download-apk>
-         ${lpInlineSvg('dl', 17)}
+    ? `<a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" target="_blank" rel="noopener noreferrer" class="lp-btn-primary" data-lp-download-apk>
+         ${buildAndroidCtaSvgHtml(17)}
          <span>Download APK</span>
        </a>
        <a href="${APK_RELEASES_FALLBACK_URL}" target="_blank" rel="noopener noreferrer" class="lp-btn-secondary" data-lp-releases-fallback>
@@ -428,20 +421,14 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
     `
     : `
       <a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" id="lp-hero-cta" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-          <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        ${buildAndroidCtaSvgHtml(18)}
         <span>Download APK</span>
       </a>
     `;
 
   const apkBoxBtnHtml = `
     <a href="${APK_DOWNLOAD_URL}" download="${APK_FILE_NAME}" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-        <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      ${buildAndroidCtaSvgHtml(18)}
       <span>Download APK</span>
     </a>
   `;
@@ -451,7 +438,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.3" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.4" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -460,7 +447,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
             <a href="#fitur" class="lp-nav-link">Fitur</a>
             <a href="#instalasi" class="lp-nav-link">Cara Pasang</a>
           </nav>
-          <a href="#instalasi" class="lp-header-action">Cara Pasang</a>
+          <span class="lp-header-spacer" aria-hidden="true"></span>
         </div>
       </header>
 
@@ -1008,7 +995,7 @@ export function bindLandingEvents(containerEl, modalRootEl = null) {
 
   const startDirectApkDownload = () => {
     if (localApkUrl) {
-      triggerAnchorDownload(localApkUrl);
+      triggerAnchorDownload(localApkUrl, { newTab: false });
       updateModalDownloadFeedback(
         'Mengunduh myShift.apk langsung ke perangkat. Ikuti langkah pemasangan di atas.'
       );
@@ -1016,13 +1003,9 @@ export function bindLandingEvents(containerEl, modalRootEl = null) {
     }
     const targetUrl = resolveApkDownloadUrl() || resolveGithubReleaseAssetDownloadUrl();
     if (targetUrl && targetUrl !== APK_RELEASES_FALLBACK_URL) {
-      triggerBackgroundIframeDownload(targetUrl, () => {
-        updateModalDownloadFeedback(
-          'Unduhan langsung belum merespons. Ketuk tombol Rilis GitHub di bawah untuk mengunduh myShift.apk.'
-        );
-      });
+      triggerAnchorDownload(targetUrl, { newTab: true });
       updateModalDownloadFeedback(
-        'Memulai unduhan myShift.apk. Bila unduhan belum berjalan atau file belum tersedia, ketuk tombol Rilis GitHub di bawah.'
+        'Memulai unduhan myShift.apk dari GitHub Releases. Jika file belum tersedia atau unduhan tertahan, ketuk tombol Rilis GitHub di bawah.'
       );
       return true;
     }

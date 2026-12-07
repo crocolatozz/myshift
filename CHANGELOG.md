@@ -2,6 +2,15 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.4] - 2026-12-07
+
+### Changed
+- **Header Landing Page Lebih Fokus (`./index.html`, `./css/landing.css`, `./js/landing-view.js`)**: Menghapus tombol `Cara Pasang` di sisi kanan atas header dan menjaga tinggi/padding header tetap seimbang (`min-height: 64px` dengan spacer kanan di desktop) agar fokus CTA langsung tertuju pada tombol utama **Download APK**.
+- **Ikon SVG Android pada Tombol Download APK & Unduhan Aman Bebas Hidden Iframe (`./index.html`, `./js/landing-view.js`)**: Mengganti ikon panah generik pada tombol **Download APK** dengan ikon SVG Android proporsional kontras tinggi (`flex-shrink: 0`), mempertahankan warna default hijau emerald (`#10b981`), serta mengganti mekanisme unduhan latar belakang dari `<iframe>` (yang rawan terblokir header CSP `frame-ancestors 'none'` pada GitHub) ke `<a download target="_blank" rel="noopener noreferrer">` menuju `https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk` dengan tombol fallback `Rilis GitHub`.
+- **Switcher Mode Gelap 2 Ikon SVG Terpisah (`./js/landing-view.js`, `./css/landing.css`)**: Memisahkan ikon tombol **Gelap** menjadi dua `<svg>` statis setara (`viewBox="0 0 24 24"`, `17×17`) tanpa tumpang tindih: bulan polos tanpa bintang saat nonaktif dan bulan + bintang menyala saat aktif.
+- **Ikon SVG "Menu Halaman" Safari Otentik (`./js/landing-view.js`, `./js/icons.js`, `./css/styles.css`)**: Menyelaraskan ikon **Menu Halaman** pada panduan iPhone/Safari (puzzle piece di atas + 2 garis horizontal di bawah) berukuran proporsional (`em`) dengan warna monokrom terang.
+- **Rilis Web/PWA `v0.7.4` (Wrapper APK Tetap di `v0.7.2`)**: Memperbarui `APP_VERSION` (`v0.7.4`), Service Worker (`myshift-urea1b-v0.7.4`), `manifest.webmanifest`, query aset `?v=0.7.4`, serta migrasi `localStorage` dari `v0_7_3` ke `v0_7_4`, sambil tetap mempertahankan wrapper APK Android di `v0.7.2` (`versionCode: 9`).
+
 ## [0.7.3] - 2026-12-07
 
 ### Fixed

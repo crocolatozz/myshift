@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Browser Landing Page Stylesheet (v0.7.3)
+   myShift — Browser Landing Page Stylesheet (v0.7.4)
    Pure CSS, Carbon Dark Page + Scoped Light/Dark Preview Cards + Carousel
    ========================================================================== */
 
@@ -198,6 +198,7 @@ html.lp-standalone-doc body.lp-modal-open {
 
 .lp-header-inner {
   max-width: 1160px;
+  min-height: 64px;
   margin: 0 auto;
   padding: 12px 20px;
   display: flex;
@@ -246,29 +247,8 @@ html.lp-standalone-doc body.lp-modal-open {
   text-underline-offset: 6px;
 }
 
-.lp-header-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 8px 18px;
-  border-radius: 10px;
-  background-color: var(--lp-accent);
-  color: var(--lp-accent-text);
-  font-size: 13.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, transform 0.12s ease;
-}
-
-.lp-header-action:hover {
-  background-color: var(--lp-accent-hover);
-}
-
-.lp-header-action:active {
-  background-color: var(--lp-accent-active);
-  transform: scale(0.97);
+.lp-header-spacer {
+  display: none;
 }
 
 /* Container & Section Rhythm */
@@ -534,7 +514,6 @@ html.lp-standalone-doc body.lp-modal-open {
 }
 
 .lp-theme-icon-wrap {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -545,32 +524,26 @@ html.lp-standalone-doc body.lp-modal-open {
 }
 
 .lp-theme-icon-wrap svg {
-  position: absolute;
-  inset: 0;
   display: block;
   width: 17px;
   height: 17px;
-  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .lp-theme-btn .lp-icon-on {
-  opacity: 0;
-  transform: scale(0.84) rotate(-8deg);
+  display: none;
 }
 
 .lp-theme-btn .lp-icon-off {
-  opacity: 0.72;
-  transform: scale(1) rotate(0deg);
+  display: block;
+  opacity: 0.78;
 }
 
 .lp-theme-btn.is-active .lp-icon-on {
-  opacity: 1;
-  transform: scale(1) rotate(0deg);
+  display: block;
 }
 
 .lp-theme-btn.is-active .lp-icon-off {
-  opacity: 0;
-  transform: scale(0.84) rotate(8deg);
+  display: none;
 }
 
 /* UI Gallery Showcase Horizontal Carousel */
@@ -1422,6 +1395,12 @@ html.lp-standalone-doc body.lp-modal-open {
 @media (min-width: 768px) {
   .lp-nav {
     display: flex;
+  }
+
+  .lp-header-spacer {
+    display: block;
+    width: 108px;
+    flex-shrink: 0;
   }
 
   .lp-hero {

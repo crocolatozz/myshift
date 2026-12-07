@@ -312,8 +312,8 @@ export function inlineStepIcon(name, size = 15) {
     case 'step-page-menu':
       return wrap(`
         <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
-          <rect x="3" y="5" width="7" height="14" rx="1.8" stroke="currentColor" stroke-width="2"/>
-          <path d="M13 7.5h8M13 12h8M13 16.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M5.5 6.2h4.2c0-1.7.9-2.7 2.3-2.7s2.3 1 2.3 2.7h2.9A1.5 1.5 0 0 1 18.7 7.7v1c1.6 0 2.3.8 2.3 2s-.7 2-2.3 2H5.5A1.5 1.5 0 0 1 4 11.2V7.7a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>
+          <path d="M4.5 16.5h15M4.5 20.2h15" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"/>
         </svg>
       `);
 

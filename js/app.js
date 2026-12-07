@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.3)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.4)
  */
 
 import {
@@ -300,8 +300,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.3',
-    badge: './assets/icons/favicon-32.png?v=0.7.3',
+    icon: './assets/icons/icon-192.png?v=0.7.4',
+    badge: './assets/icons/favicon-32.png?v=0.7.4',
     tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
     data: {
       dateKey,
@@ -899,7 +899,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.3" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.4" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2617,7 +2617,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.3, non-Vite-dev & non-native only)
+// Service Worker registration & incoming push / notification click bridge (v0.7.4, non-Vite-dev & non-native only)
 const isViteDevServer =
   typeof document !== 'undefined' &&
   (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||

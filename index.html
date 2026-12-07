@@ -23,9 +23,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="myShift" />
     <meta name="theme-color" content="#090a0b" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.3" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.3" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.3" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.4" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,7 +33,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/landing.css?v=0.7.3" />
+    <link rel="stylesheet" href="./css/landing.css?v=0.7.4" />
     <script>
       // 1. Jika dibuka sebagai aplikasi terpasang (PWA standalone / APK Capacitor) di top-level window, arahkan langsung ke ./app.html tanpa loop.
       // 2. Di AI Studio Vite dev preview, bersihkan Service Worker lama agar CSS tidak tertimpa modul JS HMR (plain HTML).
@@ -70,8 +70,8 @@
                     });
                   }
                 }).finally(function () {
-                  if (!window.sessionStorage.getItem('myshift_sw_purged_v073')) {
-                    window.sessionStorage.setItem('myshift_sw_purged_v073', '1');
+                  if (!window.sessionStorage.getItem('myshift_sw_purged_v074')) {
+                    window.sessionStorage.setItem('myshift_sw_purged_v074', '1');
                     window.location.reload();
                   }
                 });
@@ -87,7 +87,7 @@
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=0.7.3" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.4" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -96,7 +96,7 @@
             <a href="#fitur" class="lp-nav-link">Fitur</a>
             <a href="#instalasi" class="lp-nav-link">Cara Pasang</a>
           </nav>
-          <a href="#instalasi" class="lp-header-action">Cara Pasang</a>
+          <span class="lp-header-spacer" aria-hidden="true"></span>
         </div>
       </header>
 
@@ -110,7 +110,15 @@
               Pantau jadwal shift bulanan dan tahunan, perubahan resmi, serta pengingat shift H-1 langsung dari HP.
             </p>
             <div class="lp-hero-actions">
-              <button type="button" class="lp-btn-primary" data-lp-open-guide="android">Download APK</button>
+              <a href="https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk" download="myShift.apk" class="lp-btn-primary" data-lp-open-guide="android" data-lp-download-apk>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                  <path d="M7.6 8.2L5.9 5.3M16.4 8.2l1.7-2.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4.2 16.5a7.8 7.8 0 0 1 15.6 0v1.1a1.4 1.4 0 0 1-1.4 1.4H5.6a1.4 1.4 0 0 1-1.4-1.4v-1.1Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                  <circle cx="9.2" cy="14" r="1.2" fill="currentColor"/>
+                  <circle cx="14.8" cy="14" r="1.2" fill="currentColor"/>
+                </svg>
+                <span>Download APK</span>
+              </a>
             </div>
           </div>
         </section>
