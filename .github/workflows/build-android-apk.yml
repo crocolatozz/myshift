@@ -99,14 +99,21 @@ jobs:
           retention-days: 14
 
       - name: Publish myShift.apk to GitHub Releases
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.release_tag }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          RELEASE_TAG="${TAG_INPUT:-$REF_NAME}"
+          if [ -n "$TAG_INPUT" ]; then
+            RELEASE_TAG="$TAG_INPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RELEASE_TAG="$REF_NAME"
+          else
+            VER=$(node -p "require('./android-wrapper/package.json').version" 2>/dev/null || echo "0.7.2")
+            RELEASE_TAG="v${VER#v}"
+          fi
+
           APK_PATH="android-wrapper/android/app/build/outputs/apk/debug/myShift.apk"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
