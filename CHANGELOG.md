@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.2] - 2026-12-07
+
+### Added
+- **Ikon Adaptif 2 Versi Light & Dark (`./assets/icons/`, `./android-wrapper/`)**: Menambahkan varian ikon adaptif untuk tema **Terang** (latar `#ffffff`, garis kalender & jam slate gelap `#0f172a`/`#1e293b`) dan **Gelap** (latar `#090a0b`, garis terang `#e2e8f0`/`#f8fafc`) beserta selector favicon adaptif `prefers-color-scheme` dan resource launcher Android (`values/`, `values-night/`, `mipmap-anydpi-v26/`, `mipmap-night-*`).
+- **Carousel Horizontal Galeri Tampilan Aplikasi (`./js/landing-view.js`, `./css/landing.css`)**: Mengubah bagian **Tampilan Aplikasi** menjadi carousel horizontal mulus (`scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`) dilengkapi indikator slide aktif serta tombol prev/next tanpa memicu scroll horizontal halaman utama.
+- **Auto Publish APK ke GitHub Releases (`.github/workflows/build-android-apk.yml`)**: Mengatur workflow build APK hanya berjalan saat push tag `v*` atau `workflow_dispatch`, memberi izin `contents: write`, menyalin keluaran ke `myShift.apk`, serta mengunggah aset rilis otomatis secara idempoten (`--clobber`).
+
+### Changed
+- **Visual & Interaksi Landing Page (`./index.html`, `./css/landing.css`, `./js/landing-view.js`)**:
+  - Membungkus frasa `Urea 1B` pada judul hero dengan `.lp-nowrap` agar selalu tetap 1 baris tanpa overflow horizontal di layar HP kecil.
+  - Mengatur CTA utama langsung berwarna hijau emerald (`#10b981`) sejak render awal dengan state hover (`#059669`) dan tap/active (`#047857` + press feedback), serta menyederhanakan label/berkas unduhan menjadi netral (`Download APK` / `myShift.apk`).
+  - Menambahkan ikon SVG bulan sabit & bintang (menyala vs redup) serta matahari penuh vs sunset pada tombol switcher mode Gelap/Terang dengan transisi `180ms` yang halus tanpa tumpukan ikon.
+  - Meringkas salinan teks landing page agar lebih cepat dibaca serta menambahkan ikon SVG beraksen emerald dengan ketebalan stroke seragam pada judul bagian dan daftar fitur.
+- **Pemisahan Siklus Rilis Web/PWA & APK (`./.github/workflows/`, `./README.md`, `./android-wrapper/README.md`)**: Push ke branch `main` hanya men-deploy Web/PWA ke GitHub Pages; pembaruan Web/PWA berikutnya tidak lagi membangun atau menaikkan versi APK Android kecuali ada perubahan native.
+- **Versi, Anti-Cache & Migrasi (`v0.7.2`)**: Memperbarui `APP_VERSION` (`v0.7.2`), `sw.js` (`myshift-urea1b-v0.7.2` + precache seluruh aset ikon & splash Light/Dark), query aset `?v=0.7.2`, `versionCode 9` (`0.7.2`), dan migrasi `localStorage` dari `v0_7_1` ke `v0_7_2`.
+
+### Fixed
+- **Transisi Splash Screen iOS PWA Bebas Lompat Ukuran & Kedip Ganda (`./app.html`, `./css/styles.css`, `./assets/splash/`)**: Menyamakan latar `#app-splash` (`#ffffff` untuk `data-theme="light"`, `#090a0b` untuk `dark`), warna goresan SVG ikon, serta proporsi fisik ikon tepat `264px` (`@3x` = `88px` CSS) di ke-8 berkas `apple-touch-startup-image` agar transisi *cold start* di iPhone 13 tampil mulus tanpa loncatan ukuran.
+
 ## [0.7.1] - 2026-12-06
 
 ### Fixed

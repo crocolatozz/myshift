@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_frame">#0F172A</color>
+    <color name="ic_launcher_tabs">#1E293B</color>
+    <color name="ic_launcher_clock_ring">#0F172A</color>
+    <color name="ic_launcher_clock_hour">#1E293B</color>
+    <color name="ic_launcher_clock_min">#334155</color>
+</resources>

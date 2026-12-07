@@ -1,12 +1,12 @@
-const CACHE_NAME = 'myshift-urea1b-v0.7.1';
+const CACHE_NAME = 'myshift-urea1b-v0.7.2';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.7.1',
-  './css/landing.css?v=0.7.1',
+  './css/styles.css?v=0.7.2',
+  './css/landing.css?v=0.7.2',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
@@ -16,12 +16,24 @@ const PRECACHE_URLS = [
   './js/local-shift-notifier.js',
   './js/landing.js',
   './js/landing-view.js',
-  './assets/icons/icon.svg?v=0.7.1',
-  './assets/icons/favicon-32.png?v=0.7.1',
-  './assets/icons/icon-192.png?v=0.7.1',
-  './assets/icons/icon-512.png?v=0.7.1',
-  './assets/icons/icon-maskable-512.png?v=0.7.1',
-  './assets/icons/apple-touch-icon.png?v=0.7.1',
+  './assets/icons/icon.svg?v=0.7.2',
+  './assets/icons/icon-light.svg?v=0.7.2',
+  './assets/icons/icon-dark.svg?v=0.7.2',
+  './assets/icons/favicon-32.png?v=0.7.2',
+  './assets/icons/favicon-32-light.png?v=0.7.2',
+  './assets/icons/favicon-32-dark.png?v=0.7.2',
+  './assets/icons/icon-192.png?v=0.7.2',
+  './assets/icons/icon-512.png?v=0.7.2',
+  './assets/icons/icon-maskable-512.png?v=0.7.2',
+  './assets/icons/apple-touch-icon.png?v=0.7.2',
+  './assets/splash/splash-light-1170x2532.png?v=0.7.2',
+  './assets/splash/splash-dark-1170x2532.png?v=0.7.2',
+  './assets/splash/splash-light-1179x2556.png?v=0.7.2',
+  './assets/splash/splash-dark-1179x2556.png?v=0.7.2',
+  './assets/splash/splash-light-1284x2778.png?v=0.7.2',
+  './assets/splash/splash-dark-1284x2778.png?v=0.7.2',
+  './assets/splash/splash-light-1290x2796.png?v=0.7.2',
+  './assets/splash/splash-dark-1290x2796.png?v=0.7.2',
 ];
 
 function parsePushEventPayload(event) {
@@ -192,8 +204,8 @@ self.addEventListener('push', (event) => {
         const targetUrl = buildTargetUrl(detail.dateKey);
         await self.registration.showNotification(detail.title, {
           body: detail.body,
-          icon: './assets/icons/icon-192.png?v=0.7.1',
-          badge: './assets/icons/favicon-32.png?v=0.7.1',
+          icon: './assets/icons/icon-192.png?v=0.7.2',
+          badge: './assets/icons/favicon-32.png?v=0.7.2',
           tag: detail.dateKey ? `myshift-shift-${detail.dateKey}` : 'myshift-urea1b-alert',
           renotify: true,
           data: {

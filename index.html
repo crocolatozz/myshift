@@ -9,12 +9,12 @@
     <title>myShift — Schedule Shift Urea 1B</title>
     <meta
       name="description"
-      content="myShift bantu personil Shift Urea 1B memantau kalender shift bulanan maupun shift tahunan, menerima info perubahan jadwal dari spreadsheet resmi, serta menyalakan pengingat shift H-1 dalam satu aplikasi ringan di HP."
+      content="Pantau jadwal shift bulanan, tahunan, perubahan spreadsheet resmi, dan pengingat shift H-1 Urea 1B dalam satu aplikasi ringan."
     />
     <meta property="og:title" content="myShift — Schedule Shift Urea 1B" />
     <meta
       property="og:description"
-      content="myShift bantu personil Shift Urea 1B memantau kalender shift bulanan maupun shift tahunan, menerima info perubahan jadwal dari spreadsheet resmi, serta menyalakan pengingat shift H-1 dalam satu aplikasi ringan di HP."
+      content="Pantau jadwal shift bulanan, tahunan, perubahan spreadsheet resmi, dan pengingat shift H-1 Urea 1B dalam satu aplikasi ringan."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -23,11 +23,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="myShift" />
     <meta name="theme-color" content="#090a0b" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=0.7.1" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=0.7.1" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.7.1" />
-    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.7.1" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.1" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.7.2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-light.svg?v=0.7.2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.7.2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-light.png?v=0.7.2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=0.7.2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=0.7.2" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=0.7.2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.7.2" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +38,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/landing.css?v=0.7.1" />
+    <link rel="stylesheet" href="./css/landing.css?v=0.7.2" />
     <script>
       // 1. Jika dibuka sebagai aplikasi terpasang (PWA standalone / APK Capacitor) di top-level window, arahkan langsung ke ./app.html tanpa loop.
       // 2. Di AI Studio Vite dev preview, bersihkan Service Worker lama agar CSS tidak tertimpa modul JS HMR (plain HTML).
@@ -72,8 +75,8 @@
                     });
                   }
                 }).finally(function () {
-                  if (!window.sessionStorage.getItem('myshift_sw_purged_v071')) {
-                    window.sessionStorage.setItem('myshift_sw_purged_v071', '1');
+                  if (!window.sessionStorage.getItem('myshift_sw_purged_v072')) {
+                    window.sessionStorage.setItem('myshift_sw_purged_v072', '1');
                     window.location.reload();
                   }
                 });
@@ -89,7 +92,7 @@
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon.svg?v=0.7.1" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=0.7.2" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -106,10 +109,10 @@
         <section id="ringkasan" class="lp-hero" aria-labelledby="hero-heading">
           <div>
             <h1 id="hero-heading" class="lp-hero-title">
-              Cek Jadwal Shift Urea 1B Lebih Cepat &amp; Praktis
+              Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; Praktis
             </h1>
             <p class="lp-hero-desc">
-              myShift bantu personil Shift Urea 1B memantau kalender shift bulanan maupun shift tahunan, menerima info perubahan jadwal dari spreadsheet resmi, serta menyalakan pengingat shift H-1 dalam satu aplikasi ringan di HP.
+              Pantau jadwal shift bulanan dan tahunan, perubahan resmi, serta pengingat shift H-1 langsung dari HP.
             </p>
             <div class="lp-hero-actions">
               <button type="button" class="lp-btn-primary" data-lp-open-guide="android">Download APK</button>
