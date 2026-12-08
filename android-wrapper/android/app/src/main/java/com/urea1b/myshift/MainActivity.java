@@ -6,59 +6,96 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.urea1b.myshift.widget.ShiftMonthlyWidgetProvider;
+import com.urea1b.myshift.widget.ShiftWidgetSyncWorker;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
+    public static final String SCHEDULE_ALERT_CHANNEL_ID = "myshift_schedule_alerts";
+
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
+    public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MyShiftNativePlugin.class);
         super.onCreate(savedInstanceState);
-        createMyShiftNotificationChannels();
-        MyShiftNativePlugin.handleLaunchIntent(getIntent());
+        createScheduleAlertChannel();
+        handleNotificationIntent(getIntent(), false);
+        ShiftWidgetSyncWorker.schedulePeriodic(this);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        MyShiftNativePlugin.handleLaunchIntent(intent);
+        handleNotificationIntent(intent, true);
     }
 
     @Override
-    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+    public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         ShiftMonthlyWidgetProvider.refreshAllWidgets(this);
     }
 
-    private void createMyShiftNotificationChannels() {
+    private void createScheduleAlertChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager == null) {
+        try {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager == null) {
+                return;
+            }
+            NotificationChannel existing = manager.getNotificationChannel(SCHEDULE_ALERT_CHANNEL_ID);
+            if (existing == null) {
+                NotificationChannel channel = new NotificationChannel(
+                    SCHEDULE_ALERT_CHANNEL_ID,
+                    "Info Perubahan Jadwal",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("Notifikasi real-time saat ada perubahan jadwal shift.");
+                channel.enableVibration(true);
+                manager.createNotificationChannel(channel);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void handleNotificationIntent(Intent intent, boolean notifyRunningPlugin) {
+        if (intent == null) {
             return;
         }
-
-        NotificationChannel shiftReminderChannel = new NotificationChannel(
-            "myshift-shift-reminders",
-            "Pengingat Jadwal Shift",
-            NotificationManager.IMPORTANCE_HIGH
-        );
-        shiftReminderChannel.setDescription("Pengingat masuk shift 12 jam dan 8 jam sebelumnya.");
-        shiftReminderChannel.enableVibration(true);
-        manager.createNotificationChannel(shiftReminderChannel);
-
-        NotificationChannel scheduleAlertsChannel = new NotificationChannel(
-            "myshift_schedule_alerts",
-            "Perubahan Jadwal Shift",
-            NotificationManager.IMPORTANCE_HIGH
-        );
-        scheduleAlertsChannel.setDescription("Notifikasi real-time saat jadwal shift Urea 1B berubah.");
-        scheduleAlertsChannel.enableVibration(true);
-        manager.createNotificationChannel(scheduleAlertsChannel);
+        Bundle extras = intent.getExtras();
+        if (extras == null || extras.isEmpty()) {
+            return;
+        }
+        try {
+            String[] keys = new String[] {
+                "openDate", "dateKey", "date", "dates", "openHistory",
+                "period", "count", "nik", "dedupKey", "nid", "notificationId", "link"
+            };
+            JSONObject payload = new JSONObject();
+            boolean hasRoutingField = false;
+            for (String key : keys) {
+                if (extras.containsKey(key)) {
+                    Object val = extras.get(key);
+                    if (val != null) {
+                        String str = String.valueOf(val).trim();
+                        if (!str.isEmpty()) {
+                            payload.put(key, str);
+                            if ("openDate".equals(key) || "dateKey".equals(key) || "date".equals(key) ||
+                                "dates".equals(key) || "openHistory".equals(key) || "period".equals(key) ||
+                                "nid".equals(key) || "notificationId".equals(key)) {
+                                hasRoutingField = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!hasRoutingField) {
+                return;
+            }
+            MyShiftNativePlugin.handleIncomingNotificationPayload(payload, notifyRunningPlugin);
+        } catch (Exception ignored) {
+        }
     }
 }

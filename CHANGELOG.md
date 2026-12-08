@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.0] (Web/PWA & Android APK `versionCode: 13`) - 2026-12-08
+
+### Added
+- **Sinkronisasi Titik Merah Riwayat Real-Time Lintas Perangkat (`./js/fcm-service.js`, `./js/app.js`)**: Menambahkan listener Firestore `onSnapshot` (`subscribeChangelogReadState` / `unsubscribeChangelogReadState`) dengan pengaman sequence monotonik & kesesuaian NIK aktif sehingga saat salah satu perangkat (HP Android/PWA/APK) membuka detail perubahan jadwal, titik merah pada perangkat lain ikut hilang otomatis secara real-time tanpa reload; termasuk resync saat `online`, `focus`, dan `visibilitychange`.
+- **Dukungan Multi-Perangkat & Multi-Platform (`./js/fcm-service.js`, `./gas/FcmNotifier.gs`)**: Menambahkan prefix platform pada `deviceKey` persisten (`apk_` untuk Capacitor Android vs `pwa_` untuk browser/PWA) beserta migrasi otomatis dari kunci `dev_` lama dan penonaktifan dokumen target lama pada perangkat yang sama; turut menambahkan deduplikasi token FCM identik per NIK pada `notifyScheduleChangesByNik` di `./gas/FcmNotifier.gs` agar notifikasi tidak terkirim ganda.
+
+### Changed
+- **Sinkronisasi Langsung `fcm_targets/{nik}_{deviceKey}` Saat Ganti Personil & Guard NIK (`./js/fcm-service.js`, `./js/app.js`, `./sw.js`)**: Mengaktifkan langsung target `{ nik: newNik, deviceKey, token, enabled: true }` dan menonaktifkan `{ nik: oldNik, deviceKey, token: '', enabled: false }` (khusus `deviceKey` perangkat terkait agar perangkat lain milik personil lama tetap aktif) segera saat ganti personil atau menyelesaikan onboarding tanpa menunggu reload, lengkap dengan antrean persisten `pendingDisableNiks` bila offline. Service Worker (`./sw.js`) kini juga menyimpan NIK aktif di Cache Storage (`myshift-meta-v1`) dan mengabaikan diam-diam notifikasi push/ketuk yang NIK-nya tidak cocok dengan NIK aktif.
+- **Respon Ketukan Notifikasi Instan Tanpa Blocking (`./js/app.js`, `./css/styles.css`)**: Mengubah `handleNotificationTargetInvocation()` agar langsung membuka modal `dayDetail` (atau tab `Riwayat` untuk notifikasi banyak tanggal) menggunakan data payload & cache lokal, menampilkan banner halus `.modal-sync-banner` (`Memperbarui data jadwal...`), serta menyegarkan GAS Hub di latar belakang dengan guard sequence `notifTapSyncSeq` tanpa memblokir UI maupun menumpuk history.
+- **Proporsi, Tinggi Terkunci & Sinkronisasi Otomatis Widget 6×7 Android (`./android-wrapper/...`)**:
+  - Mengunci tinggi vertikal widget (`resizeMode="horizontal"`, `minHeight="288dp"`, `minResizeHeight="288dp"`, `maxResizeHeight="328dp"`), menyeimbangkan header dengan spacer kiri `30dp` agar kontrol `< [BULAN] >` berada persis di tengah, menambah padding horizontal root `14dp` & footer `4dp`, serta memperhalus pil shift (`wrap_content`, `minWidth="27dp"`, `minHeight="17dp"`, radius `6dp`).
+  - Menyinkronkan `readKeys` (`readChangeKeys` + `readEditsByDate`) ke `WidgetStorage` setiap kali status baca atau NIK berubah dari `updateState()`, membersihkan `read_keys` saat ganti personil agar `ShiftWidgetSyncWorker` tidak menghidupkan ulang titik merah yang sudah dibaca, dan menyiarkan `ACTION_APPWIDGET_UPDATE` eksplisit pada `ShiftMonthlyWidgetProvider.refreshAllWidgets()`.
+- **Pintasan Info Aplikasi untuk Pengaturan Baterai (`./android-wrapper/.../MyShiftNativePlugin.java`, `./js/app.js`)**: Mengarahkan tombol `Buka Info Aplikasi (Baterai)` langsung ke `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` dengan fallback aman.
+- **Ikon Squircle Khusus APK Android (`./android-wrapper/android/app/src/main/res/`)**: Memperbarui ikon launcher `mipmap-*` & `mipmap-night-*` serta `ic_launcher_foreground.xml` (`scale 0.54`, safe-zone margin ~10%) dan `ic_stat_myshift.xml` ke bentuk squircle superellipse halus khusus APK Android tanpa mengubah `/assets/icons/*` untuk PWA.
+- **Konsistensi Versi `v0.8.0` / `versionCode: 13`**: Memperbarui seluruh referensi versi Web/PWA dan Android (`0.8.0` / `versionCode 13`), `CACHE_NAME` (`myshift-urea1b-v0.8.0`), query aset `?v=0.8.0`, dan `localStorage` (`v0_8_0` dengan migrasi aman dari `v0_7_10`). Nilai `versionCode` / `versionName` di `/version.json` tetap di `11` (`0.7.4`) sampai APK `v0.8.0` selesai dirilis ke GitHub Releases.
+
+### Fixed
+- **Hidrasi Status Baca Firestore Awal (`./js/app.js`)**: Memastikan `hydrateReadStateFromFirestore` dan `mergeRemoteReadKeys` melakukan set-union deterministik dengan validasi NIK aktif dan `readStateSyncSeq` agar data lama/personil sebelumnya tidak pernah menimpa state aktif.
+
 ## [0.7.10] (Web/PWA) & Android Wrapper [0.7.5] (`versionCode: 12`) - 2026-12-08
 
 ### Added

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_shift_monthly_name">Shift Bulanan myShift</string>
-    <string name="widget_shift_monthly_description">Kalender shift bulanan Urea 1B dengan tema Dark/Light, navigasi bulan, dan cache offline.</string>
+    <string name="app_name">myShift</string>
+    <string name="title_activity_main">myShift</string>
+    <string name="package_name">com.urea1b.myshift</string>
+    <string name="custom_url_scheme">com.urea1b.myshift</string>
+    <string name="default_notification_channel_id">myshift_schedule_alerts</string>
+    <string name="widget_monthly_label">Kalender Shift Bulanan</string>
 </resources>

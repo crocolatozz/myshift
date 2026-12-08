@@ -167,6 +167,15 @@ function ensureGoogleServicesClasspath() {
 }
 
 if (!fs.existsSync(gradlewPath)) {
+  const capCliBin = path.join(wrapperRoot, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor');
+  if (!fs.existsSync(capCliBin)) {
+    console.log('Capacitor CLI belum terpasang di android-wrapper/node_modules; lewati regenerasi gradlew.');
+    cleanupConflictingCapacitorResources();
+    validateNoDuplicateXmlResources();
+    ensureGoogleServicesClasspath();
+    process.exit(0);
+  }
+
   console.log('Gradle wrapper belum tersedia, menyiapkan proyek Capacitor Android...');
   const backups = [];
   for (const relPath of CUSTOM_FILES) {
@@ -176,13 +185,15 @@ if (!fs.existsSync(gradlewPath)) {
     }
   }
 
-  fs.rmSync(androidDir, { recursive: true, force: true });
-  execSync('npx cap add android', { cwd: wrapperRoot, stdio: 'inherit' });
-
-  for (const item of backups) {
-    const destPath = path.join(androidDir, item.relPath);
-    fs.mkdirSync(path.dirname(destPath), { recursive: true });
-    fs.writeFileSync(destPath, item.data);
+  try {
+    fs.rmSync(androidDir, { recursive: true, force: true });
+    execSync('npx cap add android', { cwd: wrapperRoot, stdio: 'inherit' });
+  } finally {
+    for (const item of backups) {
+      const destPath = path.join(androidDir, item.relPath);
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      fs.writeFileSync(destPath, item.data);
+    }
   }
   console.log('Custom myShift Android files restored after cap add android.');
 }

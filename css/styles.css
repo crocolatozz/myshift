@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.7.10)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.8.0)
    ========================================================================== */
 
 :root {
@@ -2346,6 +2346,36 @@ body.no-top-header .toast-root {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.modal-sync-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.modal-sync-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent-emerald);
+  animation: modalSyncSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes modalSyncSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

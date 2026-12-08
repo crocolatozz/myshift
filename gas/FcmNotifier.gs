@@ -1,5 +1,5 @@
 /**
- * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.7.9)
+ * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.8.0)
  * Siap ditempelkan ke project Apps Script Hub / Master Jadwal Presensi.
  *
  * Prasyarat Script Properties (Project Settings -> Script Properties):
@@ -149,9 +149,12 @@ function notifyScheduleChangesByNik(changeEntries) {
       body: String(summaryCopy.body),
     };
 
+    var seenTokens = {};
     for (var j = 0; j < targets.length; j += 1) {
       var target = targets[j];
       if (!target.token) continue;
+      if (seenTokens[target.token]) continue;
+      seenTokens[target.token] = true;
 
       var sendRes = sendFcmHttpV1Message_(
         sa.projectId,

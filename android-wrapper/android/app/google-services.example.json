@@ -7,16 +7,22 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:81558545497:android:REPLACE_WITH_ANDROID_APP_ID",
+        "mobilesdk_app_id": "1:81558545497:android:0000000000000000000000",
         "android_client_info": {
           "package_name": "com.urea1b.myshift"
         }
       },
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "REPLACE_WITH_GOOGLE_SERVICES_JSON_FROM_FIREBASE_CONSOLE"
+          "current_key": "YOUR_FIREBASE_ANDROID_API_KEY"
         }
-      ]
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1"

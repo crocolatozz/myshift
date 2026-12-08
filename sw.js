@@ -1,12 +1,14 @@
-const CACHE_NAME = 'myshift-urea1b-v0.7.10';
+const CACHE_NAME = 'myshift-urea1b-v0.8.0';
+const MYSHIFT_META_CACHE = 'myshift-meta-v1';
+const ACTIVE_NIK_META_KEY = './__myshift_active_nik__';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.7.10',
-  './css/landing.css?v=0.7.10',
+  './css/styles.css?v=0.8.0',
+  './css/landing.css?v=0.8.0',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
@@ -16,35 +18,69 @@ const PRECACHE_URLS = [
   './js/local-shift-notifier.js',
   './js/landing.js',
   './js/landing-view.js',
-  './assets/icons/icon.svg?v=0.7.10',
-  './assets/icons/icon-dark.svg?v=0.7.10',
-  './assets/icons/urea1b-logo.svg?v=0.7.10',
-  './assets/icons/favicon-32.png?v=0.7.10',
-  './assets/icons/favicon-32-dark.png?v=0.7.10',
-  './assets/icons/icon-192.png?v=0.7.10',
-  './assets/icons/icon-512.png?v=0.7.10',
-  './assets/icons/icon-maskable-512.png?v=0.7.10',
-  './assets/icons/apple-touch-icon.png?v=0.7.10',
-  './assets/previews/monthly-dark.webp?v=0.7.10',
-  './assets/previews/monthly-light.webp?v=0.7.10',
-  './assets/previews/detail-tanggal-dark.webp?v=0.7.10',
-  './assets/previews/detail-tanggal-light.webp?v=0.7.10',
-  './assets/previews/yearly-dark.webp?v=0.7.10',
-  './assets/previews/yearly-light.webp?v=0.7.10',
-  './assets/previews/settings-dark.webp?v=0.7.10',
-  './assets/previews/settings-light.webp?v=0.7.10',
-  './assets/splash/splash-light-1170x2532.png?v=0.7.10',
-  './assets/splash/splash-dark-1170x2532.png?v=0.7.10',
-  './assets/splash/splash-light-1179x2556.png?v=0.7.10',
-  './assets/splash/splash-dark-1179x2556.png?v=0.7.10',
-  './assets/splash/splash-light-1284x2778.png?v=0.7.10',
-  './assets/splash/splash-dark-1284x2778.png?v=0.7.10',
-  './assets/splash/splash-light-1290x2796.png?v=0.7.10',
-  './assets/splash/splash-dark-1290x2796.png?v=0.7.10',
+  './assets/icons/icon.svg?v=0.8.0',
+  './assets/icons/icon-dark.svg?v=0.8.0',
+  './assets/icons/urea1b-logo.svg?v=0.8.0',
+  './assets/icons/favicon-32.png?v=0.8.0',
+  './assets/icons/favicon-32-dark.png?v=0.8.0',
+  './assets/icons/icon-192.png?v=0.8.0',
+  './assets/icons/icon-512.png?v=0.8.0',
+  './assets/icons/icon-maskable-512.png?v=0.8.0',
+  './assets/icons/apple-touch-icon.png?v=0.8.0',
+  './assets/previews/monthly-dark.webp?v=0.8.0',
+  './assets/previews/monthly-light.webp?v=0.8.0',
+  './assets/previews/detail-tanggal-dark.webp?v=0.8.0',
+  './assets/previews/detail-tanggal-light.webp?v=0.8.0',
+  './assets/previews/yearly-dark.webp?v=0.8.0',
+  './assets/previews/yearly-light.webp?v=0.8.0',
+  './assets/previews/settings-dark.webp?v=0.8.0',
+  './assets/previews/settings-light.webp?v=0.8.0',
+  './assets/splash/splash-light-1170x2532.png?v=0.8.0',
+  './assets/splash/splash-dark-1170x2532.png?v=0.8.0',
+  './assets/splash/splash-light-1179x2556.png?v=0.8.0',
+  './assets/splash/splash-dark-1179x2556.png?v=0.8.0',
+  './assets/splash/splash-light-1284x2778.png?v=0.8.0',
+  './assets/splash/splash-dark-1284x2778.png?v=0.8.0',
+  './assets/splash/splash-light-1290x2796.png?v=0.8.0',
+  './assets/splash/splash-dark-1290x2796.png?v=0.8.0',
 ];
 
 const recentPushStamps = new Map();
 const SW_PUSH_DEDUP_TTL_MS = 120000;
+let cachedActiveNikMem = null;
+
+async function readStoredActiveNik() {
+  if (typeof cachedActiveNikMem === 'string') return cachedActiveNikMem;
+  try {
+    const cache = await caches.open(MYSHIFT_META_CACHE);
+    const res = await cache.match(ACTIVE_NIK_META_KEY);
+    if (!res) {
+      cachedActiveNikMem = '';
+      return '';
+    }
+    const val = String(await res.text()).trim();
+    cachedActiveNikMem = val;
+    return val;
+  } catch {
+    return '';
+  }
+}
+
+async function writeStoredActiveNik(nik) {
+  const clean = String(nik || '').trim();
+  cachedActiveNikMem = clean;
+  try {
+    const cache = await caches.open(MYSHIFT_META_CACHE);
+    await cache.put(
+      ACTIVE_NIK_META_KEY,
+      new Response(clean, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      }),
+    );
+  } catch {
+    // Abaikan jika penyimpanan meta cache gagal
+  }
+}
 
 function isDuplicateSwPush(sig) {
   if (!sig) return false;
@@ -199,7 +235,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys.map((key) => {
-            if (key !== CACHE_NAME) {
+            if (key !== CACHE_NAME && key !== MYSHIFT_META_CACHE) {
               return caches.delete(key);
             }
             return Promise.resolve(false);
@@ -208,6 +244,17 @@ self.addEventListener('activate', (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event && event.data ? event.data : null;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'MYSHIFT_SET_ACTIVE_NIK') {
+    const task = writeStoredActiveNik(data.nik || '');
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(task);
+    }
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -285,55 +332,62 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.clients
-      .matchAll({ type: 'window', includeUncontrolled: true })
-      .then(async (windowClients) => {
-        let hasFocusedClient = false;
-        for (const client of windowClients) {
-          if (client.focused) {
-            hasFocusedClient = true;
-          }
-          try {
-            client.postMessage({
-              type: 'MYSHIFT_PUSH_RECEIVED',
-              detail,
-            });
-          } catch {
-            // Abaikan kegagalan postMessage per client
-          }
+    (async () => {
+      const activeNik = await readStoredActiveNik();
+      if (activeNik && detail.nik && detail.nik !== activeNik) {
+        return;
+      }
+
+      const windowClients = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+
+      let hasFocusedClient = false;
+      for (const client of windowClients) {
+        if (client.focused) {
+          hasFocusedClient = true;
         }
-
-        if (hasFocusedClient) {
-          return;
+        try {
+          client.postMessage({
+            type: 'MYSHIFT_PUSH_RECEIVED',
+            detail,
+          });
+        } catch {
+          // Abaikan kegagalan postMessage per client
         }
+      }
 
-        const targetUrl = buildTargetUrl(detail);
-        const tag = detail.dedupKey
-          ? detail.dedupKey.slice(0, 120)
-          : detail.dateKey
-            ? `myshift-shift-${detail.dateKey}`
-            : 'myshift-schedule-alert';
+      if (hasFocusedClient) {
+        return;
+      }
 
-        await self.registration.showNotification(detail.title, {
-          body: detail.body,
-          icon: './assets/icons/icon-192.png?v=0.7.10',
-          badge: './assets/icons/favicon-32.png?v=0.7.10',
-          tag,
-          renotify: false,
-          data: {
-            dateKey: detail.dateKey,
-            date: detail.date,
-            dates: detail.dates,
-            period: detail.period,
-            count: detail.count,
-            nik: detail.nik,
-            dedupKey: detail.dedupKey,
-            notificationId: detail.notificationId,
-            url: targetUrl,
-          },
-        });
-      })
-      .catch(() => null),
+      const targetUrl = buildTargetUrl(detail);
+      const tag = detail.dedupKey
+        ? detail.dedupKey.slice(0, 120)
+        : detail.dateKey
+          ? `myshift-shift-${detail.dateKey}`
+          : 'myshift-schedule-alert';
+
+      await self.registration.showNotification(detail.title, {
+        body: detail.body,
+        icon: './assets/icons/icon-192.png?v=0.8.0',
+        badge: './assets/icons/favicon-32.png?v=0.8.0',
+        tag,
+        renotify: false,
+        data: {
+          dateKey: detail.dateKey,
+          date: detail.date,
+          dates: detail.dates,
+          period: detail.period,
+          count: detail.count,
+          nik: detail.nik,
+          dedupKey: detail.dedupKey,
+          notificationId: detail.notificationId,
+          url: targetUrl,
+        },
+      });
+    })().catch(() => null),
   );
 });
 

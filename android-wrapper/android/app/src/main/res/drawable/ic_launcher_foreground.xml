@@ -4,10 +4,10 @@
     android:viewportWidth="512"
     android:viewportHeight="512">
     <group
-        android:translateX="102.4"
-        android:translateY="102.4"
-        android:scaleX="0.60"
-        android:scaleY="0.60">
+        android:translateX="117.76"
+        android:translateY="117.76"
+        android:scaleX="0.54"
+        android:scaleY="0.54">
         <path
             android:pathData="M 228 440 H 100 A 62 62 0 0 1 38 378 V 146 A 62 62 0 0 1 100 84 H 362 A 62 62 0 0 1 424 146 V 210"
             android:strokeColor="@color/ic_launcher_frame"

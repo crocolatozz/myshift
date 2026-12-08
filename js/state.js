@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v0.7.10)
+ * State & LocalStorage Persistence Manager (v0.8.0)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -14,8 +14,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_7_10';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_8_0';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_7_10',
   'myshift_urea1b_state_v0_7_9',
   'myshift_urea1b_state_v0_7_8',
   'myshift_urea1b_state_v0_7_7',
@@ -41,8 +42,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_7_10';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_8_0';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_7_10',
   'myshift_urea1b_gas_cache_v0_7_9',
   'myshift_urea1b_gas_cache_v0_7_8',
   'myshift_urea1b_gas_cache_v0_7_7',
@@ -67,8 +69,11 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_7_10';
-const LEGACY_NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_7_9';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_8_0';
+const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v0_7_10',
+  'myshift_urea1b_notif_dedup_v0_7_9',
+];
 const NOTIF_DEDUP_TTL_MS = 7 * 24 * 3600 * 1000;
 const NOTIF_DEDUP_MAX_ENTRIES = 120;
 
@@ -277,9 +282,16 @@ export function isDateChangesUnread(state, nik, dateKey, editsForDate = []) {
 function loadNotificationDedupMap() {
   const now = Date.now();
   try {
-    const raw =
-      window.localStorage.getItem(NOTIF_DEDUP_STORAGE_KEY) ||
-      window.localStorage.getItem(LEGACY_NOTIF_DEDUP_STORAGE_KEY);
+    let raw = window.localStorage.getItem(NOTIF_DEDUP_STORAGE_KEY);
+    if (!raw) {
+      for (const legacyKey of LEGACY_NOTIF_DEDUP_STORAGE_KEYS) {
+        const legacyRaw = window.localStorage.getItem(legacyKey);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          break;
+        }
+      }
+    }
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};

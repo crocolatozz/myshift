@@ -3,7 +3,7 @@
     <color name="colorPrimary">#10B981</color>
     <color name="colorPrimaryDark">#090A0B</color>
     <color name="colorAccent">#10B981</color>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#F7F9FC</color>
     <color name="ic_launcher_frame">#0F172A</color>
     <color name="ic_launcher_tabs">#1E293B</color>
     <color name="ic_launcher_clock_ring">#0F172A</color>

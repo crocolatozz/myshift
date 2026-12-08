@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.10)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.0)
  */
 
 import {
@@ -42,12 +42,16 @@ import {
 import { getRoleIconName, iconSvg } from './icons.js';
 import {
   fetchChangelogReadStateFromFirestore,
+  flushPendingChangelogReadSync,
   getWebPushSupportStatus,
   initFcmService,
+  postActiveNikToServiceWorker,
   queueSyncChangelogReadState,
   refreshNativePushPermissionStatus,
   requestPushPermissionSafely,
+  subscribeChangelogReadState,
   syncFcmTarget,
+  unsubscribeChangelogReadState,
 } from './fcm-service.js';
 import {
   getNativeLocalNotificationPermissionStatus,
@@ -101,6 +105,9 @@ let apkUpdateDismissedVersionCode = 0;
 let apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
 let lastApkCheckAt = 0;
 let nativePluginListenersBound = false;
+let isModalBackgroundSyncing = false;
+let notifTapSyncSeq = 0;
+let readStateSyncSeq = 0;
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -156,6 +163,15 @@ function updateState(patch, shouldRender = true) {
   if (patch && Object.prototype.hasOwnProperty.call(patch, 'themeMode')) {
     syncNativeThemeModeToWidget(state.themeMode);
   }
+  if (
+    patch &&
+    (Object.prototype.hasOwnProperty.call(patch, 'lockedNik') ||
+      Object.prototype.hasOwnProperty.call(patch, 'setupCompleted') ||
+      Object.prototype.hasOwnProperty.call(patch, 'readChangeKeys') ||
+      Object.prototype.hasOwnProperty.call(patch, 'readEditsByDate'))
+  ) {
+    syncNativeWidgetSnapshot();
+  }
   if (shouldRender) render();
 }
 
@@ -181,27 +197,46 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
   );
 }
 
+function mergeRemoteReadKeys(targetNik, remoteKeys) {
+  const cleanNik = String(targetNik || '').trim();
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return;
+  }
+  if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return;
+
+  const currentMap =
+    state.readChangeKeys && typeof state.readChangeKeys === 'object'
+      ? state.readChangeKeys
+      : {};
+  const nikPrefix = `${cleanNik}|`;
+  let added = false;
+  const merged = { ...currentMap };
+  for (const rawKey of remoteKeys) {
+    const k = String(rawKey || '').trim();
+    if (!k) continue;
+    if (k.includes('|') && !k.startsWith(nikPrefix)) continue;
+    if (!merged[k]) {
+      merged[k] = true;
+      added = true;
+    }
+  }
+  if (added) {
+    updateState({ readChangeKeys: merged }, true);
+  }
+}
+
 function hydrateReadStateFromFirestore(nik) {
   const cleanNik = String(nik || '').trim();
-  if (!cleanNik) return;
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return;
+  }
+  const mySeq = ++readStateSyncSeq;
   fetchChangelogReadStateFromFirestore(cleanNik)
-    .then((remoteKeys) => {
-      if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return;
-      const currentMap =
-        state.readChangeKeys && typeof state.readChangeKeys === 'object'
-          ? state.readChangeKeys
-          : {};
-      let added = false;
-      const merged = { ...currentMap };
-      for (const k of remoteKeys) {
-        if (typeof k === 'string' && k && !merged[k]) {
-          merged[k] = true;
-          added = true;
-        }
-      }
-      if (added) {
-        updateState({ readChangeKeys: merged }, true);
-      }
+    .then((res) => {
+      if (mySeq !== readStateSyncSeq) return;
+      if (!state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) return;
+      const remoteKeys = Array.isArray(res) ? res : res?.keys;
+      mergeRemoteReadKeys(cleanNik, remoteKeys);
     })
     .catch(() => {});
 }
@@ -249,7 +284,7 @@ function getNotificationStatusLabel(status) {
   }
 }
 
-function syncPushTargetFromState() {
+function syncPushTargetFromState(previousNik = '') {
   const shouldEnable = Boolean(
     isStandalonePwa() &&
       state.setupCompleted &&
@@ -259,9 +294,36 @@ function syncPushTargetFromState() {
   syncFcmTarget({
     enabled: shouldEnable,
     nik: state.lockedNik || '',
+    previousNik: String(previousNik || '').trim(),
     appVersion: APP_VERSION,
     isStandalone: isStandalonePwa(),
   }).catch(() => {});
+}
+
+function activateProfileRealtimeAndPush(activeNik, previousNik = '') {
+  const cleanNik = String(activeNik || '').trim();
+  if (!cleanNik) {
+    unsubscribeChangelogReadState();
+    postActiveNikToServiceWorker('');
+    syncPushTargetFromState(previousNik);
+    return;
+  }
+  syncPushTargetFromState(previousNik);
+  subscribeChangelogReadState(
+    cleanNik,
+    (res) => {
+      if (res && Array.isArray(res.keys)) {
+        mergeRemoteReadKeys(res.nik, res.keys);
+      }
+    },
+    () => {
+      if (state.setupCompleted && state.lockedNik) {
+        hydrateReadStateFromFirestore(state.lockedNik);
+      }
+    }
+  ).catch(() => {});
+  hydrateReadStateFromFirestore(cleanNik);
+  flushPendingChangelogReadSync().catch(() => {});
 }
 
 function syncLocalShiftReminders() {
@@ -363,6 +425,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
           roleLabel: '',
           themeMode,
           lastSyncLabel: '',
+          readKeys: [],
           snapshots: {},
         })
         .catch(() => {});
@@ -371,6 +434,11 @@ function syncNativeWidgetSnapshot(personOverride = null) {
 
     const person = personOverride || getPersonnelByNik(state.lockedNik, hubData);
     if (!person) return;
+
+    const nikPrefix = `${person.nik}|`;
+    const readKeys = Object.entries(state.readChangeKeys || {})
+      .filter(([k, v]) => Boolean(v) && (!k.includes('|') || k.startsWith(nikPrefix)))
+      .map(([k]) => k);
 
     const { currentRealYearMonth } = getRealCurrentContext();
     const viewPeriod = makeMonthKey(state.viewYear, state.viewMonth);
@@ -440,6 +508,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         roleLabel: String(activeAssign?.roleLabel || ''),
         themeMode,
         lastSyncLabel,
+        readKeys,
         snapshots,
       })
       .catch(() => {});
@@ -494,8 +563,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.10',
-    badge: './assets/icons/favicon-32.png?v=0.7.10',
+    icon: './assets/icons/icon-192.png?v=0.8.0',
+    badge: './assets/icons/favicon-32.png?v=0.8.0',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -624,7 +693,7 @@ function clampViewYearMonth(rawYear, rawMonthIndex) {
   return { year: y, monthIndex: m, belowMin: false };
 }
 
-async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
+function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
   const target = normalizeNotificationTarget(rawInput, fallbackNik);
   if (!target) return;
 
@@ -640,7 +709,6 @@ async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
   }
 
   if (target.nik && target.nik !== String(currentPerson.nik)) {
-    showToast('info', 'Notifikasi ini ditujukan untuk personil lain.');
     return;
   }
 
@@ -650,16 +718,6 @@ async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
     return;
   }
   lastHandledNotifTap = { sig: tapSig, at: now };
-
-  // Segarkan jadwal terbaru dari GAS sebelum membuka detail/riwayat (aman fallback ke cache bila offline)
-  try {
-    await syncWithGas({ silent: true, skipDiffToast: true, force: true });
-  } catch {
-    // Tetap gunakan cache lokal
-  }
-
-  const latestPerson = getPersonnelByNik(state.lockedNik, hubData);
-  if (!latestPerson) return;
 
   const isMulti = target.openHistory || target.count > 1 || target.dates.length > 1;
   activeModal = null;
@@ -674,6 +732,7 @@ async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
       return;
     }
 
+    isModalBackgroundSyncing = true;
     state = {
       ...state,
       activeTab: 'monthly',
@@ -684,31 +743,52 @@ async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
     applyThemeAttributes(state);
     replaceNavEntry(0);
     render();
-    markDateEditsReadAndOpenModal(latestPerson, target.dateKey);
-    return;
+    markDateEditsReadAndOpenModal(currentPerson, target.dateKey);
+  } else {
+    let focusYear = state.viewYear;
+    let focusMonth = state.viewMonth;
+    if (target.dates[0]) {
+      const first = parseDateKey(target.dates[0]);
+      const clamped = clampViewYearMonth(first.year, first.monthIndex);
+      focusYear = clamped.year;
+      focusMonth = clamped.monthIndex;
+    } else if (/^\d{4}-\d{2}$/.test(target.period)) {
+      const [pY, pM] = target.period.split('-').map(Number);
+      const clamped = clampViewYearMonth(pY, pM - 1);
+      focusYear = clamped.year;
+      focusMonth = clamped.monthIndex;
+    }
+
+    isModalBackgroundSyncing = true;
+    updateState({
+      activeTab: 'history',
+      viewYear: focusYear,
+      viewMonth: focusMonth,
+    });
+    replaceNavEntry(0);
+    pushNavEntry(1);
   }
 
-  let focusYear = state.viewYear;
-  let focusMonth = state.viewMonth;
-  if (target.dates[0]) {
-    const first = parseDateKey(target.dates[0]);
-    const clamped = clampViewYearMonth(first.year, first.monthIndex);
-    focusYear = clamped.year;
-    focusMonth = clamped.monthIndex;
-  } else if (/^\d{4}-\d{2}$/.test(target.period)) {
-    const [pY, pM] = target.period.split('-').map(Number);
-    const clamped = clampViewYearMonth(pY, pM - 1);
-    focusYear = clamped.year;
-    focusMonth = clamped.monthIndex;
-  }
-
-  updateState({
-    activeTab: 'history',
-    viewYear: focusYear,
-    viewMonth: focusMonth,
-  });
-  replaceNavEntry(0);
-  pushNavEntry(1);
+  // Segarkan jadwal dari GAS di latar belakang tanpa memblokir UI (update mulus begitu selesai)
+  const myTapSyncSeq = ++notifTapSyncSeq;
+  syncWithGas({ silent: true, skipDiffToast: true, force: true })
+    .catch(() => null)
+    .finally(() => {
+      if (myTapSyncSeq !== notifTapSyncSeq) return;
+      isModalBackgroundSyncing = false;
+      const latestPerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
+      if (
+        latestPerson &&
+        !isMulti &&
+        target.dateKey &&
+        activeModal?.type === 'dayDetail' &&
+        activeModal.payload === target.dateKey
+      ) {
+        markDateEditsReadAndOpenModal(latestPerson, target.dateKey, { skipHistoryPush: true });
+      } else {
+        render();
+      }
+    });
 }
 
 function handleIncomingPushMessage(detail) {
@@ -1002,7 +1082,7 @@ function initAndroidBackButtonHandler() {
   return true;
 }
 
-function markDateEditsReadAndOpenModal(person, dateKey) {
+function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = false } = {}) {
   if (!person || !dateKey) return;
   const { year, monthIndex, day } = parseDateKey(dateKey);
   const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
@@ -1039,14 +1119,15 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
   }
 
   activeModal = { type: 'dayDetail', payload: dateKey };
-  pushNavEntry();
+  if (!skipHistoryPush) {
+    pushNavEntry();
+  }
   if (hasChanges) {
     updateState({
       readEditsByDate: nextReadMap,
       readChangeKeys: nextReadChangeKeys,
     });
     queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION);
-    syncNativeWidgetSnapshot(person);
   } else {
     renderModal(person);
   }
@@ -1494,7 +1575,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.10" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.8.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2035,7 +2116,17 @@ function renderHistoryTab(person) {
     editsByDate[e.dateKey].push(e);
   }
 
+  const syncBannerHtml = isModalBackgroundSyncing
+    ? `
+      <div class="modal-sync-banner" role="status" aria-live="polite">
+        <span class="modal-sync-spinner" aria-hidden="true"></span>
+        <span>Memperbarui data jadwal...</span>
+      </div>
+    `
+    : '';
+
   return `
+    ${syncBannerHtml}
     ${
       filtered.length === 0
         ? `
@@ -2265,7 +2356,7 @@ function renderSettingsTab(person) {
                       <span>Setelan Notifikasi HP</span>
                     </button>
                     <button type="button" id="btn-open-battery-settings" class="btn-secondary" style="width:100%;">
-                      <span>Matikan Pembatasan Baterai</span>
+                      <span>Buka Info Aplikasi (Baterai)</span>
                     </button>
                   </div>
                   <div class="notif-troubleshoot-tip">
@@ -2437,6 +2528,16 @@ function renderModal(person) {
       </div>
       <div class="modal-body">
         ${
+          isModalBackgroundSyncing
+            ? `
+              <div class="modal-sync-banner" role="status" aria-live="polite">
+                <span class="modal-sync-spinner" aria-hidden="true"></span>
+                <span>Memperbarui data jadwal...</span>
+              </div>
+            `
+            : ''
+        }
+        ${
           !detail.published
             ? `<div class="surface-card" style="text-align:center;color:var(--text-secondary);">Jadwal untuk bulan ini belum tersedia.</div>`
             : `
@@ -2582,7 +2683,7 @@ function renderModal(person) {
           </div>
           <div class="about-version-row" style="font-size:13px;">
             <span>Versi Terbaru</span>
-            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.7.5')}</span>
+            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.8.0')}</span>
           </div>
           ${
             notes.length > 0
@@ -2838,6 +2939,7 @@ appEl.addEventListener('click', (e) => {
     }
     const chosen = getPersonnelByNik(onboardingSelectedNik, hubData);
     if (!chosen) return;
+    const prevNik = state.lockedNik || '';
     updateState({
       setupCompleted: true,
       lockedNik: chosen.nik,
@@ -2845,10 +2947,8 @@ appEl.addEventListener('click', (e) => {
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
     replaceNavEntry(0);
-    syncPushTargetFromState();
+    activateProfileRealtimeAndPush(chosen.nik, prevNik);
     syncLocalShiftReminders();
-    syncNativeWidgetSnapshot(chosen);
-    hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
     checkHMinus1Reminder();
     if (pendingNotificationTarget) {
@@ -2917,6 +3017,8 @@ appEl.addEventListener('click', (e) => {
     setupStep = 1;
     onboardingSearch = '';
     onboardingSelectedNik = state.lockedNik || hubData.personnel[0]?.nik || '';
+    unsubscribeChangelogReadState();
+    postActiveNikToServiceWorker('');
     updateState({ setupCompleted: false });
     replaceNavEntry(0);
     return;
@@ -3072,6 +3174,7 @@ modalRootEl.addEventListener('click', (e) => {
     const nik = switchBtn.getAttribute('data-switch-nik');
     const chosen = getPersonnelByNik(nik, hubData);
     if (!chosen) return;
+    const prevNik = state.lockedNik || '';
     navigateBackViaHistoryOrFallback(() => {
       activeModal = null;
     });
@@ -3079,10 +3182,8 @@ modalRootEl.addEventListener('click', (e) => {
       lockedNik: chosen.nik,
       yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
     });
-    syncPushTargetFromState();
+    activateProfileRealtimeAndPush(chosen.nik, prevNik);
     syncLocalShiftReminders();
-    syncNativeWidgetSnapshot(chosen);
-    hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
     return;
   }
@@ -3480,7 +3581,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.10)
+// Service Worker registration & incoming push / notification click bridge (v0.8.0)
 const isViteDevServer =
   typeof document !== 'undefined' &&
   (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
@@ -3618,6 +3719,11 @@ requestAnimationFrame(revealAppFromSplash);
 initFcmService({
   onForegroundMessage: handleIncomingPushMessage,
   onNotificationAction: handleNotificationTargetInvocation,
+  onReadStateResync: () => {
+    if (state.setupCompleted && state.lockedNik) {
+      hydrateReadStateFromFirestore(state.lockedNik);
+    }
+  },
   appVersion: APP_VERSION,
   isStandalone: isStandalonePwa(),
 });
@@ -3651,12 +3757,9 @@ if (isNativeAndroidApp()) {
 }
 
 if (state.setupCompleted && state.lockedNik) {
-  if (isStandalonePwa()) {
-    syncPushTargetFromState();
-  }
+  activateProfileRealtimeAndPush(state.lockedNik, '');
   syncLocalShiftReminders();
   syncNativeWidgetSnapshot();
-  hydrateReadStateFromFirestore(state.lockedNik);
   if (initialBootTarget) {
     handleNotificationTargetInvocation(initialBootTarget);
   }

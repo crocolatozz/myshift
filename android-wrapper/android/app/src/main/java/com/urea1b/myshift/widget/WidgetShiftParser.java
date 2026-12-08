@@ -1,211 +1,49 @@
 package com.urea1b.myshift.widget;
 
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public final class WidgetShiftParser {
-    public static final TimeZone WIB_TZ = TimeZone.getTimeZone("Asia/Jakarta");
+    private static final TimeZone WIB_TZ = TimeZone.getTimeZone("Asia/Jakarta");
 
-    private static final String[] MONTH_UPPER_FULL_ID = {
+    private static final String[] MONTH_UPPER_FULL = {
         "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
         "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
     };
 
-    private static final String[] MONTH_UPPER_SHORT_ID = {
+    private static final String[] MONTH_UPPER_SHORT = {
         "JAN", "FEB", "MAR", "APR", "MEI", "JUN",
         "JUL", "AGU", "SEP", "OKT", "NOV", "DES"
     };
 
-    private static final Pattern FOUR_HOUR_PATTERN =
-        Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?(?:\\s|[)\\-]|$)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern FOUR_HOUR_LEAD =
-        Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
-    private static final Pattern SLASH_LEFT =
-        Pattern.compile("^(II|I|P|S|M|OFF)$");
-    private static final Pattern SLASH_RIGHT_START =
-        Pattern.compile("^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING)\\b");
-    private static final Pattern WORD_II = Pattern.compile("\\bII\\b");
-    private static final Pattern WORD_I = Pattern.compile("\\bI\\b");
-    private static final Pattern LEAVE_PREFIX =
-        Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\\b(.*)$");
-    private static final Pattern REG_SHIFT_WORD = Pattern.compile("\\b(P|S|M)\\b");
-    private static final Pattern ROLE_OVERRIDE =
-        Pattern.compile("^(II|I|P|S|M)(?:[\\s\\-()]+)(.+)$");
-
-    private static final String[] LEAVE_KEYWORDS = {
-        "CUBES", "CUTI BESAR", "CUTI", "SAKIT", "IZIN",
-        "DISPENSASI", "DISPEN", "SPPD", "TRAINING", "OFF"
-    };
+    private static final Pattern NUMERIC_NIK_PATTERN = Pattern.compile("^\\d+$");
+    private static final Pattern LEADING_SHIFT_II = Pattern.compile("^II(?![A-Z0-9])");
+    private static final Pattern LEADING_SHIFT_I = Pattern.compile("^I(?![A-Z0-9])");
+    private static final Pattern TOKEN_II = Pattern.compile("\\bII\\b");
+    private static final Pattern TOKEN_I = Pattern.compile("\\bI\\b");
 
     private WidgetShiftParser() {}
-
-    public static final class ParsedShift {
-        public final String badge;
-        public final String category;
-
-        public ParsedShift(String badge, String category) {
-            this.badge = badge;
-            this.category = category;
-        }
-    }
-
-    public static ParsedShift parseShiftCell(String rawInput) {
-        String rawValue = rawInput == null ? "" : rawInput.trim();
-        if (rawValue.isEmpty()) {
-            return new ParsedShift("", "NONE");
-        }
-
-        String upper = rawValue.toUpperCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
-
-        // 1. Lembur 4 jam ("4 jam" / "4j")
-        if (FOUR_HOUR_PATTERN.matcher(upper).find()) {
-            Matcher m = FOUR_HOUR_LEAD.matcher(upper);
-            String baseCode = m.matches() && m.group(1) != null ? m.group(1) : "P";
-            return new ParsedShift(baseCode + "+", baseCode);
-        }
-
-        // 2. Kode bersegmen "/" (evaluasi \bII\b lebih dulu daripada \bI\b)
-        if (upper.contains("/")) {
-            int slashIdx = upper.indexOf('/');
-            String leftRaw = upper.substring(0, slashIdx).trim();
-            String rightRaw = upper.substring(slashIdx + 1).trim();
-
-            Matcher leftMatcher = SLASH_LEFT.matcher(leftRaw);
-            String leftCode = leftMatcher.matches() ? leftMatcher.group(1) : "";
-
-            String rightScan = rightRaw
-                .replaceAll("[()\\[\\]\\-–—_]+", " ")
-                .replaceAll("\\s+", " ")
-                .trim();
-
-            if (!leftCode.isEmpty() || SLASH_RIGHT_START.matcher(rightScan).find()) {
-                String activeCode = leftCode.isEmpty() ? "P" : leftCode;
-                boolean isOvertime = false;
-                String restRoleRaw = rightScan;
-
-                if (WORD_II.matcher(rightScan).find()) {
-                    activeCode = "II";
-                    isOvertime = true;
-                    restRoleRaw = WORD_II.matcher(rightScan).replaceFirst(" ").replaceAll("\\s+", " ").trim();
-                } else if (WORD_I.matcher(rightScan).find()) {
-                    activeCode = "I";
-                    isOvertime = true;
-                    restRoleRaw = WORD_I.matcher(rightScan).replaceFirst(" ").replaceAll("\\s+", " ").trim();
-                } else {
-                    Matcher lm = LEAVE_PREFIX.matcher(rightScan);
-                    if (lm.matches()) {
-                        String leaveBadge = "CUTI BESAR".equals(lm.group(1)) ? "CUBES" : lm.group(1);
-                        return new ParsedShift(leaveBadge, "OFF");
-                    }
-                    Matcher rm = REG_SHIFT_WORD.matcher(rightScan);
-                    if (rm.find()) {
-                        activeCode = rm.group(1);
-                        restRoleRaw = REG_SHIFT_WORD.matcher(rightScan).replaceFirst(" ").replaceAll("\\s+", " ").trim();
-                    }
-                }
-
-                String cleanedRole = cleanPositionLabel(restRoleRaw);
-                boolean hasRole = !cleanedRole.isEmpty();
-                boolean isDifferentSwap = !leftCode.isEmpty() && !leftCode.equals(activeCode);
-
-                if (hasRole) {
-                    String badge = (isDifferentSwap && !isOvertime)
-                        ? (leftCode + "/" + activeCode + "*")
-                        : (activeCode + "*");
-                    return new ParsedShift(badge, activeCode);
-                }
-                if (isDifferentSwap) {
-                    return new ParsedShift(leftCode + "/" + activeCode, activeCode);
-                }
-                return new ParsedShift(activeCode, activeCode);
-            }
-        }
-
-        // 3. Kode langsung
-        if ("CUTI BESAR".equals(upper) || "CUBES".equals(upper)) {
-            return new ParsedShift("CUBES", "OFF");
-        }
-        if ("ND".equals(upper)) {
-            return new ParsedShift("ND", "NONE");
-        }
-        if ("P".equals(upper) || "S".equals(upper) || "M".equals(upper) || "I".equals(upper) || "II".equals(upper)) {
-            return new ParsedShift(upper, upper);
-        }
-        for (String kw : LEAVE_KEYWORDS) {
-            if (upper.equals(kw)) {
-                return new ParsedShift(kw, "OFF");
-            }
-        }
-
-        // 4. Alih tugas tanpa slash (mis. "II DCS 2", "M SPV")
-        Matcher ov = ROLE_OVERRIDE.matcher(upper);
-        if (ov.matches()) {
-            String baseCode = ov.group(1);
-            String cleanTail = ov.group(2)
-                .replaceAll("[()\\[\\]\\-–—_]+", " ")
-                .replaceAll("\\s+", " ")
-                .trim();
-            boolean hasRole = !cleanPositionLabel(cleanTail).isEmpty();
-            return new ParsedShift(hasRole ? (baseCode + "*") : baseCode, baseCode);
-        }
-
-        // 5. Prefix cuti/izin dengan keterangan tambahan
-        for (String kw : LEAVE_KEYWORDS) {
-            if (upper.startsWith(kw)) {
-                String badge = "CUTI BESAR".equals(kw) ? "CUBES" : kw;
-                return new ParsedShift(badge, "OFF");
-            }
-        }
-
-        // 6. Fallback teks bebas
-        return new ParsedShift(upper, "NONE");
-    }
-
-    private static String cleanPositionLabel(String rawPos) {
-        if (rawPos == null) return "";
-        return rawPos
-            .trim()
-            .replaceFirst("(?i)^posisi\\s+", "")
-            .replaceFirst("^[\\:\\-•()\\[\\]]+\\s*", "")
-            .replaceAll("[()\\[\\]]+$", "")
-            .replaceAll("\\s+", " ")
-            .trim();
-    }
-
-    public static String normalizePersonName(String name) {
-        if (name == null) return "";
-        return name
-            .trim()
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[.,]", " ")
-            .replaceAll("\\s+", " ")
-            .trim();
-    }
 
     public static int[] getWibToday() {
         Calendar cal = Calendar.getInstance(WIB_TZ);
         return new int[] {
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
-            cal.get(Calendar.DAY_OF_MONTH),
-            cal.get(Calendar.HOUR_OF_DAY),
-            cal.get(Calendar.MINUTE)
+            cal.get(Calendar.DAY_OF_MONTH)
         };
     }
 
     public static int getRealCurrentYear() {
         return Math.max(WidgetStorage.MIN_YEAR, getWibToday()[0]);
-    }
-
-    public static int getRealCurrentMonth() {
-        int[] today = getWibToday();
-        if (today[0] < WidgetStorage.MIN_YEAR) {
-            return WidgetStorage.MIN_MONTH;
-        }
-        return today[1];
     }
 
     public static String makeMonthKey(int year, int monthIndex) {
@@ -216,32 +54,322 @@ public final class WidgetShiftParser {
         return String.format(Locale.US, "%04d-%02d-%02d", year, monthIndex + 1, day);
     }
 
-    public static String formatMonthHeaderLabel(int year, int monthIndex) {
-        int realYear = getRealCurrentYear();
-        int idx = Math.max(0, Math.min(11, monthIndex));
-        if (year == realYear) {
-            return MONTH_UPPER_FULL_ID[idx];
-        }
-        return MONTH_UPPER_SHORT_ID[idx] + " " + year;
-    }
-
-    public static String formatShortMonthName(int monthIndex) {
-        int idx = Math.max(0, Math.min(11, monthIndex));
-        return MONTH_UPPER_SHORT_ID[idx];
-    }
-
     public static int getDaysInMonth(int year, int monthIndex) {
         Calendar cal = Calendar.getInstance(WIB_TZ);
-        cal.clear();
-        cal.set(year, monthIndex, 1, 12, 0, 0);
+        cal.set(Calendar.YEAR, year);
+        cal.set(Calendar.MONTH, monthIndex);
+        cal.set(Calendar.DAY_OF_MONTH, 1);
         return cal.getActualMaximum(Calendar.DAY_OF_MONTH);
     }
 
     public static int getFirstWeekdayIndex(int year, int monthIndex) {
         Calendar cal = Calendar.getInstance(WIB_TZ);
-        cal.clear();
-        cal.set(year, monthIndex, 1, 12, 0, 0);
-        // Calendar.SUNDAY == 1 -> 0 (MIN) ... SATURDAY == 7 -> 6 (SAB)
-        return cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
+        cal.set(Calendar.YEAR, year);
+        cal.set(Calendar.MONTH, monthIndex);
+        cal.set(Calendar.DAY_OF_MONTH, 1);
+        int dow = cal.get(Calendar.DAY_OF_WEEK); // SUNDAY = 1 .. SATURDAY = 7
+        return dow - 1;
+    }
+
+    public static String formatMonthHeaderLabel(int year, int monthIndex) {
+        int clampedMonth = Math.max(0, Math.min(11, monthIndex));
+        if (year == getRealCurrentYear()) {
+            return MONTH_UPPER_FULL[clampedMonth];
+        }
+        return MONTH_UPPER_SHORT[clampedMonth] + " " + year;
+    }
+
+    public static String formatShortMonthName(int monthIndex) {
+        int clampedMonth = Math.max(0, Math.min(11, monthIndex));
+        return MONTH_UPPER_SHORT[clampedMonth];
+    }
+
+    public static String formatCompactSync(String rawSync) {
+        if (rawSync == null) {
+            return "";
+        }
+        String clean = rawSync.trim();
+        if (clean.isEmpty() || "-".equals(clean)) {
+            return "";
+        }
+        return clean.replace(" WIB", "").trim();
+    }
+
+    public static final class ParsedShift {
+        public final String code;
+        public final String category;
+
+        public ParsedShift(String code, String category) {
+            this.code = code;
+            this.category = category;
+        }
+    }
+
+    public static ParsedShift parseCell(String rawInput) {
+        if (rawInput == null) {
+            return new ParsedShift("—", "NONE");
+        }
+        String raw = rawInput.trim();
+        if (raw.isEmpty() || "-".equals(raw) || "—".equals(raw)) {
+            return new ParsedShift("—", "NONE");
+        }
+        String upper = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
+
+        // Hapus catatan substitusi posisi setelah tanda *
+        String mainExpr = upper;
+        int starIdx = mainExpr.indexOf('*');
+        if (starIdx >= 0) {
+            mainExpr = mainExpr.substring(0, starIdx).trim();
+        }
+
+        if (mainExpr.contains("/")) {
+            String[] parts = mainExpr.split("/");
+            String afterSlash = parts[parts.length - 1].trim();
+            if (TOKEN_II.matcher(afterSlash).find()) {
+                return new ParsedShift("II", "II");
+            }
+            if (TOKEN_I.matcher(afterSlash).find()) {
+                return new ParsedShift("I", "I");
+            }
+            ParsedShift resolved = parseSingleToken(afterSlash);
+            if (!"NONE".equals(resolved.category) || !"—".equals(resolved.code)) {
+                return resolved;
+            }
+        }
+
+        return parseSingleToken(mainExpr);
+    }
+
+    private static ParsedShift parseSingleToken(String token) {
+        if (token == null || token.isEmpty()) {
+            return new ParsedShift("—", "NONE");
+        }
+        String upper = token.toUpperCase(Locale.US).trim();
+        boolean hasPlus = upper.endsWith("+") || upper.contains("+ ");
+        String base = upper.replace("+", "").trim();
+
+        if ("OFF".equals(base) || base.startsWith("OFF ")) {
+            return new ParsedShift("OFF", "OFF");
+        }
+        if ("ND".equals(base) || base.startsWith("ND ")) {
+            return new ParsedShift("ND", "NONE");
+        }
+        if (base.contains("CUBES") || base.contains("CUTI BESAR")) {
+            return new ParsedShift("CUBES", "OFF");
+        }
+        if (base.startsWith("CUTI")) {
+            return new ParsedShift("CUTI", "OFF");
+        }
+        if (base.startsWith("SAKIT")) {
+            return new ParsedShift("SAKIT", "OFF");
+        }
+        if (base.startsWith("IZIN")) {
+            return new ParsedShift("IZIN", "OFF");
+        }
+        if (base.startsWith("DISPEN")) {
+            return new ParsedShift("DISPEN", "OFF");
+        }
+        if (base.startsWith("SPPD")) {
+            return new ParsedShift("SPPD", "NONE");
+        }
+        if (base.startsWith("TRAINING")) {
+            return new ParsedShift("TRN", "NONE");
+        }
+        if (LEADING_SHIFT_II.matcher(base).find()) {
+            return new ParsedShift("II", "II");
+        }
+        if (LEADING_SHIFT_I.matcher(base).find()) {
+            return new ParsedShift("I", "I");
+        }
+        if ("P".equals(base) || base.startsWith("P ")) {
+            return new ParsedShift(hasPlus ? "P+" : "P", "P");
+        }
+        if ("S".equals(base) || base.startsWith("S ")) {
+            return new ParsedShift(hasPlus ? "S+" : "S", "S");
+        }
+        if ("M".equals(base) || base.startsWith("M ")) {
+            return new ParsedShift(hasPlus ? "M+" : "M", "M");
+        }
+
+        String shortCustom = base.length() > 5 ? base.substring(0, 5) : base;
+        return new ParsedShift(shortCustom, "NONE");
+    }
+
+    public static String normalizeName(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.trim()
+            .toLowerCase(Locale.US)
+            .replaceAll("[.,]", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+    }
+
+    public static String buildChangelogEntryDedupKey(
+        String nik,
+        String dateKey,
+        String oldToken,
+        String newToken,
+        String editedAt
+    ) {
+        String safeNik = nik == null ? "" : nik.trim();
+        String safeDate = dateKey == null ? "" : dateKey.trim();
+        String fromTok = (oldToken == null ? "" : oldToken.trim().toUpperCase(Locale.US).replaceAll("\\s+", " "));
+        String toTok = (newToken == null ? "" : newToken.trim().toUpperCase(Locale.US).replaceAll("\\s+", " "));
+        String when = editedAt == null ? "" : editedAt.trim();
+        return safeNik + "|" + safeDate + "|" + fromTok + "|" + toTok + "|" + when;
+    }
+
+    public static Map<String, JSONObject> buildSnapshotsFromGasPayload(
+        JSONObject payload,
+        String activeNik,
+        String activeName,
+        Set<String> readKeys
+    ) {
+        Map<String, JSONObject> result = new HashMap<>();
+        if (payload == null || activeNik == null || activeNik.trim().isEmpty()) {
+            return result;
+        }
+        String targetNik = activeNik.trim();
+        if (!NUMERIC_NIK_PATTERN.matcher(targetNik).matches()) {
+            return result;
+        }
+        String normTargetName = normalizeName(activeName);
+
+        // 1. Kumpulkan assignment per period (roles)
+        Map<String, String[]> assignByPeriod = new HashMap<>();
+        JSONArray rolesArr = payload.optJSONArray("roles");
+        if (rolesArr != null) {
+            for (int i = 0; i < rolesArr.length(); i++) {
+                JSONObject r = rolesArr.optJSONObject(i);
+                if (r == null) continue;
+                String rNik = r.optString("nik", "").trim();
+                String rName = normalizeName(r.optString("nama", r.optString("name", "")));
+                boolean match = targetNik.equals(rNik) || (!normTargetName.isEmpty() && normTargetName.equals(rName));
+                if (!match) continue;
+                String period = r.optString("period", "").trim();
+                if (period.length() >= 7) {
+                    period = period.substring(0, 7);
+                    assignByPeriod.put(period, new String[] {
+                        r.optString("group", r.optString("grup", "")).trim(),
+                        r.optString("roleLabel", r.optString("jabatan", r.optString("roleCode", ""))).trim()
+                    });
+                }
+            }
+        }
+
+        // 2. Kumpulkan log perubahan per dateKey yang belum dibaca
+        Map<String, Boolean> unreadDates = new HashMap<>();
+        JSONArray logsArr = payload.optJSONArray("logs");
+        if (logsArr != null) {
+            for (int i = 0; i < logsArr.length(); i++) {
+                JSONObject log = logsArr.optJSONObject(i);
+                if (log == null) continue;
+                String lNik = log.optString("nik", "").trim();
+                String lName = normalizeName(log.optString("nama", log.optString("name", "")));
+                boolean match = targetNik.equals(lNik) || (!normTargetName.isEmpty() && normTargetName.equals(lName));
+                if (!match) continue;
+
+                String dateKey = log.optString("dateKey", log.optString("date", "")).trim();
+                if (dateKey.length() < 10) continue;
+                dateKey = dateKey.substring(0, 10);
+
+                String oldTok = log.optString("oldValue", log.optString("from", log.optString("before", ""))).trim();
+                String newTok = log.optString("newValue", log.optString("to", log.optString("after", ""))).trim();
+                if (oldTok.equalsIgnoreCase(newTok)) continue;
+
+                String editedAt = log.optString("editedAt", log.optString("timestamp", log.optString("editedAtWib", ""))).trim();
+                String dedupKey = buildChangelogEntryDedupKey(targetNik, dateKey, oldTok, newTok, editedAt);
+
+                boolean isRead = readKeys != null && (readKeys.contains(dedupKey) || readKeys.contains(dateKey));
+                if (!isRead) {
+                    unreadDates.put(dateKey, Boolean.TRUE);
+                }
+            }
+        }
+
+        // 3. Kumpulkan jadwal per periode (>= 2027-01)
+        String lastSync = formatCompactSync(payload.optString("lastSync", payload.optString("lastSyncFormatted", "")));
+        JSONObject schedulesObj = payload.optJSONObject("schedules");
+        if (schedulesObj != null) {
+            Iterator<String> periodKeys = schedulesObj.keys();
+            while (periodKeys.hasNext()) {
+                String period = periodKeys.next();
+                if (!period.matches("^\\d{4}-\\d{2}$")) continue;
+                int year = Integer.parseInt(period.substring(0, 4));
+                if (year < WidgetStorage.MIN_YEAR) continue;
+
+                JSONObject periodBlock = schedulesObj.optJSONObject(period);
+                if (periodBlock == null) continue;
+
+                JSONObject rawCells = findPersonScheduleInBlock(periodBlock, targetNik, normTargetName);
+                if (rawCells == null) continue;
+
+                int monthIndex = Integer.parseInt(period.substring(5, 7)) - 1;
+                int daysInMonth = getDaysInMonth(year, monthIndex);
+                JSONArray daysArr = new JSONArray();
+                for (int d = 1; d <= daysInMonth; d++) {
+                    String rawVal = rawCells.optString(String.valueOf(d), "");
+                    ParsedShift parsed = parseCell(rawVal);
+                    String dateKey = makeDateKey(year, monthIndex, d);
+                    boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
+                    try {
+                        JSONObject dayObj = new JSONObject();
+                        dayObj.put("d", d);
+                        dayObj.put("code", parsed.code);
+                        dayObj.put("cat", parsed.category);
+                        dayObj.put("unread", isUnread);
+                        daysArr.put(dayObj);
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                String[] assign = assignByPeriod.get(period);
+                try {
+                    JSONObject snap = new JSONObject();
+                    snap.put("period", period);
+                    snap.put("published", true);
+                    snap.put("group", assign != null ? assign[0] : "");
+                    snap.put("roleLabel", assign != null ? assign[1] : "");
+                    snap.put("updatedAt", lastSync);
+                    snap.put("days", daysArr);
+                    result.put(period, snap);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static JSONObject findPersonScheduleInBlock(JSONObject periodBlock, String targetNik, String normTargetName) {
+        if (periodBlock.has(targetNik)) {
+            JSONObject direct = periodBlock.optJSONObject(targetNik);
+            if (direct != null) {
+                return direct.has("days") ? direct.optJSONObject("days") : direct;
+            }
+        }
+        JSONObject byNik = periodBlock.optJSONObject("byNik");
+        if (byNik != null && byNik.has(targetNik)) {
+            JSONObject entry = byNik.optJSONObject(targetNik);
+            if (entry != null) {
+                return entry.has("days") ? entry.optJSONObject("days") : entry;
+            }
+        }
+        JSONArray rows = periodBlock.optJSONArray("rows");
+        if (rows != null) {
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                String rNik = row.optString("nik", "").trim();
+                String rName = normalizeName(row.optString("nama", row.optString("name", "")));
+                if (targetNik.equals(rNik) || (!normTargetName.isEmpty() && normTargetName.equals(rName))) {
+                    JSONObject days = row.optJSONObject("days");
+                    return days != null ? days : row;
+                }
+            }
+        }
+        return null;
     }
 }
