@@ -4,7 +4,9 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
-    "androidScheme": "https"
+    "url": "https://crocolatozz.github.io/myshift/",
+    "androidScheme": "https",
+    "errorPath": "app.html"
   },
   "android": {
     "backgroundColor": "#090a0b",

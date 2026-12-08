@@ -1,5 +1,5 @@
 /**
- * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.6.0)
+ * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.7.9)
  * Siap ditempelkan ke project Apps Script Hub / Master Jadwal Presensi.
  *
  * Prasyarat Script Properties (Project Settings -> Script Properties):
@@ -10,6 +10,7 @@
 var MYSHIFT_FIREBASE_PROJECT_ID = 'urea1b-project-database';
 var MYSHIFT_FIRESTORE_DB = '(default)';
 var MYSHIFT_FCM_TARGETS_COLLECTION = 'fcm_targets';
+var MYSHIFT_FCM_CHANNEL_ID = 'myshift_schedule_alerts';
 var MYSHIFT_SA_PROP_KEY = 'FCM_SERVICE_ACCOUNT_JSON';
 var MYSHIFT_TOKEN_CACHE_KEY = 'myshift_fcm_oauth2_token_v1';
 
@@ -57,9 +58,9 @@ function checkFcmNotifierSetup() {
  */
 function testSendScheduleNotificationToNik(nik, dateStr, oldCode, newCode) {
   var targetNik = String(nik || '2170057').trim();
-  var targetDate = normalizeIsoDate_(dateStr || '2027-01-05');
-  var beforeCode = String(oldCode || 'P').trim();
-  var afterCode = String(newCode || 'I').trim();
+  var targetDate = normalizeIsoDate_(dateStr || '2027-01-12');
+  var beforeCode = String(oldCode || 'M').trim();
+  var afterCode = String(newCode || 'M / II DCS 2').trim();
 
   return notifyScheduleChangesByNik([
     {
@@ -96,10 +97,10 @@ function notifyScheduleChangesSafely(changeEntries) {
 
 /**
  * Mengelompokkan daftar perubahan jadwal berdasarkan NIK, membaca target aktif di Firestore,
- * lalu mengirim notifikasi via FCM HTTP v1 sekaligus membersihkan target yang tidak terdaftar.
+ * lalu mengirim 1 notifikasi ringkas via FCM HTTP v1 per NIK dan membersihkan token tidak terdaftar.
  *
  * Format tiap item pada changeEntries:
- * { nik: '2170057', date: '2027-01-05', oldCode: 'P', newCode: 'I', updatedAtWIB: '06/12/2026 17:30' }
+ * { nik: '2170057', date: '2027-01-12', oldCode: 'M', newCode: 'M / II DCS 2', updatedAtWIB: '06/12/2026 17:30' }
  *
  * @param {Array<Object>} changeEntries
  */
@@ -124,15 +125,23 @@ function notifyScheduleChangesByNik(changeEntries) {
   for (var i = 0; i < nikList.length; i += 1) {
     var nik = nikList[i];
     var changes = grouped[nik];
+    if (!changes || !changes.length) continue;
+
     var targets = queryActiveTargetsByNik_(nik, sa.projectId, accessToken);
     if (!targets.length) continue;
 
     var latest = changes[changes.length - 1];
-    var summaryCopy = buildOperatorNotificationCopy_(changes);
+    var summaryCopy = buildOperatorNotificationCopy_(changes, nik);
 
     var dataPayload = {
       nik: String(nik),
-      date: String(latest.date || ''),
+      period: String(summaryCopy.period || ''),
+      date: String(summaryCopy.primaryDateKey || latest.date || ''),
+      dateKey: String(summaryCopy.primaryDateKey || latest.date || ''),
+      dates: JSON.stringify(summaryCopy.dates || []),
+      count: String(summaryCopy.count || changes.length),
+      notificationId: String(summaryCopy.dedupKey || ''),
+      dedupKey: String(summaryCopy.dedupKey || ''),
       oldCode: String(latest.oldCode || ''),
       newCode: String(latest.newCode || ''),
       updatedAtWIB: String(latest.updatedAtWIB || formatNowWibTimestamp_()),
@@ -312,11 +321,35 @@ function queryActiveTargetsByNik_(nik, projectId, accessToken) {
   return targets;
 }
 
+function buildWebPushTargetLink_(dataPayload) {
+  var countNum = Number(dataPayload.count || 1);
+  var primaryDate = String(dataPayload.dateKey || dataPayload.date || '').trim();
+  var period = String(dataPayload.period || (primaryDate ? primaryDate.slice(0, 7) : '')).trim();
+  var nik = String(dataPayload.nik || '').trim();
+  var nid = String(dataPayload.dedupKey || dataPayload.notificationId || '').trim();
+  var params = [];
+
+  if (countNum > 1) {
+    params.push('openHistory=1');
+    if (period) params.push('period=' + encodeURIComponent(period));
+    if (primaryDate) params.push('date=' + encodeURIComponent(primaryDate));
+  } else if (primaryDate) {
+    params.push('openDate=' + encodeURIComponent(primaryDate));
+  }
+
+  if (nik) params.push('nik=' + encodeURIComponent(nik));
+  if (nid) params.push('nid=' + encodeURIComponent(nid));
+
+  return params.length ? './app.html?' + params.join('&') : './app.html';
+}
+
 function sendFcmHttpV1Message_(projectId, accessToken, fcmToken, title, body, dataPayload) {
   var url =
     'https://fcm.googleapis.com/v1/projects/' +
     encodeURIComponent(projectId) +
     '/messages:send';
+
+  var tagStr = String(dataPayload.dedupKey || dataPayload.dateKey || 'myshift-schedule-alert').slice(0, 120);
 
   var messageBody = {
     message: {
@@ -329,7 +362,8 @@ function sendFcmHttpV1Message_(projectId, accessToken, fcmToken, title, body, da
       android: {
         priority: 'HIGH',
         notification: {
-          channel_id: 'myshift-schedule-updates',
+          channel_id: MYSHIFT_FCM_CHANNEL_ID,
+          tag: tagStr,
         },
       },
       webpush: {
@@ -339,9 +373,10 @@ function sendFcmHttpV1Message_(projectId, accessToken, fcmToken, title, body, da
         notification: {
           title: title,
           body: body,
+          tag: tagStr,
         },
         fcm_options: {
-          link: dataPayload.date ? './?openDate=' + encodeURIComponent(dataPayload.date) : './',
+          link: buildWebPushTargetLink_(dataPayload),
         },
       },
     },
@@ -398,8 +433,13 @@ function deleteFirestoreDocumentByName_(docName, accessToken) {
   }
 }
 
+function normalizeShiftTokenForCompare_(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
 function groupChangesByNik_(entries) {
   var grouped = {};
+  var seenPerNikDate = {};
   for (var i = 0; i < entries.length; i += 1) {
     var item = entries[i];
     if (!item) continue;
@@ -407,43 +447,209 @@ function groupChangesByNik_(entries) {
     if (!/^\d+$/.test(nik)) continue;
 
     var normalizedDate = normalizeIsoDate_(item.date || item.dateKey || '');
-    if (!grouped[nik]) grouped[nik] = [];
-    grouped[nik].push({
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)) continue;
+
+    var oldCode = String(item.oldCode || item.before || '-').trim();
+    var newCode = String(item.newCode || item.after || '-').trim();
+    if (normalizeShiftTokenForCompare_(oldCode) === normalizeShiftTokenForCompare_(newCode)) {
+      continue;
+    }
+
+    if (!grouped[nik]) {
+      grouped[nik] = [];
+      seenPerNikDate[nik] = {};
+    }
+    var entryObj = {
       nik: nik,
       date: normalizedDate,
-      oldCode: String(item.oldCode || item.before || '-').trim(),
-      newCode: String(item.newCode || item.after || '-').trim(),
+      oldCode: oldCode,
+      newCode: newCode,
       updatedAtWIB: String(item.updatedAtWIB || formatNowWibTimestamp_()).trim(),
-    });
+    };
+    if (seenPerNikDate[nik].hasOwnProperty(normalizedDate)) {
+      grouped[nik][seenPerNikDate[nik][normalizedDate]] = entryObj;
+    } else {
+      seenPerNikDate[nik][normalizedDate] = grouped[nik].length;
+      grouped[nik].push(entryObj);
+    }
   }
   return grouped;
 }
 
-function buildOperatorNotificationCopy_(changes) {
-  var title = 'Perubahan Jadwal Shift';
-  if (!changes || changes.length === 0) {
-    return { title: title, body: 'Ada pembaruan pada jadwal shift Anda.' };
+function expandSubstituteRoleForNotif_(rawRole) {
+  var clean = String(rawRole || '')
+    .trim()
+    .replace(/^posisi\s+/i, '')
+    .replace(/^[:\-•()\[\]]+\s*/, '')
+    .replace(/[()\[\]]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return '';
+  return clean
+    .toUpperCase()
+    .replace(/\bKL\b/g, 'Koordinator Lapangan')
+    .replace(/\bKORLAP\b/g, 'Koordinator Lapangan')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatShiftReadableForNotif_(rawInput) {
+  var raw = String(rawInput || '').trim();
+  if (!raw || raw === '-') return '-';
+  var upper = raw.toUpperCase().replace(/\s+/g, ' ').trim();
+
+  var fourHourPattern = /(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/i;
+  if (fourHourPattern.test(upper)) {
+    var lead = upper.match(/^(II|I|P|S|M)(?:\s*\/\s*(II|I|P|S|M))?(?:[\s\-()]+(.*))?$/);
+    var baseCode = lead ? lead[1] : 'P';
+    var tail = lead && lead[3] ? lead[3] : upper;
+    var roleText4 = expandSubstituteRoleForNotif_(
+      tail
+        .replace(/(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/gi, ' ')
+        .replace(/[()\[\]\-–—]+/g, ' ')
+    );
+    var label4 = 'Lembur 4 Jam';
+    if (baseCode === 'P') label4 = 'Lembur 4 Jam (15:00–19:00)';
+    else if (baseCode === 'M') label4 = 'Lembur 4 Jam (19:00–23:00)';
+    return roleText4 ? label4 + ' ' + roleText4 : label4;
   }
-  var first = changes[0];
-  var formattedDate = formatShortIndoDate_(first.date);
-  if (changes.length === 1) {
-    var bodySingle =
-      'Jadwal ' +
-      formattedDate +
-      ' berubah dari ' +
-      first.oldCode +
-      ' menjadi ' +
-      first.newCode +
-      '.';
-    return { title: title, body: bodySingle };
+
+  if (upper.indexOf('/') !== -1) {
+    var slashIdx = upper.indexOf('/');
+    var leftRaw = upper.slice(0, slashIdx).trim();
+    var rightRaw = upper.slice(slashIdx + 1).trim();
+    var rightScan = rightRaw.replace(/[()\[\]\-–—_]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+    var activeCode = leftRaw;
+    var restRaw = rightScan;
+    if (/\bII\b/.test(rightScan)) {
+      activeCode = 'II';
+      restRaw = rightScan.replace(/\bII\b/, ' ').replace(/\s+/g, ' ').trim();
+    } else if (/\bI\b/.test(rightScan)) {
+      activeCode = 'I';
+      restRaw = rightScan.replace(/\bI\b/, ' ').replace(/\s+/g, ' ').trim();
+    } else {
+      var leaveMatch = rightScan.match(/^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\b(.*)$/);
+      if (leaveMatch) {
+        var leaveCode = leaveMatch[1] === 'CUTI BESAR' ? 'CUBES' : leaveMatch[1];
+        var leaveNames = {
+          OFF: 'Libur',
+          CUTI: 'Cuti',
+          CUBES: 'Cuti Besar',
+          SAKIT: 'Sakit',
+          IZIN: 'Izin',
+          DISPEN: 'Dispensasi',
+          DISPENSASI: 'Dispensasi',
+          SPPD: 'SPPD',
+          TRAINING: 'Training',
+        };
+        var leaveRole = expandSubstituteRoleForNotif_(leaveMatch[2]);
+        var leaveBase = leaveNames[leaveCode] || leaveCode;
+        return leaveRole ? leaveBase + ' (' + leaveRole + ')' : leaveBase;
+      }
+      var regMatch = rightScan.match(/\b(P|S|M)\b/);
+      if (regMatch) {
+        activeCode = regMatch[1];
+        restRaw = rightScan.replace(/\b(P|S|M)\b/, ' ').replace(/\s+/g, ' ').trim();
+      }
+    }
+
+    var roleText = expandSubstituteRoleForNotif_(restRaw);
+    if (activeCode === 'II') {
+      return roleText ? 'Lembur Malam (II) ' + roleText : 'Lembur Malam (II)';
+    }
+    if (activeCode === 'I') {
+      return roleText ? 'Lembur Pagi (I) ' + roleText : 'Lembur Pagi (I)';
+    }
+    if (activeCode === 'P' || activeCode === 'S' || activeCode === 'M') {
+      return roleText ? activeCode + ' (' + roleText + ')' : activeCode;
+    }
+    return raw;
   }
-  var bodyMulti =
-    'Ada ' +
-    changes.length +
-    ' perubahan jadwal baru untuk Anda, termasuk tanggal ' +
-    formattedDate +
-    '.';
-  return { title: title, body: bodyMulti };
+
+  if (upper === 'II') return 'Lembur Malam (II)';
+  if (upper === 'I') return 'Lembur Pagi (I)';
+  if (upper === 'CUBES' || upper === 'CUTI BESAR') return 'Cuti Besar';
+  var overrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()]+)(.+)$/);
+  if (overrideMatch) {
+    var oCode = overrideMatch[1];
+    var oRole = expandSubstituteRoleForNotif_(overrideMatch[2].replace(/[()\[\]\-–—_]+/g, ' '));
+    if (oCode === 'II') return oRole ? 'Lembur Malam (II) ' + oRole : 'Lembur Malam (II)';
+    if (oCode === 'I') return oRole ? 'Lembur Pagi (I) ' + oRole : 'Lembur Pagi (I)';
+    return oRole ? oCode + ' (' + oRole + ')' : oCode;
+  }
+
+  return upper;
+}
+
+function buildOperatorNotificationCopy_(changes, nik) {
+  var list = Array.isArray(changes) ? changes.slice() : [];
+  list.sort(function (a, b) {
+    return String(a.date || '').localeCompare(String(b.date || ''));
+  });
+
+  if (list.length === 0) {
+    return {
+      title: 'Perubahan Jadwal',
+      body: 'Ada pembaruan jadwal terbaru — ketuk untuk cek',
+      primaryDateKey: '',
+      dates: [],
+      period: '',
+      count: 0,
+      dedupKey: '',
+    };
+  }
+
+  var dates = [];
+  var sigParts = [];
+  for (var i = 0; i < list.length; i += 1) {
+    var item = list[i];
+    dates.push(item.date);
+    sigParts.push(
+      item.date +
+        ':' +
+        normalizeShiftTokenForCompare_(item.oldCode) +
+        '->' +
+        normalizeShiftTokenForCompare_(item.newCode)
+    );
+  }
+  var primaryDateKey = dates[0] || '';
+  var period = primaryDateKey ? primaryDateKey.slice(0, 7) : '';
+  var dedupKey = 'sync:' + String(nik || '').trim() + ':' + sigParts.join(';');
+
+  if (list.length === 1) {
+    var single = list[0];
+    var dateWithYear = formatShortIndoDate_(single.date, true);
+    var oldReadable = formatShiftReadableForNotif_(single.oldCode);
+    var newReadable = formatShiftReadableForNotif_(single.newCode);
+    return {
+      title: 'Perubahan Jadwal',
+      body: dateWithYear + ': ' + oldReadable + ' → ' + newReadable,
+      primaryDateKey: primaryDateKey,
+      dates: dates,
+      period: period,
+      count: 1,
+      dedupKey: dedupKey,
+    };
+  }
+
+  var maxPreview = 3;
+  var previewDates = [];
+  for (var k = 0; k < Math.min(maxPreview, dates.length); k += 1) {
+    previewDates.push(formatShortIndoDate_(dates[k], false));
+  }
+  var extraCount = dates.length - previewDates.length;
+  var extraSuffix = extraCount > 0 ? ' (+' + extraCount + ')' : '';
+
+  return {
+    title: dates.length + ' Perubahan Jadwal',
+    body: previewDates.join(', ') + extraSuffix + ' — ketuk untuk cek',
+    primaryDateKey: primaryDateKey,
+    dates: dates,
+    period: period,
+    count: dates.length,
+    dedupKey: dedupKey,
+  };
 }
 
 function normalizeIsoDate_(raw) {
@@ -456,7 +662,8 @@ function normalizeIsoDate_(raw) {
   return str;
 }
 
-function formatShortIndoDate_(isoDate) {
+function formatShortIndoDate_(isoDate, includeYear) {
+  var showYear = includeYear !== false;
   var match = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return isoDate || 'terbaru';
   var months = [
@@ -473,8 +680,10 @@ function formatShortIndoDate_(isoDate) {
     'Nov',
     'Des',
   ];
+  var dayNum = String(Number(match[3]));
   var mIdx = Number(match[2]) - 1;
-  return match[3] + ' ' + (months[mIdx] || match[2]) + ' ' + match[1];
+  var monthLabel = months[mIdx] || match[2];
+  return showYear ? dayNum + ' ' + monthLabel + ' ' + match[1] : dayNum + ' ' + monthLabel;
 }
 
 function formatNowWibTimestamp_() {

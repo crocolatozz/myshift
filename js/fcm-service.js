@@ -1,11 +1,12 @@
 /**
- * myShift — Firebase Cloud Messaging (FCM) & Active NIK Target Manager (v0.7.8)
+ * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v0.7.9)
  * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
  * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
- * perpindahan NIK atomik, serta antrean ulang latar belakang yang andal.
+ * persistensi status baca riwayat perubahan changelog_read_states/{nik}, serta antrean ulang latar belakang.
  */
 
 import {
+  CHANGELOG_READ_STATES_COLLECTION,
   FCM_TARGETS_COLLECTION,
   FIREBASE_CONFIG,
   FIREBASE_SDK_VERSION,
@@ -13,7 +14,8 @@ import {
   isFirebaseConfigured,
 } from './firebase-config.js';
 
-const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_7_8';
+const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_7_9';
+const LEGACY_DEVICE_KEY_STORAGE_V78 = 'myshift_urea1b_device_id_v0_7_8';
 const LEGACY_DEVICE_KEY_STORAGE_V77 = 'myshift_urea1b_device_id_v0_7_7';
 const LEGACY_DEVICE_KEY_STORAGE_V76 = 'myshift_urea1b_device_id_v0_7_6';
 const LEGACY_DEVICE_KEY_STORAGE_V75 = 'myshift_urea1b_device_id_v0_7_5';
@@ -24,7 +26,8 @@ const LEGACY_DEVICE_KEY_STORAGE_V71 = 'myshift_urea1b_device_id_v0_7_1';
 const LEGACY_DEVICE_KEY_STORAGE_V70 = 'myshift_urea1b_device_id_v0_7_0';
 const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
 const LEGACY_DEVICE_KEY_STORAGE_V5 = 'myshift_urea1b_device_id_v0_5_0';
-const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_7_8';
+const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_7_9';
+const LEGACY_FCM_SYNC_STORAGE_V78 = 'myshift_urea1b_fcm_sync_v0_7_8';
 const LEGACY_FCM_SYNC_STORAGE_V77 = 'myshift_urea1b_fcm_sync_v0_7_7';
 const LEGACY_FCM_SYNC_STORAGE_V76 = 'myshift_urea1b_fcm_sync_v0_7_6';
 const LEGACY_FCM_SYNC_STORAGE_V75 = 'myshift_urea1b_fcm_sync_v0_7_5';
@@ -35,7 +38,8 @@ const LEGACY_FCM_SYNC_STORAGE_V71 = 'myshift_urea1b_fcm_sync_v0_7_1';
 const LEGACY_FCM_SYNC_STORAGE_V70 = 'myshift_urea1b_fcm_sync_v0_7_0';
 const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
 const LEGACY_FCM_SYNC_STORAGE_V5 = 'myshift_urea1b_fcm_sync_v0_5_0';
-const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_7_8';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_7_9';
+const LEGACY_NATIVE_TOKEN_STORAGE_V78 = 'myshift_urea1b_native_fcm_token_v0_7_8';
 const LEGACY_NATIVE_TOKEN_STORAGE_V77 = 'myshift_urea1b_native_fcm_token_v0_7_7';
 const LEGACY_NATIVE_TOKEN_STORAGE_V76 = 'myshift_urea1b_native_fcm_token_v0_7_6';
 const LEGACY_NATIVE_TOKEN_STORAGE_V75 = 'myshift_urea1b_native_fcm_token_v0_7_5';
@@ -45,7 +49,10 @@ const LEGACY_NATIVE_TOKEN_STORAGE_V72 = 'myshift_urea1b_native_fcm_token_v0_7_2'
 const LEGACY_NATIVE_TOKEN_STORAGE_V71 = 'myshift_urea1b_native_fcm_token_v0_7_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V70 = 'myshift_urea1b_native_fcm_token_v0_7_0';
 const LEGACY_NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
+const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v0_7_9';
 const BACKOFF_DELAYS_MS = [5000, 15000, 35000, 75000, 150000, 300000];
+const READ_SYNC_DEBOUNCE_MS = 1400;
+const READ_SYNC_MAX_KEYS_PER_NIK = 400;
 
 let coreSdkPromise = null;
 let messagingSdkPromise = null;
@@ -60,10 +67,11 @@ let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
-let latestAppVersion = 'v0.7.8';
+let latestAppVersion = 'v0.7.9';
 let latestStandaloneFlag = false;
 let cachedNativePermission = 'default';
 let pendingNativeTokenResolve = null;
+let readSyncDebounceTimer = null;
 
 function hasStorage() {
   try {
@@ -158,6 +166,7 @@ export function getOrCreateDeviceKey() {
   try {
     const existing =
       window.localStorage.getItem(DEVICE_KEY_STORAGE) ||
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V78) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V77) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V76) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V75) ||
@@ -190,6 +199,7 @@ function getStoredNativeToken() {
   try {
     return String(
       window.localStorage.getItem(NATIVE_TOKEN_STORAGE) ||
+        window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V78) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V77) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V76) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V75) ||
@@ -238,6 +248,7 @@ export function loadFcmSyncRecord() {
   try {
     const raw =
       window.localStorage.getItem(FCM_SYNC_STORAGE) ||
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V78) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V77) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V76) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V75) ||
@@ -317,7 +328,7 @@ export function buildFcmTargetPayload({
   token,
   enabled = true,
   platform = 'pwa',
-  appVersion = 'v0.7.8',
+  appVersion = 'v0.7.9',
   now = new Date(),
 }) {
   return {
@@ -326,7 +337,7 @@ export function buildFcmTargetPayload({
     token: String(token || '').trim(),
     enabled: Boolean(enabled),
     platform: String(platform || 'pwa'),
-    appVersion: String(appVersion || 'v0.7.8'),
+    appVersion: String(appVersion || 'v0.7.9'),
     updatedAt: now.toISOString(),
     updatedAtWIB: formatUpdatedAtWib(now),
   };
@@ -349,6 +360,39 @@ function detectPlatformLabel(isStandalone) {
   }
 }
 
+function parseDateArrayField(rawDates, fallbackDateKey = '') {
+  let list = [];
+  if (Array.isArray(rawDates)) {
+    list = rawDates;
+  } else if (typeof rawDates === 'string') {
+    const trimmed = rawDates.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {
+        list = [];
+      }
+    } else if (trimmed) {
+      list = trimmed.split(',');
+    }
+  }
+  const clean = [];
+  const seen = new Set();
+  for (const item of list) {
+    const val = String(item || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val) && !seen.has(val)) {
+      seen.add(val);
+      clean.push(val);
+    }
+  }
+  if (fallbackDateKey && /^\d{4}-\d{2}-\d{2}$/.test(fallbackDateKey) && !seen.has(fallbackDateKey)) {
+    clean.unshift(fallbackDateKey);
+  }
+  clean.sort();
+  return clean;
+}
+
 export function extractPushDetails(rawPayload) {
   const data =
     (rawPayload && typeof rawPayload.data === 'object' ? rawPayload.data : null) ||
@@ -358,13 +402,33 @@ export function extractPushDetails(rawPayload) {
     (rawPayload && typeof rawPayload.notification === 'object' ? rawPayload.notification : null) ||
     {};
 
-  const nik = String(data.nik || data.targetNik || '').trim();
-  const rawDateKey = String(data.dateKey || data.date || data.tanggal || '').trim();
+  const nik = String(data.nik || data.targetNik || rawPayload?.nik || '').trim();
+  const rawDateKey = String(
+    data.dateKey || data.date || data.tanggal || rawPayload?.dateKey || rawPayload?.date || ''
+  ).trim();
   const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawDateKey) ? rawDateKey : '';
+  const dates = parseDateArrayField(data.dates ?? rawPayload?.dates, dateKey);
+  const primaryDateKey = dateKey || dates[0] || '';
+  const rawPeriod = String(data.period || rawPayload?.period || '').trim();
+  const period = /^\d{4}-\d{2}$/.test(rawPeriod)
+    ? rawPeriod
+    : primaryDateKey
+      ? primaryDateKey.slice(0, 7)
+      : '';
+  const parsedCount = Number(data.count ?? rawPayload?.count ?? dates.length);
+  const count = Number.isFinite(parsedCount) && parsedCount > 0 ? parsedCount : dates.length;
+  const dedupKey = String(
+    data.dedupKey || data.notificationId || rawPayload?.dedupKey || rawPayload?.notificationId || ''
+  ).trim();
+  const notificationId = String(
+    data.notificationId || rawPayload?.notificationId || dedupKey || ''
+  ).trim();
 
-  const title = String(notif.title || rawPayload?.title || data.title || 'myShift').trim() || 'myShift';
+  const title =
+    String(notif.title || rawPayload?.title || data.title || 'Perubahan Jadwal').trim() ||
+    'Perubahan Jadwal';
   const body = String(
-    notif.body || rawPayload?.body || data.body || data.message || 'Ada pembaruan jadwal shift Anda.'
+    notif.body || rawPayload?.body || data.body || data.message || 'Ada pembaruan jadwal terbaru — ketuk untuk cek'
   ).trim();
   const oldCode = String(data.oldCode || '').trim();
   const newCode = String(data.newCode || '').trim();
@@ -373,8 +437,14 @@ export function extractPushDetails(rawPayload) {
   return {
     title,
     body,
-    dateKey,
+    dateKey: primaryDateKey,
+    date: primaryDateKey,
+    dates,
+    period,
+    count,
     nik,
+    dedupKey,
+    notificationId,
     oldCode,
     newCode,
     updatedAtWIB,
@@ -434,6 +504,141 @@ async function getFirestoreInstance() {
     });
   }
   return firestoreInstancePromise;
+}
+
+/* ==========================================================================
+   Persistent Changelog Read-State Sync (Firebase Firestore + Retry Queue)
+   ========================================================================== */
+
+function loadPendingReadSyncQueue() {
+  if (!hasStorage()) return {};
+  try {
+    const raw = window.localStorage.getItem(READ_SYNC_QUEUE_STORAGE);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePendingReadSyncQueue(queueObj) {
+  if (!hasStorage()) return;
+  try {
+    if (!queueObj || Object.keys(queueObj).length === 0) {
+      window.localStorage.removeItem(READ_SYNC_QUEUE_STORAGE);
+    } else {
+      window.localStorage.setItem(READ_SYNC_QUEUE_STORAGE, JSON.stringify(queueObj));
+    }
+  } catch {
+    // Abaikan jika storage terbatas
+  }
+}
+
+export async function fetchChangelogReadStateFromFirestore(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!/^\d+$/.test(cleanNik) || !isFirebaseConfigured()) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+  try {
+    const fsInst = await getFirestoreInstance();
+    if (!fsInst) return null;
+    const { db, firestoreMod } = fsInst;
+    const { doc, getDoc } = firestoreMod;
+    const snap = await getDoc(doc(db, CHANGELOG_READ_STATES_COLLECTION, cleanNik));
+    if (!snap || typeof snap.exists !== 'function' || !snap.exists()) {
+      return { nik: cleanNik, keys: [] };
+    }
+    const data = snap.data() || {};
+    const rawKeys = Array.isArray(data.keys) ? data.keys : [];
+    const keys = rawKeys.map((k) => String(k || '').trim()).filter(Boolean);
+    return {
+      nik: cleanNik,
+      keys,
+      updatedAt: String(data.updatedAt || ''),
+    };
+  } catch (err) {
+    console.warn('[myShift Sync] Gagal membaca status baca dari Firestore:', err?.message || err);
+    return null;
+  }
+}
+
+export async function flushPendingChangelogReadSync() {
+  if (!isFirebaseConfigured()) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+  const queue = loadPendingReadSyncQueue();
+  const entries = Object.entries(queue);
+  if (entries.length === 0) return true;
+
+  const fsInst = await getFirestoreInstance();
+  if (!fsInst) return false;
+
+  const { db, firestoreMod } = fsInst;
+  const { doc, setDoc, arrayUnion } = firestoreMod;
+  const remaining = { ...queue };
+
+  for (const [nik, item] of entries) {
+    const keys = Array.isArray(item?.keys)
+      ? item.keys.map((k) => String(k || '').trim()).filter(Boolean)
+      : [];
+    if (!/^\d+$/.test(nik) || keys.length === 0) {
+      delete remaining[nik];
+      continue;
+    }
+    try {
+      const bounded = keys.slice(-READ_SYNC_MAX_KEYS_PER_NIK);
+      await setDoc(
+        doc(db, CHANGELOG_READ_STATES_COLLECTION, nik),
+        {
+          nik,
+          keys: arrayUnion(...bounded),
+          updatedAt: new Date().toISOString(),
+          updatedAtWIB: formatUpdatedAtWib(new Date()),
+          appVersion: String(item?.appVersion || latestAppVersion || 'v0.7.9'),
+        },
+        { merge: true }
+      );
+      delete remaining[nik];
+    } catch (err) {
+      console.warn('[myShift Sync] Antrean tulis status baca tertunda:', err?.message || err);
+    }
+  }
+
+  savePendingReadSyncQueue(remaining);
+  return Object.keys(remaining).length === 0;
+}
+
+export function queueSyncChangelogReadState(nik, readChangeKeysMap, appVersion = 'v0.7.9') {
+  const cleanNik = String(nik || '').trim();
+  if (!/^\d+$/.test(cleanNik) || !readChangeKeysMap || typeof readChangeKeysMap !== 'object') {
+    return;
+  }
+  const prefix = `${cleanNik}|`;
+  const nikKeys = Object.entries(readChangeKeysMap)
+    .filter(([k, v]) => Boolean(v) && (k.startsWith(prefix) || !k.includes('|')))
+    .map(([k]) => k.trim())
+    .filter(Boolean);
+
+  if (nikKeys.length === 0) return;
+
+  const queue = loadPendingReadSyncQueue();
+  const existingKeys = Array.isArray(queue[cleanNik]?.keys) ? queue[cleanNik].keys : [];
+  const mergedSet = new Set([...existingKeys, ...nikKeys]);
+  queue[cleanNik] = {
+    keys: Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK),
+    appVersion: String(appVersion || latestAppVersion || 'v0.7.9'),
+    queuedAt: Date.now(),
+  };
+  savePendingReadSyncQueue(queue);
+
+  if (readSyncDebounceTimer !== null) {
+    clearTimeout(readSyncDebounceTimer);
+  }
+  readSyncDebounceTimer = setTimeout(() => {
+    readSyncDebounceTimer = null;
+    flushPendingChangelogReadSync().catch(() => {});
+  }, READ_SYNC_DEBOUNCE_MS);
 }
 
 async function getWebMessagingInstance() {
@@ -519,8 +724,8 @@ export function attachNativePushListeners() {
 
     plugin.addListener('pushNotificationActionPerformed', (action) => {
       const detail = extractPushDetails(action?.notification || action);
-      if (typeof notificationActionHandler === 'function' && detail.dateKey) {
-        notificationActionHandler(detail.dateKey, detail.nik);
+      if (typeof notificationActionHandler === 'function' && (detail.dateKey || detail.dates.length > 0)) {
+        notificationActionHandler(detail);
       }
     });
 
@@ -794,10 +999,10 @@ export async function reconcileFcmTarget() {
 export async function syncFcmTarget({
   enabled = false,
   nik = '',
-  appVersion = 'v0.7.8',
+  appVersion = 'v0.7.9',
   isStandalone = false,
 } = {}) {
-  latestAppVersion = String(appVersion || 'v0.7.8');
+  latestAppVersion = String(appVersion || 'v0.7.9');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
@@ -871,13 +1076,13 @@ export async function requestPushPermissionSafely() {
 export function initFcmService({
   onForegroundMessage = null,
   onNotificationAction = null,
-  appVersion = 'v0.7.8',
+  appVersion = 'v0.7.9',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
   notificationActionHandler =
     typeof onNotificationAction === 'function' ? onNotificationAction : null;
-  latestAppVersion = String(appVersion || 'v0.7.8');
+  latestAppVersion = String(appVersion || 'v0.7.9');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {
@@ -885,12 +1090,14 @@ export function initFcmService({
     if (typeof window.addEventListener === 'function') {
       window.addEventListener('online', () => {
         reconcileFcmTarget().catch(() => {});
+        flushPendingChangelogReadSync().catch(() => {});
       });
     }
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           reconcileFcmTarget().catch(() => {});
+          flushPendingChangelogReadSync().catch(() => {});
         }
       });
     }

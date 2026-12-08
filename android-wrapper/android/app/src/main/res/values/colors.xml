@@ -8,5 +8,6 @@
     <color name="ic_launcher_tabs">#1E293B</color>
     <color name="ic_launcher_clock_ring">#0F172A</color>
     <color name="ic_launcher_clock_hour">#1E293B</color>
+    <color name="splash_carbon_dark">#090A0B</color>
     <color name="ic_launcher_clock_min">#334155</color>
 </resources>

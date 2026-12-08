@@ -2,15 +2,27 @@ package com.urea1b.myshift;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SplashScreen.installSplashScreen(this);
+        registerPlugin(MyShiftNativePlugin.class);
         super.onCreate(savedInstanceState);
         createMyShiftNotificationChannels();
+        MyShiftNativePlugin.handleLaunchIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        MyShiftNativePlugin.handleLaunchIntent(intent);
     }
 
     private void createMyShiftNotificationChannels() {
@@ -31,13 +43,13 @@ public class MainActivity extends BridgeActivity {
         shiftReminderChannel.enableVibration(true);
         manager.createNotificationChannel(shiftReminderChannel);
 
-        NotificationChannel scheduleUpdateChannel = new NotificationChannel(
-            "myshift-schedule-updates",
-            "Info Perubahan Jadwal",
+        NotificationChannel scheduleAlertsChannel = new NotificationChannel(
+            "myshift_schedule_alerts",
+            "Perubahan Jadwal Shift",
             NotificationManager.IMPORTANCE_HIGH
         );
-        scheduleUpdateChannel.setDescription("Kabar langsung saat jadwal shift Anda berubah.");
-        scheduleUpdateChannel.enableVibration(true);
-        manager.createNotificationChannel(scheduleUpdateChannel);
+        scheduleAlertsChannel.setDescription("Notifikasi real-time saat jadwal shift Urea 1B berubah.");
+        scheduleAlertsChannel.enableVibration(true);
+        manager.createNotificationChannel(scheduleAlertsChannel);
     }
 }

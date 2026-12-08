@@ -1,5 +1,5 @@
 /**
- * myShift — Local Shift Reminder Scheduler (v0.7.8)
+ * myShift — Local Shift Reminder Scheduler (v0.7.9)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
  * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
  * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
@@ -19,8 +19,8 @@ import {
 } from './data.js';
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
-export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift-schedule-updates';
-const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_7_8';
+export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift_schedule_alerts';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_7_9';
 const REMINDER_ID_MIN = 600000;
 const REMINDER_ID_MAX = 699999;
 const INSTANT_NOTIF_BASE_ID = 699900;
@@ -313,9 +313,13 @@ export async function requestLocalNotificationPermissionIfNative() {
 }
 
 export async function showNativeImmediateNotification({
-  title = 'myShift',
+  title = 'Perubahan Jadwal',
   body = '',
   dateKey = '',
+  dates = [],
+  period = '',
+  count = 1,
+  dedupKey = '',
   nik = '',
 } = {}) {
   const plugin = getLocalNotificationsPlugin();
@@ -326,11 +330,14 @@ export async function showNativeImmediateNotification({
       const perm = await plugin.checkPermissions();
       if (perm?.display && perm.display !== 'granted') return false;
     }
+    const cleanDates = Array.isArray(dates) ? dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d))) : [];
+    const primaryDate = String(dateKey || cleanDates[0] || '').trim();
+    const resolvedPeriod = String(period || (primaryDate ? primaryDate.slice(0, 7) : '')).trim();
     await plugin.schedule({
       notifications: [
         {
           id: INSTANT_NOTIF_BASE_ID + (Math.floor(Date.now() / 1000) % 90),
-          title: String(title || 'myShift'),
+          title: String(title || 'Perubahan Jadwal'),
           body: String(body || ''),
           channelId: SCHEDULE_UPDATE_CHANNEL_ID,
           schedule: {
@@ -338,7 +345,13 @@ export async function showNativeImmediateNotification({
             allowWhileIdle: true,
           },
           extra: {
-            dateKey: String(dateKey || ''),
+            dateKey: primaryDate,
+            date: primaryDate,
+            dates: JSON.stringify(cleanDates),
+            period: resolvedPeriod,
+            count: String(Math.max(1, Number(count) || cleanDates.length || 1)),
+            dedupKey: String(dedupKey || ''),
+            notificationId: String(dedupKey || ''),
             nik: String(nik || ''),
           },
         },
@@ -438,18 +451,38 @@ export async function rescheduleLocalShiftNotifications({
   }
 }
 
-export function initLocalShiftNotificationTapHandler(onOpenDate) {
-  if (localActionListenerBound || typeof onOpenDate !== 'function') return;
+export function initLocalShiftNotificationTapHandler(onOpenNotification) {
+  if (localActionListenerBound || typeof onOpenNotification !== 'function') return;
   const plugin = getLocalNotificationsPlugin();
   if (!plugin || typeof plugin.addListener !== 'function') return;
 
   try {
     plugin.addListener('localNotificationActionPerformed', (event) => {
       const extra = event?.notification?.extra || {};
-      const dateKey = String(extra.dateKey || '').trim();
+      const dateKey = String(extra.dateKey || extra.date || '').trim();
       const nik = String(extra.nik || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-        onOpenDate(dateKey, nik);
+      let dates = [];
+      if (Array.isArray(extra.dates)) {
+        dates = extra.dates;
+      } else if (typeof extra.dates === 'string' && extra.dates.trim()) {
+        try {
+          const parsed = JSON.parse(extra.dates);
+          if (Array.isArray(parsed)) dates = parsed;
+        } catch {
+          dates = extra.dates.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || dates.length > 0) {
+        onOpenNotification({
+          dateKey,
+          date: dateKey,
+          dates,
+          period: String(extra.period || (dateKey ? dateKey.slice(0, 7) : '')).trim(),
+          count: Math.max(1, Number(extra.count || dates.length || 1) || 1),
+          dedupKey: String(extra.dedupKey || extra.notificationId || '').trim(),
+          notificationId: String(extra.notificationId || extra.dedupKey || '').trim(),
+          nik,
+        });
       }
     });
     localActionListenerBound = true;

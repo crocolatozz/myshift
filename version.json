@@ -1,0 +1,13 @@
+{
+  "versionCode": 11,
+  "versionName": "0.7.4",
+  "webVersion": "v0.7.9",
+  "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
+  "mandatory": false,
+  "releaseNotes": [
+    "Notifikasi perubahan jadwal real-time di background tanpa duplikasi",
+    "Ketuk notifikasi langsung menyegarkan data dan membuka detail atau riwayat",
+    "Splash screen Carbon Dark penuh dan detektor update APK otomatis"
+  ]
+}

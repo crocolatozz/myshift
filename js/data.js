@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * WIB Date Engine, Fixed 28-Day Yearly Rotation, Non-Template Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.8)
+ * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.9)
  */
 
-export const APP_VERSION = 'v0.7.8';
+export const APP_VERSION = 'v0.7.9';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -98,6 +98,7 @@ export const ROLE_FULL_NAME = {
   'DCS 1': 'DCS 1',
   'DCS 2': 'DCS 2',
   'MGG DCS': 'Magang',
+  KL: 'Koordinator Lapangan',
   KORLAP: 'Koordinator Lapangan',
   'LAP 1': 'Lapangan 1',
   'LAP 2': 'Lapangan 2',
@@ -162,35 +163,112 @@ function cleanPositionLabel(rawPos) {
   return String(rawPos ?? '')
     .trim()
     .replace(/^posisi\s+/i, '')
-    .replace(/^[:\-•]\s*/, '')
+    .replace(/^[:\-•()\[\]]+\s*/, '')
+    .replace(/[()\[\]]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractSubstituteRole(rawRoleInput) {
+  const cleaned = cleanPositionLabel(rawRoleInput);
+  if (!cleaned) {
+    return { code: '', label: '' };
+  }
+  const upper = cleaned.toUpperCase();
+  const expanded = upper
+    .replace(/\bKL\b/g, 'Koordinator Lapangan')
+    .replace(/\bKORLAP\b/g, 'Koordinator Lapangan')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (/\bKL\b/.test(upper)) {
+    return { code: 'KL', label: expanded };
+  }
+  if (/\bKORLAP\b/.test(upper)) {
+    return { code: 'KORLAP', label: expanded };
+  }
+  return { code: upper, label: cleaned };
+}
+
+function buildReadableShiftLabel(code, roleInfo = { code: '', label: '' }) {
+  const meta = SHIFT_META[code];
+  const roleLabel = roleInfo?.label || '';
+  if (code === 'I' || code === 'II') {
+    const base = `${meta.shiftName} (${code})`;
+    return roleLabel ? `${base} ${roleLabel}` : base;
+  }
+  if (code === 'P' || code === 'S' || code === 'M') {
+    return roleLabel ? `${code} (${roleLabel})` : code;
+  }
+  if (meta) {
+    return roleLabel ? `${meta.label} (${roleLabel})` : meta.label;
+  }
+  return code || '-';
+}
+
+function makeParsedShiftResult({
+  rawValue = '',
+  badge = null,
+  description = '',
+  hours = '-',
+  category = 'NONE',
+  isCustom = false,
+  baseCode = '',
+  activeCode = '',
+  overtimeType = null,
+  isOvertime = false,
+  substituteRoleCode = '',
+  substituteRoleLabel = '',
+  readableLabel = '-',
+} = {}) {
+  return {
+    rawValue,
+    badge,
+    description,
+    hours,
+    category,
+    isCustom,
+    baseCode,
+    activeCode,
+    overtimeType,
+    isOvertime,
+    substituteRoleCode,
+    substituteRoleLabel,
+    readableLabel,
+  };
 }
 
 export function parseShiftCell(rawInput) {
   const rawValue = String(rawInput ?? '').trim();
   if (!rawValue) {
-    return {
+    return makeParsedShiftResult({
       rawValue: '',
       badge: null,
       description: 'Belum tersedia',
       hours: '-',
       category: 'NONE',
       isCustom: false,
-    };
+      readableLabel: '-',
+    });
   }
 
   const upper = rawValue.toUpperCase().replace(/\s+/g, ' ').trim();
 
   // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS"
-  const fourHourPattern = /(?:^|\s)4\s*J(?:AM)?(?:\s|$)/i;
+  const fourHourPattern = /(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/i;
   if (fourHourPattern.test(upper)) {
-    const leadMatch = upper.match(/^(II|I|P|S|M)(?:\s*\/\s*(?:II|I|P|S|M))?(?:\s+(.*))?$/);
-    const baseCode = leadMatch ? leadMatch[1] : 'P';
-    const tail = leadMatch ? (leadMatch[2] || '') : upper;
-    const position = cleanPositionLabel(
-      tail.replace(/(?:^|\s)4\s*J(?:AM)?(?:\s|$)/gi, ' ').trim()
+    const leadMatch = upper.match(
+      /^(II|I|P|S|M)(?:\s*\/\s*(II|I|P|S|M))?(?:[\s\-()]+(.*))?$/
     );
+    const baseCode = leadMatch ? leadMatch[1] : 'P';
+    const rightCode = leadMatch && leadMatch[2] ? leadMatch[2] : '';
+    const tail = leadMatch ? leadMatch[3] || '' : upper;
+    const strippedTail = tail
+      .replace(/(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/gi, ' ')
+      .replace(/[()\[\]\-–—]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const roleInfo = extractSubstituteRole(strippedTail);
 
     let baseDesc = 'Lembur 4 Jam';
     let hours = SHIFT_META[baseCode]?.hours ? `${SHIFT_META[baseCode].hours} (+4 Jam)` : '+4 Jam';
@@ -202,77 +280,212 @@ export function parseShiftCell(rawInput) {
       hours = '19:00 – 07:00 (+4 Jam)';
     }
 
-    const description = position ? `${baseDesc} ${position}` : baseDesc;
+    const description = roleInfo.label ? `${baseDesc} ${roleInfo.label}` : baseDesc;
 
-    return {
+    return makeParsedShiftResult({
       rawValue,
       badge: `${baseCode}+`,
       description,
       hours,
       category: baseCode,
       isCustom: true,
-    };
+      baseCode,
+      activeCode: rightCode || baseCode,
+      overtimeType: '4J',
+      isOvertime: true,
+      substituteRoleCode: roleInfo.code,
+      substituteRoleLabel: roleInfo.label,
+      readableLabel: description,
+    });
   }
 
-  // 2. Cek tukar shift murni: misal "I / II" -> "I/II", "II / I" -> "II/I", "P/S", "M/S"
-  const swapMatch = upper.match(/^(II|I|P|S|M)\s*\/\s*(II|I|P|S|M)$/);
-  if (swapMatch) {
-    const fromCode = swapMatch[1];
-    const toCode = swapMatch[2];
-    const badge = `${fromCode}/${toCode}`;
-    const targetMeta = SHIFT_META[toCode];
-    const description = targetMeta
-      ? `Tukar shift ke ${targetMeta.shortName}`
-      : `Tukar shift ${fromCode} ke ${toCode}`;
-    return {
-      rawValue,
-      badge,
-      description,
-      hours: targetMeta?.hours || SHIFT_META[fromCode]?.hours || '-',
-      category: toCode,
-      isCustom: true,
-    };
+  // 2. Cek kode bersegmen "/" (mis. "M / II DCS 2", "M/II-DCS 2", "M/II(DCS 2)", "P/P KL", "S/I KL", "P/S")
+  if (upper.includes('/')) {
+    const slashIdx = upper.indexOf('/');
+    const leftRaw = upper.slice(0, slashIdx).trim();
+    const rightRaw = upper.slice(slashIdx + 1).trim();
+    const leftMatch = leftRaw.match(/^(II|I|P|S|M|OFF)$/);
+    const leftCode = leftMatch ? leftMatch[1] : '';
+
+    // Toleransi spasi, tanda hubung '-', dan tanda kurung '()' pada segmen kanan
+    const rightScan = rightRaw
+      .replace(/[()\[\]\-–—_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (leftCode || /^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING)\b/.test(rightScan)) {
+      let activeCode = leftCode || 'P';
+      let overtimeType = null;
+      let restRoleRaw = rightScan;
+
+      // Evaluasi lembur ketat berbasis batas kata: cek \bII\b lebih dulu, baru \bI\b
+      if (/\bII\b/.test(rightScan)) {
+        activeCode = 'II';
+        overtimeType = 'II';
+        restRoleRaw = rightScan.replace(/\bII\b/, ' ').replace(/\s+/g, ' ').trim();
+      } else if (/\bI\b/.test(rightScan)) {
+        activeCode = 'I';
+        overtimeType = 'I';
+        restRoleRaw = rightScan.replace(/\bI\b/, ' ').replace(/\s+/g, ' ').trim();
+      } else {
+        const leaveMatch = rightScan.match(
+          /^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\b(.*)$/
+        );
+        if (leaveMatch) {
+          const leaveBadge = leaveMatch[1] === 'CUTI BESAR' ? 'CUBES' : leaveMatch[1];
+          const leaveMeta = SHIFT_META[leaveBadge];
+          const roleInfo = extractSubstituteRole(leaveMatch[2]);
+          const desc = formatCleanShiftDescription(leaveBadge, leaveMeta?.label || '');
+          return makeParsedShiftResult({
+            rawValue,
+            badge: leaveBadge,
+            description: roleInfo.label ? `${desc ? `${desc} ` : ''}${roleInfo.label}` : desc,
+            hours: leaveMeta?.hours || 'Tidak bertugas',
+            category: 'OFF',
+            isCustom: true,
+            baseCode: leftCode,
+            activeCode: leaveBadge,
+            overtimeType: null,
+            isOvertime: false,
+            substituteRoleCode: roleInfo.code,
+            substituteRoleLabel: roleInfo.label,
+            readableLabel: buildReadableShiftLabel(leaveBadge, roleInfo),
+          });
+        }
+
+        const regMatch = rightScan.match(/\b(P|S|M)\b/);
+        if (regMatch) {
+          activeCode = regMatch[1];
+          restRoleRaw = rightScan.replace(/\b(P|S|M)\b/, ' ').replace(/\s+/g, ' ').trim();
+        }
+      }
+
+      const roleInfo = extractSubstituteRole(restRoleRaw);
+      const targetMeta = SHIFT_META[activeCode];
+      const isOvertime = overtimeType === 'I' || overtimeType === 'II';
+      const isDifferentSwap = Boolean(leftCode && leftCode !== activeCode);
+
+      if (roleInfo.label) {
+        const badge = isDifferentSwap && !isOvertime ? `${leftCode}/${activeCode}*` : `${activeCode}*`;
+        const baseDesc = isDifferentSwap && !isOvertime && targetMeta
+          ? `Tukar shift ke ${targetMeta.shortName}`
+          : targetMeta?.shiftName || `Shift ${activeCode}`;
+        return makeParsedShiftResult({
+          rawValue,
+          badge,
+          description: `${baseDesc} ${roleInfo.label}`.trim(),
+          hours: targetMeta?.hours || SHIFT_META[leftCode]?.hours || '-',
+          category: activeCode,
+          isCustom: true,
+          baseCode: leftCode || activeCode,
+          activeCode,
+          overtimeType,
+          isOvertime,
+          substituteRoleCode: roleInfo.code,
+          substituteRoleLabel: roleInfo.label,
+          readableLabel: buildReadableShiftLabel(activeCode, roleInfo),
+        });
+      }
+
+      // Tukar shift murni tanpa posisi pengganti (mis. "I / II", "P/S", "M/II")
+      if (isDifferentSwap) {
+        const badge = `${leftCode}/${activeCode}`;
+        const description = targetMeta
+          ? `Tukar shift ke ${targetMeta.shortName}`
+          : `Tukar shift ${leftCode} ke ${activeCode}`;
+        return makeParsedShiftResult({
+          rawValue,
+          badge,
+          description,
+          hours: targetMeta?.hours || SHIFT_META[leftCode]?.hours || '-',
+          category: activeCode,
+          isCustom: true,
+          baseCode: leftCode,
+          activeCode,
+          overtimeType,
+          isOvertime,
+          readableLabel: buildReadableShiftLabel(activeCode),
+        });
+      }
+
+      // Kode kanan identik dengan kiri (mis. "P/P")
+      return makeParsedShiftResult({
+        rawValue,
+        badge: activeCode,
+        description: formatCleanShiftDescription(activeCode, targetMeta?.label || ''),
+        hours: targetMeta?.hours || '-',
+        category: activeCode,
+        isCustom: rawValue !== activeCode,
+        baseCode: leftCode || activeCode,
+        activeCode,
+        overtimeType,
+        isOvertime,
+        readableLabel: buildReadableShiftLabel(activeCode),
+      });
+    }
   }
 
   // 3. Cek kode standar shift & kategori cuti/merah (termasuk CUBES = Cuti Besar)
   if (upper === 'CUTI BESAR' || upper === 'CUBES') {
-    return {
+    return makeParsedShiftResult({
       rawValue,
       badge: 'CUBES',
       description: 'Cuti Besar',
       hours: SHIFT_META.CUBES.hours,
       category: 'OFF',
       isCustom: upper !== 'CUBES',
-    };
+      activeCode: 'CUBES',
+      readableLabel: 'Cuti Besar',
+    });
   }
 
   if (SHIFT_META[upper]) {
     const meta = SHIFT_META[upper];
     const isShift = SHIFT_CODES.includes(upper);
-    return {
+    const isOt = upper === 'I' || upper === 'II';
+    return makeParsedShiftResult({
       rawValue,
       badge: upper,
       description: formatCleanShiftDescription(upper, meta.label),
       hours: meta.hours,
       category: isShift ? upper : 'OFF',
       isCustom: false,
-    };
+      baseCode: upper,
+      activeCode: upper,
+      overtimeType: isOt ? upper : null,
+      isOvertime: isOt,
+      readableLabel: buildReadableShiftLabel(upper),
+    });
   }
 
-  // 4. Cek alih tugas / isi posisi lain tanpa "4 jam": misal "II DCS 2", "I OP 2", "M SPV"
-  const roleOverrideMatch = upper.match(/^(II|I|P|S|M)(?:\s*\/\s*(?:II|I|P|S|M))?\s+(.+)$/);
+  // 4. Cek alih tugas / lembur posisi tanpa garis miring: misal "II DCS 2", "I OP 2", "M SPV", "II-KL", "II(DCS 2)"
+  const roleOverrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()]+)(.+)$/);
   if (roleOverrideMatch) {
     const baseCode = roleOverrideMatch[1];
-    const position = cleanPositionLabel(roleOverrideMatch[2]);
-    const baseLabel = SHIFT_META[baseCode]?.shiftName || `Shift ${baseCode}`;
-    return {
+    const cleanTail = roleOverrideMatch[2]
+      .replace(/[()\[\]\-–—_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const roleInfo = extractSubstituteRole(cleanTail);
+    const baseMeta = SHIFT_META[baseCode];
+    const isOt = baseCode === 'I' || baseCode === 'II';
+    return makeParsedShiftResult({
       rawValue,
-      badge: `${baseCode}*`,
-      description: position ? `${baseLabel} ${position}` : baseLabel,
-      hours: SHIFT_META[baseCode]?.hours || '-',
+      badge: roleInfo.label ? `${baseCode}*` : baseCode,
+      description: roleInfo.label
+        ? `${baseMeta?.shiftName || `Shift ${baseCode}`} ${roleInfo.label}`
+        : baseMeta?.shiftName || `Shift ${baseCode}`,
+      hours: baseMeta?.hours || '-',
       category: baseCode,
       isCustom: true,
-    };
+      baseCode,
+      activeCode: baseCode,
+      overtimeType: isOt ? baseCode : null,
+      isOvertime: isOt,
+      substituteRoleCode: roleInfo.code,
+      substituteRoleLabel: roleInfo.label,
+      readableLabel: buildReadableShiftLabel(baseCode, roleInfo),
+    });
   }
 
   // 5. Cek kategori cuti/merah dengan keterangan tambahan
@@ -281,26 +494,30 @@ export function parseShiftCell(rawInput) {
       const badge = kw === 'CUTI BESAR' ? 'CUBES' : kw;
       const meta = SHIFT_META[badge];
       const rawDesc = meta ? meta.label : '';
-      return {
+      return makeParsedShiftResult({
         rawValue,
         badge,
         description: formatCleanShiftDescription(badge, rawDesc),
         hours: meta?.hours || 'Tidak bertugas',
         category: 'OFF',
         isCustom: true,
-      };
+        activeCode: badge,
+        readableLabel: meta?.label || badge,
+      });
     }
   }
 
   // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI, SINERGI) tanpa keterangan tambahan
-  return {
+  return makeParsedShiftResult({
     rawValue,
     badge: upper,
     description: '',
     hours: '-',
     category: 'NONE',
     isCustom: true,
-  };
+    activeCode: upper,
+    readableLabel: upper,
+  });
 }
 
 export function formatCleanShiftDescription(badge, rawDescription) {
@@ -824,13 +1041,18 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
       newCode: parsedNew.badge || '-',
       oldCategory: parsedOld.category,
       newCategory: parsedNew.category,
+      oldReadable: parsedOld.readableLabel || parsedOld.badge || '-',
+      newReadable: parsedNew.readableLabel || parsedNew.badge || '-',
       editedAt,
       editedAtMs,
       _seq: idx,
       note,
     });
   }
-  const logs = cleanAndSortChangelogEntries(rawLogs);
+  const logs = cleanAndSortChangelogEntries(rawLogs).map((entry) => ({
+    ...entry,
+    dedupKey: buildChangelogEntryDedupKey(entry),
+  }));
 
   // Bangun daftar personil unik dari roles (prioritas periode terbaru, fallback schedules)
   const personMap = new Map();
@@ -1291,5 +1513,150 @@ export function detectPersonScheduleChanges(person, prevHub, nextHub) {
     a.dateKey.localeCompare(b.dateKey)
   );
   return { count: changedDates.length, changedDates };
+}
+
+export function buildChangelogEntryDedupKey(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  const nik = String(entry.nik || '').trim() || String(entry.normName || '').trim() || 'anon';
+  const dateKey = String(entry.dateKey || '').trim();
+  const oldTok = normalizeShiftCompareToken(entry.oldRaw || entry.oldCode);
+  const newTok = normalizeShiftCompareToken(entry.newRaw || entry.newCode);
+  const tsMinute =
+    entry.editedAt && entry.editedAt !== '-'
+      ? String(entry.editedAt).trim()
+      : String(Math.floor((Number(entry.editedAtMs || 0) || 0) / 60000));
+  return `${nik}|${dateKey}|${oldTok}|${newTok}|${tsMinute}`;
+}
+
+export function formatShortIndoDateTitle(dateKey, includeYear = true) {
+  if (!dateKey || typeof dateKey !== 'string') return '-';
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return '-';
+  const [y, m, d] = parts;
+  const dayNum = Number(d);
+  const monthIdx = Number(m) - 1;
+  const monLabel = MONTH_SHORT_ID[monthIdx] || m;
+  return includeYear ? `${dayNum} ${monLabel} ${y}` : `${dayNum} ${monLabel}`;
+}
+
+export function buildSyncNotificationDedupKey(nik = '', changedDates = []) {
+  const cleanNik = String(nik || '').trim() || 'anon';
+  const items = Array.isArray(changedDates) ? changedDates : [];
+  if (items.length === 0) return '';
+  const parts = items
+    .map((item) => {
+      const dKey = String(item?.dateKey || '').trim();
+      const oldTok = normalizeShiftCompareToken(item?.oldRaw || item?.oldCode);
+      const newTok = normalizeShiftCompareToken(item?.newRaw || item?.newCode);
+      return `${dKey}:${oldTok}->${newTok}`;
+    })
+    .filter(Boolean)
+    .sort();
+  return `sync:${cleanNik}:${parts.join(';')}`;
+}
+
+export function formatShiftChangeNotificationCopy(changedDates = [], nik = '') {
+  const list = Array.isArray(changedDates) ? changedDates : [];
+  const validItems = [];
+  const seenDate = new Set();
+  for (const item of list) {
+    const dateKey = String(item?.dateKey || item?.date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) continue;
+    if (seenDate.has(dateKey)) continue;
+    seenDate.add(dateKey);
+    validItems.push({
+      dateKey,
+      oldRaw: String(item?.oldRaw || item?.oldCode || '').trim(),
+      newRaw: String(item?.newRaw || item?.newCode || '').trim(),
+    });
+  }
+  validItems.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+
+  const count = validItems.length;
+  const dates = validItems.map((it) => it.dateKey);
+  const primaryDateKey = dates[0] || '';
+  const period = primaryDateKey ? primaryDateKey.slice(0, 7) : '';
+  const dedupKey = buildSyncNotificationDedupKey(nik, validItems);
+
+  if (count === 0) {
+    return {
+      title: 'Perubahan Jadwal',
+      body: 'Ada pembaruan jadwal terbaru — ketuk untuk cek',
+      primaryDateKey: '',
+      dates: [],
+      period: '',
+      count: 0,
+      dedupKey: '',
+    };
+  }
+
+  if (count === 1) {
+    const single = validItems[0];
+    const parsedOld = parseShiftCell(single.oldRaw);
+    const parsedNew = parseShiftCell(single.newRaw);
+    const oldText = parsedOld.readableLabel || parsedOld.badge || single.oldRaw || '-';
+    const newText = parsedNew.readableLabel || parsedNew.badge || single.newRaw || '-';
+    const dateLabel = formatShortIndoDateTitle(single.dateKey, true);
+    return {
+      title: 'Perubahan Jadwal',
+      body: `${dateLabel}: ${oldText} → ${newText}`,
+      primaryDateKey,
+      dates,
+      period,
+      count: 1,
+      dedupKey,
+    };
+  }
+
+  const maxPreview = 3;
+  const previewDates = dates
+    .slice(0, maxPreview)
+    .map((d) => formatShortIndoDateTitle(d, false));
+  const extraCount = count - previewDates.length;
+  const extraSuffix = extraCount > 0 ? ` (+${extraCount})` : '';
+  return {
+    title: `${count} Perubahan Jadwal`,
+    body: `${previewDates.join(', ')}${extraSuffix} — ketuk untuk cek`,
+    primaryDateKey,
+    dates,
+    period,
+    count,
+    dedupKey,
+  };
+}
+
+export function getMonthlyShiftRecap(person, year, monthIndex, hubData) {
+  const stats = {
+    P: 0,
+    S: 0,
+    M: 0,
+    I: 0,
+    II: 0,
+    OFF: 0,
+    leave: 0,
+    overtimeCount: 0,
+    substituteCount: 0,
+    totalWorkingDays: 0,
+  };
+  if (!person || !hubData) return stats;
+  const map = getMonthScheduleMap(person, year, monthIndex, hubData);
+  for (const detail of Object.values(map)) {
+    if (!detail || !detail.published || !detail.rawValue) continue;
+    const parsed = parseShiftCell(detail.rawValue);
+    const cat = parsed.category;
+    if (cat === 'P' || cat === 'S' || cat === 'M' || cat === 'I' || cat === 'II') {
+      stats[cat] += 1;
+      stats.totalWorkingDays += 1;
+    } else if (cat === 'OFF') {
+      if (parsed.badge === 'OFF') {
+        stats.OFF += 1;
+      } else {
+        stats.leave += 1;
+      }
+    }
+    if (parsed.isOvertime) stats.overtimeCount += 1;
+    if (parsed.substituteRoleLabel) stats.substituteCount += 1;
+  }
+  return stats;
 }
 

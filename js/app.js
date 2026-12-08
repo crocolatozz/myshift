@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.8)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.9)
  */
 
 import {
@@ -18,6 +18,7 @@ import {
   formatDateDDMMYYYY,
   formatDateShortUpper,
   formatMonthPickerLabel,
+  formatShiftChangeNotificationCopy,
   getActiveAssignmentForMonth,
   getChangelogForMonth,
   getDayOfWeekIndex,
@@ -40,8 +41,10 @@ import {
 } from './data.js';
 import { getRoleIconName, iconSvg } from './icons.js';
 import {
+  fetchChangelogReadStateFromFirestore,
   getWebPushSupportStatus,
   initFcmService,
+  queueSyncChangelogReadState,
   refreshNativePushPermissionStatus,
   requestPushPermissionSafely,
   syncFcmTarget,
@@ -56,10 +59,12 @@ import {
 } from './local-shift-notifier.js';
 import {
   applyThemeAttributes,
-  isDateUnread,
+  hasNotificationDedupKey,
+  isDateChangesUnread,
   loadAppState,
   loadGasCache,
   makeReadKey,
+  recordNotificationDedupKey,
   sanitizeGroup,
   saveAppState,
   saveGasCache,
@@ -74,7 +79,7 @@ let isSyncing = false;
 let isPtrSyncing = false;
 let isUsingCacheFallback = hubData.sourceMode !== 'live';
 let lastSyncCompletedAt = 0;
-let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson', payload?: any }
+let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson' | 'apkUpdate', payload?: any }
 let setupStep = 1; // 1 | 2 | 3 | 4
 let onboardingSearch = '';
 let onboardingSelectedNik = state.setupCompleted
@@ -85,7 +90,17 @@ let monthPickerYear = state.viewYear;
 let toastTimer = null;
 let splashDismissed = false;
 let lastHandledPushStamp = { sig: '', at: 0 };
+let lastHandledNotifTap = { sig: '', at: 0 };
+let pendingNotificationTarget = null;
+let pendingToastTarget = null;
+let activeSyncPromise = null;
 let cachedNativePermissionStatus = 'default';
+let androidDiagnostics = null;
+let apkUpdateInfo = null;
+let apkUpdateDismissedVersionCode = 0;
+let apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+let lastApkCheckAt = 0;
+let nativePluginListenersBound = false;
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -153,13 +168,39 @@ function getHubDataSignature(data) {
 function hasUnreadChangesInMonth(person, year, monthIndex) {
   if (!person || !isMonthPublished(year, monthIndex, hubData)) return false;
   const allEdits = getChangelogForMonth(person, year, monthIndex, hubData);
-  const countByDate = {};
+  const editsByDate = {};
   for (const e of allEdits) {
-    countByDate[e.dateKey] = (countByDate[e.dateKey] || 0) + 1;
+    if (!editsByDate[e.dateKey]) editsByDate[e.dateKey] = [];
+    editsByDate[e.dateKey].push(e);
   }
-  return Object.entries(countByDate).some(([dateKey, total]) =>
-    isDateUnread(state, person.nik, dateKey, total)
+  return Object.entries(editsByDate).some(([dateKey, edits]) =>
+    isDateChangesUnread(state, person.nik, dateKey, edits)
   );
+}
+
+function hydrateReadStateFromFirestore(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik) return;
+  fetchChangelogReadStateFromFirestore(cleanNik)
+    .then((remoteKeys) => {
+      if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return;
+      const currentMap =
+        state.readChangeKeys && typeof state.readChangeKeys === 'object'
+          ? state.readChangeKeys
+          : {};
+      let added = false;
+      const merged = { ...currentMap };
+      for (const k of remoteKeys) {
+        if (typeof k === 'string' && k && !merged[k]) {
+          merged[k] = true;
+          added = true;
+        }
+      }
+      if (added) {
+        updateState({ readChangeKeys: merged }, true);
+      }
+    })
+    .catch(() => {});
 }
 
 /* ==========================================================================
@@ -283,16 +324,50 @@ async function requestNotificationPermissionSafely() {
   }
 }
 
+function getMyShiftNativePlugin() {
+  if (!isNativeAndroidApp()) return null;
+  return window.Capacitor?.Plugins?.MyShiftNative || null;
+}
+
+async function refreshAndroidDiagnostics() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getDeviceNotificationDiagnostics !== 'function') {
+    return null;
+  }
+  try {
+    const diag = await nativePlugin.getDeviceNotificationDiagnostics();
+    if (diag && typeof diag === 'object') {
+      const prevSig = JSON.stringify(androidDiagnostics || null);
+      const nextSig = JSON.stringify(diag);
+      androidDiagnostics = diag;
+      if (prevSig !== nextSig) {
+        render();
+      }
+    }
+    return androidDiagnostics;
+  } catch {
+    return androidDiagnostics;
+  }
+}
+
 async function showSystemNotification(title, body, data = {}) {
   if (getNotificationPermissionStatus() !== 'granted') return;
   const dateKey = data && typeof data.dateKey === 'string' ? data.dateKey : '';
   const targetNik = data?.nik || state.lockedNik || '';
+  const dedupKey = data && typeof data.dedupKey === 'string' ? data.dedupKey : '';
+  const dates = Array.isArray(data?.dates) ? data.dates : dateKey ? [dateKey] : [];
+  const period = typeof data?.period === 'string' ? data.period : dateKey ? dateKey.slice(0, 7) : '';
+  const count = Number(data?.count || dates.length || (dateKey ? 1 : 0));
 
   if (isNativeAndroidApp()) {
     await showNativeImmediateNotification({
       title,
       body,
       dateKey,
+      dates,
+      period,
+      count,
+      dedupKey,
       nik: targetNik,
     });
     return;
@@ -300,11 +375,21 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.8',
-    badge: './assets/icons/favicon-32.png?v=0.7.8',
-    tag: dateKey ? `myshift-shift-${dateKey}` : 'myshift-urea1b-alert',
+    icon: './assets/icons/icon-192.png?v=0.7.9',
+    badge: './assets/icons/favicon-32.png?v=0.7.9',
+    tag: dedupKey
+      ? `myshift-${dedupKey}`
+      : dateKey
+        ? `myshift-shift-${dateKey}`
+        : 'myshift-urea1b-alert',
+    renotify: false,
     data: {
       dateKey,
+      date: dateKey,
+      dates,
+      period,
+      count,
+      dedupKey,
       nik: targetNik,
     },
   };
@@ -327,39 +412,184 @@ async function showSystemNotification(title, body, data = {}) {
   }
 }
 
-function openDateFromNotification(rawDateKey, targetNik = '') {
-  const dateKey = String(rawDateKey || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
-  if (!state.setupCompleted || !state.lockedNik) return;
+function normalizeNotificationTarget(rawInput, fallbackNik = '') {
+  if (typeof rawInput === 'string') {
+    const dk = rawInput.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return null;
+    return {
+      nik: String(fallbackNik || '').trim(),
+      period: dk.slice(0, 7),
+      dateKey: dk,
+      dates: [dk],
+      count: 1,
+      openHistory: false,
+      dedupKey: '',
+      notificationId: '',
+    };
+  }
+  if (!rawInput || typeof rawInput !== 'object') return null;
 
-  const person = getPersonnelByNik(state.lockedNik, hubData);
-  if (!person) return;
-  if (targetNik && String(targetNik).trim() !== String(person.nik)) {
-    return;
+  let linkParams = null;
+  if (typeof rawInput.link === 'string' && rawInput.link.includes('?')) {
+    try {
+      linkParams = new URL(rawInput.link, window.location.origin).searchParams;
+    } catch {
+      linkParams = null;
+    }
   }
 
-  const { year, monthIndex } = parseDateKey(dateKey);
-  if (year < MIN_YEAR || (year === MIN_YEAR && monthIndex < MIN_MONTH)) {
-    updateState({ activeTab: 'monthly' });
-    showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
-    return;
-  }
+  const pick = (k) => rawInput[k] ?? linkParams?.get(k) ?? '';
+  const nik = String(pick('nik') || fallbackNik || '').trim();
+  const openHistory =
+    String(pick('openHistory') || '') === '1' || rawInput.openHistory === true;
 
-  const clampedYear = Math.min(MAX_PICKER_YEAR, Math.max(MIN_YEAR, year));
-  activeModal = null;
-  state = {
-    ...state,
-    activeTab: 'monthly',
-    viewYear: clampedYear,
-    viewMonth: Math.min(11, Math.max(0, monthIndex)),
+  const dateList = [];
+  const pushDate = (val) => {
+    const clean = String(val || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean) && !dateList.includes(clean)) {
+      dateList.push(clean);
+    }
   };
-  saveAppState(state);
-  applyThemeAttributes(state);
-  replaceNavEntry(0);
-  render();
+  const rawDates = pick('dates');
+  if (Array.isArray(rawDates)) {
+    rawDates.forEach(pushDate);
+  } else if (typeof rawDates === 'string' && rawDates.trim()) {
+    rawDates.split(/[\s,;]+/).forEach(pushDate);
+  }
+  pushDate(pick('dateKey'));
+  pushDate(pick('date'));
+  pushDate(pick('openDate'));
+  dateList.sort();
 
-  markDateEditsReadAndOpenModal(person, dateKey);
-  syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+  const rawPeriod = String(pick('period') || '').trim();
+  const period = /^\d{4}-\d{2}$/.test(rawPeriod)
+    ? rawPeriod
+    : dateList[0]
+      ? dateList[0].slice(0, 7)
+      : '';
+  const parsedCount = Number(pick('count') || 0);
+  const count = Math.max(
+    dateList.length,
+    Number.isFinite(parsedCount) && parsedCount > 0 ? parsedCount : 0
+  );
+
+  if (dateList.length === 0 && !openHistory && !period) {
+    return null;
+  }
+
+  return {
+    nik,
+    period,
+    dateKey: dateList[0] || '',
+    dates: dateList,
+    count: count || (openHistory ? 2 : 1),
+    openHistory,
+    dedupKey: String(pick('dedupKey') || '').trim(),
+    notificationId: String(pick('notificationId') || '').trim(),
+  };
+}
+
+function clampViewYearMonth(rawYear, rawMonthIndex) {
+  let y = Number(rawYear);
+  let m = Number(rawMonthIndex);
+  if (!Number.isFinite(y) || y < MIN_YEAR) {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, belowMin: true };
+  }
+  if (y === MIN_YEAR && (!Number.isFinite(m) || m < MIN_MONTH)) {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, belowMin: true };
+  }
+  if (y > MAX_PICKER_YEAR) {
+    y = MAX_PICKER_YEAR;
+  }
+  m = Math.min(11, Math.max(0, Number.isFinite(m) ? m : 0));
+  return { year: y, monthIndex: m, belowMin: false };
+}
+
+async function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
+  const target = normalizeNotificationTarget(rawInput, fallbackNik);
+  if (!target) return;
+
+  if (!state.setupCompleted || !state.lockedNik) {
+    pendingNotificationTarget = target;
+    return;
+  }
+
+  const currentPerson = getPersonnelByNik(state.lockedNik, hubData);
+  if (!currentPerson) {
+    pendingNotificationTarget = target;
+    return;
+  }
+
+  if (target.nik && target.nik !== String(currentPerson.nik)) {
+    showToast('info', 'Notifikasi ini ditujukan untuk personil lain.');
+    return;
+  }
+
+  const tapSig = `${target.nik}|${target.dedupKey || target.dates.join(',') || target.period}|${target.count}`;
+  const now = Date.now();
+  if (lastHandledNotifTap.sig === tapSig && now - lastHandledNotifTap.at < 2500) {
+    return;
+  }
+  lastHandledNotifTap = { sig: tapSig, at: now };
+
+  // Segarkan jadwal terbaru dari GAS sebelum membuka detail/riwayat (aman fallback ke cache bila offline)
+  try {
+    await syncWithGas({ silent: true, skipDiffToast: true, force: true });
+  } catch {
+    // Tetap gunakan cache lokal
+  }
+
+  const latestPerson = getPersonnelByNik(state.lockedNik, hubData);
+  if (!latestPerson) return;
+
+  const isMulti = target.openHistory || target.count > 1 || target.dates.length > 1;
+  activeModal = null;
+
+  if (!isMulti && target.dateKey) {
+    const parsed = parseDateKey(target.dateKey);
+    const clamped = clampViewYearMonth(parsed.year, parsed.monthIndex);
+    if (clamped.belowMin) {
+      updateState({ activeTab: 'monthly' });
+      replaceNavEntry(0);
+      showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
+      return;
+    }
+
+    state = {
+      ...state,
+      activeTab: 'monthly',
+      viewYear: clamped.year,
+      viewMonth: clamped.monthIndex,
+    };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    replaceNavEntry(0);
+    render();
+    markDateEditsReadAndOpenModal(latestPerson, target.dateKey);
+    return;
+  }
+
+  let focusYear = state.viewYear;
+  let focusMonth = state.viewMonth;
+  if (target.dates[0]) {
+    const first = parseDateKey(target.dates[0]);
+    const clamped = clampViewYearMonth(first.year, first.monthIndex);
+    focusYear = clamped.year;
+    focusMonth = clamped.monthIndex;
+  } else if (/^\d{4}-\d{2}$/.test(target.period)) {
+    const [pY, pM] = target.period.split('-').map(Number);
+    const clamped = clampViewYearMonth(pY, pM - 1);
+    focusYear = clamped.year;
+    focusMonth = clamped.monthIndex;
+  }
+
+  updateState({
+    activeTab: 'history',
+    viewYear: focusYear,
+    viewMonth: focusMonth,
+  });
+  replaceNavEntry(0);
+  pushNavEntry(1);
 }
 
 function handleIncomingPushMessage(detail) {
@@ -371,16 +601,40 @@ function handleIncomingPushMessage(detail) {
     return;
   }
 
-  const dateKey = String(detail.dateKey || '').trim();
+  const dedupKey = String(detail.dedupKey || '').trim();
+  if (dedupKey) {
+    if (hasNotificationDedupKey(dedupKey)) {
+      syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+      return;
+    }
+    recordNotificationDedupKey(dedupKey);
+  }
+
+  const normalized = normalizeNotificationTarget(detail, targetNik);
   const body = String(detail.body || 'Ada pembaruan jadwal shift Anda.').trim();
-  const sig = `${targetNik}|${dateKey}|${body}`;
+  const sig = `${targetNik}|${dedupKey || normalized?.dateKey || ''}|${body}`;
   const now = Date.now();
-  if (lastHandledPushStamp.sig === sig && now - lastHandledPushStamp.at < 2000) {
+  if (lastHandledPushStamp.sig === sig && now - lastHandledPushStamp.at < 2500) {
     return;
   }
   lastHandledPushStamp = { sig, at: now };
 
-  showToast('info', body, dateKey ? { dateKey, actionLabel: 'Lihat' } : undefined);
+  showToast(
+    'info',
+    body,
+    normalized
+      ? {
+          dateKey: normalized.dateKey,
+          dates: normalized.dates,
+          period: normalized.period,
+          count: normalized.count,
+          openHistory: normalized.openHistory,
+          dedupKey,
+          nik: targetNik,
+          actionLabel: 'Lihat',
+        }
+      : undefined
+  );
   syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
 }
 
@@ -634,6 +888,11 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
   const { year, monthIndex, day } = parseDateKey(dateKey);
   const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
   let nextReadMap = state.readEditsByDate;
+  let nextReadChangeKeys =
+    state.readChangeKeys && typeof state.readChangeKeys === 'object'
+      ? state.readChangeKeys
+      : {};
+  let hasChanges = false;
 
   if (detail.published && detail.edits.length > 0) {
     const rKey = makeReadKey(person.nik, dateKey);
@@ -643,13 +902,31 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
         ...state.readEditsByDate,
         [rKey]: detail.edits.length,
       };
+      hasChanges = true;
+    }
+
+    const updatedChangeKeys = { ...nextReadChangeKeys };
+    let addedNewKey = false;
+    for (const edit of detail.edits) {
+      if (edit?.dedupKey && !updatedChangeKeys[edit.dedupKey]) {
+        updatedChangeKeys[edit.dedupKey] = true;
+        addedNewKey = true;
+      }
+    }
+    if (addedNewKey) {
+      nextReadChangeKeys = updatedChangeKeys;
+      hasChanges = true;
     }
   }
 
   activeModal = { type: 'dayDetail', payload: dateKey };
   pushNavEntry();
-  if (nextReadMap !== state.readEditsByDate) {
-    updateState({ readEditsByDate: nextReadMap });
+  if (hasChanges) {
+    updateState({
+      readEditsByDate: nextReadMap,
+      readChangeKeys: nextReadChangeKeys,
+    });
+    queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION);
   } else {
     renderModal(person);
   }
@@ -674,18 +951,18 @@ function showToast(type, message, options = null) {
   };
 
   const iconName = iconMap[type] || 'toast-info';
-  const dateKey =
-    options && typeof options.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(options.dateKey)
-      ? options.dateKey
-      : '';
+  const normalizedTarget = options
+    ? normalizeNotificationTarget(options, options.nik || state.lockedNik)
+    : null;
+  pendingToastTarget = normalizedTarget;
   const actionLabel =
     options && typeof options.actionLabel === 'string' && options.actionLabel
       ? options.actionLabel
       : 'Lihat';
 
-  if (dateKey) {
+  if (normalizedTarget) {
     toastRootEl.innerHTML = `
-      <button type="button" class="toast-card toast-${escapeHtml(type)} is-clickable" data-toast-open-date="${escapeHtml(dateKey)}" role="status">
+      <button type="button" class="toast-card toast-${escapeHtml(type)} is-clickable" data-toast-open-target="1" role="status">
         ${iconSvg(iconName, 19)}
         <span class="toast-msg">${escapeHtml(message)}</span>
         <span class="toast-action-chip">${escapeHtml(actionLabel)}</span>
@@ -701,9 +978,10 @@ function showToast(type, message, options = null) {
   }
 
   toastTimer = setTimeout(() => {
+    pendingToastTarget = null;
     if (toastRootEl) toastRootEl.innerHTML = '';
     toastTimer = null;
-  }, dateKey ? 5200 : 3200);
+  }, normalizedTarget ? 5400 : 3200);
 }
 
 /* ==========================================================================
@@ -748,10 +1026,12 @@ function navigateYearlyYear(delta) {
   updateState({ yearlyViewYear: nextYear });
 }
 
-async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
-  if (isSyncing) return;
+async function syncWithGas({ silent = false, skipDiffToast = false, manual = false, force = false } = {}) {
+  if (activeSyncPromise) {
+    return activeSyncPromise;
+  }
 
-  if (!silent && lastSyncCompletedAt > 0) {
+  if (!silent && !force && lastSyncCompletedAt > 0) {
     const elapsed = Date.now() - lastSyncCompletedAt;
     if (elapsed < SYNC_COOLDOWN_MS) {
       isPtrSyncing = false;
@@ -771,90 +1051,226 @@ async function syncWithGas({ silent = false, skipDiffToast = false } = {}) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
 
+  activeSyncPromise = (async () => {
+    try {
+      const response = await fetch(GAS_ENDPOINT_URL, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const payload = await response.json();
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        payload.ok === false ||
+        !Array.isArray(payload.roles) ||
+        !Array.isArray(payload.schedules)
+      ) {
+        throw new Error('Respons data jadwal tidak valid');
+      }
+
+      const prevHub = hubData;
+      const prevSig = getHubDataSignature(prevHub);
+      const nextHub = normalizeHubData(payload, 'live');
+      const nextSig = getHubDataSignature(nextHub);
+
+      saveGasCache(payload);
+      hubData = nextHub;
+      isUsingCacheFallback = false;
+
+      if (
+        state.setupCompleted &&
+        state.lockedNik &&
+        !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
+      ) {
+        onboardingSelectedNik = hubData.personnel[0]?.nik || '';
+      }
+
+      const activePerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
+      const personDiff =
+        state.setupCompleted && activePerson
+          ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
+          : { count: 0, changedDates: [] };
+
+      if (personDiff.count > 0 && !skipDiffToast) {
+        const notifCopy = formatShiftChangeNotificationCopy(
+          personDiff.changedDates,
+          activePerson.nik
+        );
+        if (notifCopy) {
+          showToast('info', notifCopy.body, {
+            dateKey: notifCopy.primaryDateKey,
+            dates: notifCopy.dates,
+            period: notifCopy.period,
+            count: notifCopy.count,
+            openHistory: notifCopy.count > 1,
+            dedupKey: notifCopy.dedupKey,
+            nik: activePerson.nik,
+            actionLabel: 'Lihat',
+          });
+          // Refresh manual tidak boleh memicu notifikasi OS berulang; notifikasi OS otomatis hanya untuk dedupKey baru
+          if (
+            state.notifyOnScheduleChange &&
+            !manual &&
+            (!notifCopy.dedupKey || !hasNotificationDedupKey(notifCopy.dedupKey))
+          ) {
+            if (notifCopy.dedupKey) {
+              recordNotificationDedupKey(notifCopy.dedupKey);
+            }
+            showSystemNotification(notifCopy.title, notifCopy.body, {
+              dateKey: notifCopy.primaryDateKey,
+              dates: notifCopy.dates,
+              period: notifCopy.period,
+              count: notifCopy.count,
+              dedupKey: notifCopy.dedupKey,
+              nik: activePerson.nik,
+            });
+          }
+        }
+      } else if (!silent) {
+        if (nextSig !== prevSig) {
+          showToast('success', 'Jadwal terbaru berhasil dimuat.');
+        } else {
+          showToast('info', 'Jadwal sudah paling baru.');
+        }
+      }
+    } catch (err) {
+      isUsingCacheFallback = true;
+      if (!silent) {
+        const msg =
+          err && err.name === 'AbortError'
+            ? 'Koneksi lambat. Menampilkan data tersimpan di HP.'
+            : 'Tidak bisa terhubung ke pusat data. Menampilkan data tersimpan di HP.';
+        showToast('warning', msg);
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      isSyncing = false;
+      isPtrSyncing = false;
+      activeSyncPromise = null;
+      if (!silent) {
+        lastSyncCompletedAt = Date.now();
+      }
+      render();
+      syncLocalShiftReminders();
+      checkHMinus1Reminder();
+    }
+  })();
+
+  return activeSyncPromise;
+}
+
+/* ==========================================================================
+   Native APK Update Checker & Installer (via /version.json)
+   ========================================================================== */
+
+async function checkForApkUpdate({ manual = false } = {}) {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
+    if (manual) {
+      showToast('info', 'Pemeriksaan update APK hanya tersedia di aplikasi Android.');
+    }
+    return false;
+  }
+
+  const now = Date.now();
+  if (!manual && lastApkCheckAt > 0 && now - lastApkCheckAt < 15 * 60 * 1000) {
+    return false;
+  }
+  lastApkCheckAt = now;
+
   try {
-    const response = await fetch(GAS_ENDPOINT_URL, {
-      method: 'GET',
-      cache: 'no-store',
-      signal: controller.signal,
-    });
+    const [localInfo, versionRes] = await Promise.all([
+      nativePlugin.getAppVersionInfo(),
+      fetch(`./version.json?t=${now}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' },
+      }),
+    ]);
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+    if (!versionRes.ok) {
+      if (manual) showToast('warning', 'Gagal memeriksa pembaruan aplikasi saat ini.');
+      return false;
     }
 
-    const payload = await response.json();
-    if (
-      !payload ||
-      typeof payload !== 'object' ||
-      payload.ok === false ||
-      !Array.isArray(payload.roles) ||
-      !Array.isArray(payload.schedules)
-    ) {
-      throw new Error('Respons data jadwal tidak valid');
+    const remote = await versionRes.json();
+    if (!remote || typeof remote !== 'object') {
+      return false;
     }
 
-    const prevHub = hubData;
-    const prevSig = getHubDataSignature(prevHub);
-    const nextHub = normalizeHubData(payload, 'live');
-    const nextSig = getHubDataSignature(nextHub);
-
-    saveGasCache(payload);
-    hubData = nextHub;
-    isUsingCacheFallback = false;
-
-    if (
-      state.setupCompleted &&
-      state.lockedNik &&
-      !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
-    ) {
-      onboardingSelectedNik = hubData.personnel[0]?.nik || '';
-    }
-
-    const activePerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
-    const personDiff =
-      state.setupCompleted && activePerson
-        ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
-        : { count: 0, changedDates: [] };
-
-    if (personDiff.count > 0 && !skipDiffToast) {
-      const firstChangedKey = personDiff.changedDates[0]?.dateKey || '';
-      const msg =
-        personDiff.count === 1
-          ? `Ada perubahan jadwal pada ${formatDateShortUpper(firstChangedKey)}.`
-          : `Ada ${personDiff.count} perubahan jadwal baru untuk Anda.`;
-      showToast('info', msg, firstChangedKey ? { dateKey: firstChangedKey, actionLabel: 'Lihat' } : undefined);
-      if (state.notifyOnScheduleChange) {
-        showSystemNotification('myShift — Perubahan Jadwal', msg, {
-          dateKey: firstChangedKey,
-          nik: activePerson.nik,
-        });
+    const localCode = Number(localInfo?.versionCode || 0);
+    const remoteCode = Number(remote.versionCode || 0);
+    if (!Number.isFinite(remoteCode) || remoteCode <= localCode) {
+      if (manual) {
+        showToast('success', 'Aplikasi Android myShift sudah versi terbaru.');
       }
-    } else if (!silent) {
-      if (nextSig !== prevSig) {
-        showToast('success', 'Jadwal terbaru berhasil dimuat.');
-      } else {
-        showToast('info', 'Jadwal sudah paling baru.');
-      }
+      return false;
     }
+
+    apkUpdateInfo = remote;
+    if (
+      manual ||
+      (state.setupCompleted &&
+        !activeModal &&
+        !pendingNotificationTarget &&
+        remoteCode !== apkUpdateDismissedVersionCode)
+    ) {
+      apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+      activeModal = {
+        type: 'apkUpdate',
+        payload: {
+          remote,
+          local: localInfo,
+        },
+      };
+      pushNavEntry();
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    }
+    return true;
+  } catch {
+    if (manual) {
+      showToast('warning', 'Tidak dapat memeriksa pembaruan saat offline.');
+    }
+    return false;
+  }
+}
+
+async function startNativeApkUpdateDownload() {
+  const nativePlugin = getMyShiftNativePlugin();
+  const remote = activeModal?.payload?.remote || apkUpdateInfo;
+  if (!nativePlugin || typeof nativePlugin.downloadAndInstallApk !== 'function' || !remote) {
+    return;
+  }
+  const apkUrl =
+    String(remote.apkUrl || '').trim() ||
+    'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
+
+  apkUpdateDownloadState = { status: 'downloading', percent: 0, error: '' };
+  renderModal(getPersonnelByNik(state.lockedNik, hubData));
+
+  try {
+    const res = await nativePlugin.downloadAndInstallApk({ url: apkUrl });
+    if (res && res.status === 'needs_permission') {
+      apkUpdateDownloadState = { status: 'needs_permission', percent: 0, error: '' };
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+      return;
+    }
+    apkUpdateDownloadState = { status: 'launched', percent: 100, error: '' };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    showToast('success', 'Installer pembaruan dibuka. Ketuk Pasang pada layar Android.');
   } catch (err) {
-    isUsingCacheFallback = true;
-    if (!silent) {
-      const msg =
-        err && err.name === 'AbortError'
-          ? 'Koneksi lambat. Menampilkan data tersimpan di HP.'
-          : 'Tidak bisa terhubung ke pusat data. Menampilkan data tersimpan di HP.';
-      showToast('warning', msg);
-    }
-  } finally {
-    clearTimeout(timeoutId);
-    isSyncing = false;
-    isPtrSyncing = false;
-    if (!silent) {
-      lastSyncCompletedAt = Date.now();
-    }
-    render();
-    syncLocalShiftReminders();
-    checkHMinus1Reminder();
+    apkUpdateDownloadState = {
+      status: 'error',
+      percent: 0,
+      error: err?.message || 'Gagal mengunduh berkas pembaruan APK.',
+    };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
   }
 }
 
@@ -957,7 +1373,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.8" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.9" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -1376,7 +1792,7 @@ function renderMonthlyTab(person) {
     const detail = currentMap[d];
 
     const hasUnread = Boolean(
-      published && detail && isDateUnread(state, person.nik, dateKey, detail.edits.length)
+      published && detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
     );
     const shiftPill = published
       ? renderShiftPill(detail?.code, detail?.category)
@@ -1492,9 +1908,10 @@ function renderHistoryTab(person) {
   // getChangelogForMonth sudah terurut descending (terbaru di atas) & bebas duplikat/no-op
   const filtered = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
 
-  const editCountByDate = {};
+  const editsByDate = {};
   for (const e of filtered) {
-    editCountByDate[e.dateKey] = (editCountByDate[e.dateKey] || 0) + 1;
+    if (!editsByDate[e.dateKey]) editsByDate[e.dateKey] = [];
+    editsByDate[e.dateKey].push(e);
   }
 
   return `
@@ -1513,8 +1930,12 @@ function renderHistoryTab(person) {
           <div class="history-list">
             ${filtered
               .map((item) => {
-                const totalOnDate = editCountByDate[item.dateKey] || 1;
-                const unread = isDateUnread(state, person.nik, item.dateKey, totalOnDate);
+                const unread = isDateChangesUnread(
+                  state,
+                  person.nik,
+                  item.dateKey,
+                  editsByDate[item.dateKey] || []
+                );
                 const hasRawDiff =
                   (item.oldRaw && item.oldRaw !== item.oldCode) ||
                   (item.newRaw && item.newRaw !== item.newCode);
@@ -1707,6 +2128,32 @@ function renderSettingsTab(person) {
             ${iconSvg('bell', 16)}
             <span>${permStatus === 'granted' ? 'Kirim Notifikasi Uji Coba' : 'Aktifkan Izin Notifikasi'}</span>
           </button>
+
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div class="notif-troubleshoot-box">
+                  <div class="about-version-row" style="font-size:12.5px;">
+                    <span>Baterai Latar Belakang</span>
+                    <span class="about-source-pill ${androidDiagnostics?.ignoringBatteryOptimizations ? 'is-live' : 'is-cache'}">
+                      ${androidDiagnostics?.ignoringBatteryOptimizations ? 'Tanpa Pembatasan' : 'Perlu Dicek'}
+                    </span>
+                  </div>
+                  <div class="notif-troubleshoot-actions">
+                    <button type="button" id="btn-open-native-notif-settings" class="btn-secondary" style="width:100%;">
+                      <span>Setelan Notifikasi HP</span>
+                    </button>
+                    <button type="button" id="btn-open-battery-settings" class="btn-secondary" style="width:100%;">
+                      <span>Matikan Pembatasan Baterai</span>
+                    </button>
+                  </div>
+                  <div class="notif-troubleshoot-tip">
+                    Agar notifikasi masuk tepat waktu saat aplikasi ditutup, buka Info Aplikasi &gt; Baterai &gt; pilih Tanpa Pembatasan.
+                  </div>
+                </div>
+              `
+              : ''
+          }
         </div>
       </section>
 
@@ -1725,6 +2172,18 @@ function renderSettingsTab(person) {
             <span>Pembaruan terakhir</span>
             <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
           </div>
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div style="margin-top:6px;">
+                  <button type="button" id="btn-check-apk-update" class="btn-secondary" style="width:100%;">
+                    ${iconSvg('refresh', 16)}
+                    <span>Cek Update Aplikasi</span>
+                  </button>
+                </div>
+              `
+              : ''
+          }
           <div style="margin-top:6px;">
             <button type="button" id="btn-reopen-setup" class="btn-secondary" style="width:100%;">
               <span>Buka Ulang Setup Awal</span>
@@ -1970,6 +2429,121 @@ function renderModal(person) {
         </div>
       </div>
     `;
+  } else if (activeModal.type === 'apkUpdate') {
+    const remote = activeModal.payload?.remote || apkUpdateInfo || {};
+    const local = activeModal.payload?.local || {};
+    const notes = Array.isArray(remote.releaseNotes) ? remote.releaseNotes : [];
+    const dlState = apkUpdateDownloadState || { status: 'idle', percent: 0, error: '' };
+    const isDownloading = dlState.status === 'downloading';
+    const pct = dlState.percent >= 0 ? Math.min(100, Math.max(0, dlState.percent)) : 0;
+    const releasesUrl =
+      String(remote.releasesUrl || '').trim() ||
+      'https://github.com/crocolatozz/myshift/releases';
+    const mandatory = Boolean(remote.mandatory);
+
+    bodyHtml = `
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">${iconSvg('toast-info', 18)}<span>Update Aplikasi Tersedia</span></h2>
+          <p class="modal-subtitle">Versi baru myShift Android siap dipasang</p>
+        </div>
+        ${
+          mandatory || isDownloading
+            ? ''
+            : `<button type="button" class="modal-close-btn" id="btn-apk-update-later" aria-label="Tutup">${iconSvg('close', 18)}</button>`
+        }
+      </div>
+      <div class="modal-body">
+        <div class="apk-update-meta-card">
+          <div class="about-version-row" style="font-size:13px;">
+            <span>Versi Terpasang</span>
+            <span class="mono">v${escapeHtml(local.versionName || '0.7.3')}</span>
+          </div>
+          <div class="about-version-row" style="font-size:13px;">
+            <span>Versi Terbaru</span>
+            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.7.4')}</span>
+          </div>
+          ${
+            notes.length > 0
+              ? `
+                <ul class="apk-notes-list">
+                  ${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
+                </ul>
+              `
+              : ''
+          }
+        </div>
+
+        ${
+          isDownloading
+            ? `
+              <div class="apk-progress-box">
+                <div class="apk-progress-row">
+                  <span>Mengunduh paket pembaruan...</span>
+                  <span id="apk-progress-label" class="mono">${dlState.percent >= 0 ? `${pct}%` : '...'}</span>
+                </div>
+                <div class="apk-progress-track">
+                  <div id="apk-progress-fill" class="apk-progress-fill" style="width:${dlState.percent >= 0 ? pct : 35}%;"></div>
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          dlState.status === 'needs_permission'
+            ? `
+              <div class="apk-update-error">
+                Izinkan pemasangan aplikasi dari sumber ini pada setelan Android agar myShift dapat memasang pembaruan langsung.
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          dlState.status === 'error' && dlState.error
+            ? `<div class="apk-update-error">${escapeHtml(dlState.error)}</div>`
+            : ''
+        }
+
+        <div class="apk-modal-actions">
+          ${
+            dlState.status === 'needs_permission'
+              ? `
+                <button type="button" id="btn-apk-open-unknown-sources" class="btn-emerald" style="width:100%;">
+                  <span>Buka Setelan Izin</span>
+                </button>
+                <button type="button" id="btn-apk-update-now" class="btn-secondary" style="width:100%;">
+                  <span>Coba Unduh Lagi</span>
+                </button>
+              `
+              : `
+                <button type="button" id="btn-apk-update-now" class="btn-emerald" style="width:100%;" ${isDownloading ? 'disabled' : ''}>
+                  <span>${isDownloading ? 'Mengunduh APK...' : dlState.status === 'error' ? 'Coba Unduh Lagi' : 'Update Sekarang'}</span>
+                </button>
+              `
+          }
+          ${
+            dlState.status === 'error'
+              ? `
+                <a href="${escapeHtml(releasesUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="width:100%;text-decoration:none;">
+                  <span>Buka Halaman Rilis GitHub</span>
+                </a>
+              `
+              : ''
+          }
+          ${
+            mandatory || isDownloading
+              ? ''
+              : `
+                <button type="button" id="btn-apk-update-later" class="btn-secondary" style="width:100%;">
+                  <span>Nanti Saja</span>
+                </button>
+              `
+          }
+        </div>
+      </div>
+    `;
   }
 
   mountModalPortal(`
@@ -2152,8 +2726,14 @@ appEl.addEventListener('click', (e) => {
     replaceNavEntry(0);
     syncPushTargetFromState();
     syncLocalShiftReminders();
+    hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
     checkHMinus1Reminder();
+    if (pendingNotificationTarget) {
+      const target = pendingNotificationTarget;
+      pendingNotificationTarget = null;
+      handleNotificationTargetInvocation(target);
+    }
     return;
   }
 
@@ -2196,6 +2776,20 @@ appEl.addEventListener('click', (e) => {
     return;
   }
 
+  // Android Native Notification & Battery Shortcuts + APK Check
+  if (target.closest('#btn-open-native-notif-settings')) {
+    getMyShiftNativePlugin()?.openAppNotificationSettings?.().catch(() => {});
+    return;
+  }
+  if (target.closest('#btn-open-battery-settings')) {
+    getMyShiftNativePlugin()?.openBatteryOptimizationSettings?.().catch(() => {});
+    return;
+  }
+  if (target.closest('#btn-check-apk-update')) {
+    checkForApkUpdate({ manual: true });
+    return;
+  }
+
   // Reopen Setup Wizard from Settings
   if (target.closest('#btn-reopen-setup')) {
     setupStep = 1;
@@ -2222,7 +2816,7 @@ appEl.addEventListener('click', (e) => {
     return;
   }
   if (target.closest('#btn-sync')) {
-    syncWithGas({ silent: false });
+    syncWithGas({ silent: false, manual: true });
     return;
   }
   if (target.closest('#btn-prev-month')) {
@@ -2365,7 +2959,30 @@ modalRootEl.addEventListener('click', (e) => {
     });
     syncPushTargetFromState();
     syncLocalShiftReminders();
+    hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
+    return;
+  }
+
+  if (target.closest('#btn-apk-update-now')) {
+    startNativeApkUpdateDownload();
+    return;
+  }
+
+  if (target.closest('#btn-apk-open-unknown-sources')) {
+    getMyShiftNativePlugin()?.openUnknownAppSourcesSettings?.().catch(() => {});
+    apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    return;
+  }
+
+  if (target.closest('#btn-apk-update-later')) {
+    const code = Number(activeModal?.payload?.remote?.versionCode || apkUpdateInfo?.versionCode || 0);
+    if (code > 0) apkUpdateDismissedVersionCode = code;
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
   }
 });
 }
@@ -2373,16 +2990,17 @@ modalRootEl.addEventListener('click', (e) => {
 if (toastRootEl) {
   toastRootEl.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null;
-    const clickableToast = target ? target.closest('[data-toast-open-date]') : null;
+    const clickableToast = target ? target.closest('[data-toast-open-target]') : null;
     if (!clickableToast) return;
-    const dateKey = clickableToast.getAttribute('data-toast-open-date') || '';
+    const capturedTarget = pendingToastTarget;
+    pendingToastTarget = null;
     if (toastTimer) {
       clearTimeout(toastTimer);
       toastTimer = null;
     }
     toastRootEl.innerHTML = '';
-    if (dateKey) {
-      openDateFromNotification(dateKey);
+    if (capturedTarget) {
+      handleNotificationTargetInvocation(capturedTarget);
     }
   });
 }
@@ -2715,7 +3333,7 @@ if (appEl) {
     if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
       isPtrSyncing = true;
       updatePtrVisual(PTR_THRESHOLD_PX, false);
-      syncWithGas({ silent: false });
+      syncWithGas({ silent: false, manual: true });
     } else {
       updatePtrVisual(0, false);
     }
@@ -2738,7 +3356,7 @@ if (window.matchMedia) {
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.8, non-Vite-dev & non-native only)
+// Service Worker registration & incoming push / notification click bridge (v0.7.9)
 const isViteDevServer =
   typeof document !== 'undefined' &&
   (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
@@ -2758,22 +3376,30 @@ if (isViteDevServer && 'serviceWorker' in navigator) {
     .catch(() => {});
 }
 
-if ('serviceWorker' in navigator && !isNativeAndroidApp() && !isViteDevServer) {
+if (
+  'serviceWorker' in navigator &&
+  !isViteDevServer &&
+  window.location.protocol === 'https:' &&
+  window.location.hostname !== 'localhost'
+) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     const msg = event?.data;
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'MYSHIFT_PUSH_RECEIVED' && msg.detail) {
       handleIncomingPushMessage(msg.detail);
+    } else if (msg.type === 'MYSHIFT_OPEN_NOTIFICATION' && msg.detail) {
+      handleNotificationTargetInvocation(msg.detail);
     } else if (msg.type === 'MYSHIFT_OPEN_DATE' && msg.dateKey) {
-      openDateFromNotification(msg.dateKey, msg.nik || '');
+      handleNotificationTargetInvocation({ dateKey: msg.dateKey, nik: msg.nik || '' });
     }
   });
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js')
-      .then(() => {
-        if (isStandalonePwa() && state.setupCompleted && state.lockedNik) {
+      .then((reg) => {
+        reg?.update?.().catch(() => {});
+        if (!isNativeAndroidApp() && isStandalonePwa() && state.setupCompleted && state.lockedNik) {
           syncPushTargetFromState();
         }
       })
@@ -2781,13 +3407,79 @@ if ('serviceWorker' in navigator && !isNativeAndroidApp() && !isViteDevServer) {
   });
 }
 
+function bindNativePluginEvents() {
+  if (nativePluginListenersBound) return;
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.addListener !== 'function') return;
+  nativePluginListenersBound = true;
+
+  try {
+    nativePlugin.addListener('nativeNotificationTap', (payload) => {
+      handleNotificationTargetInvocation(payload);
+    });
+    nativePlugin.addListener('apkDownloadProgress', (evt) => {
+      if (!evt || typeof evt !== 'object') return;
+      const pct = Number(evt.percent);
+      apkUpdateDownloadState = {
+        ...apkUpdateDownloadState,
+        status: 'downloading',
+        percent: Number.isFinite(pct) ? pct : -1,
+      };
+      const labelEl = document.getElementById('apk-progress-label');
+      const fillEl = document.getElementById('apk-progress-fill');
+      if (labelEl) {
+        labelEl.textContent = pct >= 0 ? `${Math.min(100, Math.max(0, pct))}%` : '...';
+      }
+      if (fillEl && pct >= 0) {
+        fillEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      }
+    });
+  } catch {
+    nativePluginListenersBound = false;
+  }
+}
+
+async function consumePendingNativeLaunchPayload() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.consumePendingNotificationLaunch !== 'function') {
+    return;
+  }
+  try {
+    const res = await nativePlugin.consumePendingNotificationLaunch();
+    if (res && res.hasPayload && res.payload) {
+      handleNotificationTargetInvocation(res.payload);
+    }
+  } catch {
+    // Abaikan error bridge cold-start
+  }
+}
+
 // Initial boot, history stack initialization, FCM service, local shift reminders & background GAS sync
 const initialSearchParams = new URLSearchParams(window.location.search || '');
-const initialOpenDate = initialSearchParams.get('openDate') || '';
-if (initialOpenDate) {
+const initialNotificationParams = {
+  openDate: initialSearchParams.get('openDate') || '',
+  date: initialSearchParams.get('date') || '',
+  dates: initialSearchParams.get('dates') || '',
+  openHistory: initialSearchParams.get('openHistory') || '',
+  period: initialSearchParams.get('period') || '',
+  count: initialSearchParams.get('count') || '',
+  nik: initialSearchParams.get('nik') || '',
+  notificationId: initialSearchParams.get('nid') || '',
+};
+const initialBootTarget = normalizeNotificationTarget(initialNotificationParams);
+if (
+  initialNotificationParams.openDate ||
+  initialNotificationParams.date ||
+  initialNotificationParams.dates ||
+  initialNotificationParams.openHistory ||
+  initialNotificationParams.period ||
+  initialNotificationParams.nid
+) {
   try {
     const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete('openDate');
+    ['openDate', 'date', 'dates', 'openHistory', 'period', 'count', 'nik', 'nid'].forEach((k) =>
+      cleanUrl.searchParams.delete(k)
+    );
     window.history.replaceState(window.history.state, '', cleanUrl.toString());
   } catch {
     // Abaikan jika URL cleanup dibatasi
@@ -2801,11 +3493,12 @@ requestAnimationFrame(revealAppFromSplash);
 
 initFcmService({
   onForegroundMessage: handleIncomingPushMessage,
-  onNotificationAction: openDateFromNotification,
+  onNotificationAction: handleNotificationTargetInvocation,
   appVersion: APP_VERSION,
   isStandalone: isStandalonePwa(),
 });
-initLocalShiftNotificationTapHandler(openDateFromNotification);
+initLocalShiftNotificationTapHandler(handleNotificationTargetInvocation);
+
 if (isNativeAndroidApp()) {
   if (!initAndroidBackButtonHandler()) {
     window.addEventListener(
@@ -2816,20 +3509,33 @@ if (isNativeAndroidApp()) {
       { once: true }
     );
   }
+  bindNativePluginEvents();
   refreshNativePermissionCache().catch(() => {});
+  refreshAndroidDiagnostics().catch(() => {});
+  consumePendingNativeLaunchPayload().catch(() => {});
+  setTimeout(() => {
+    checkForApkUpdate({ manual: false }).catch(() => {});
+  }, 1800);
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       refreshNativePermissionCache().catch(() => {});
+      refreshAndroidDiagnostics().catch(() => {});
+      consumePendingNativeLaunchPayload().catch(() => {});
     }
   });
 }
+
 if (state.setupCompleted && state.lockedNik) {
   if (isStandalonePwa()) {
     syncPushTargetFromState();
   }
   syncLocalShiftReminders();
-  if (initialOpenDate && /^\d{4}-\d{2}-\d{2}$/.test(initialOpenDate)) {
-    openDateFromNotification(initialOpenDate);
+  hydrateReadStateFromFirestore(state.lockedNik);
+  if (initialBootTarget) {
+    handleNotificationTargetInvocation(initialBootTarget);
   }
+} else if (initialBootTarget) {
+  pendingNotificationTarget = initialBootTarget;
 }
 syncWithGas({ silent: true });

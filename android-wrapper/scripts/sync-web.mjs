@@ -9,7 +9,7 @@ const repoRoot = path.resolve(wrapperRoot, '..');
 const outDir = path.join(wrapperRoot, 'www');
 
 const REQUIRED_FILES = ['index.html', 'app.html', 'manifest.webmanifest'];
-const OPTIONAL_FILES = ['sw.js', '.nojekyll'];
+const OPTIONAL_FILES = ['sw.js', 'version.json', '.nojekyll'];
 const DIRS_TO_COPY = ['css', 'js', 'assets'];
 
 for (const reqFile of REQUIRED_FILES) {

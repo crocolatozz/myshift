@@ -2,6 +2,24 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.9] (Web/PWA) & Android Wrapper [0.7.4] (`versionCode: 11`) - 2026-12-08
+
+### Added
+- **Sinkronisasi Status Baca Riwayat ke Firestore (`./js/firebase-config.js`, `./js/fcm-service.js`, `./js/state.js`, `./js/app.js`)**: Menambahkan koleksi `changelog_read_states/{nik}` untuk menyimpan daftar `dedupKey` riwayat yang sudah dibuka dengan debounce sinkronisasi (~1,4 detik), antrean offline otomatis via `localStorage` + retry saat `online`/`visibilitychange`, serta pembacaan lintas sesi/install ulang.
+- **Detektor & Installer Update APK Otomatis (`./version.json`, `./js/app.js`, `./android-wrapper/.../MyShiftNativePlugin.java`, `./android-wrapper/.../file_paths.xml`)**: Menambahkan `/version.json` (dikecualikan dari cache `sw.js` dan ikut disalin ke staging GitHub Pages & Capacitor), pemeriksaan `versionCode` jarak jauh pada APK Android, modal Carbon Dark/Emerald `Update Aplikasi Tersedia` (`Update Sekarang` / `Nanti Saja`), serta pengunduh HTTPS + `FileProvider` package installer (`REQUEST_INSTALL_PACKAGES`).
+- **Diagnostik Izin & Pembatasan Baterai Android (`./js/app.js`, `./css/styles.css`, `./android-wrapper/.../MyShiftNativePlugin.java`)**: Menambahkan kartu status notifikasi & optimasi baterai di `Pengaturan` khusus wrapper APK lengkap dengan pintasan langsung ke **Setelan Notifikasi HP** dan **Matikan Pembatasan Baterai**.
+- **Spesifikasi Desain Widget Kalender Shift Bulanan Android (`v0.7.5` / `versionCode: 12` — Tahap Berikutnya)**: Menetapkan rancangan 1 ukuran *full-size* dengan grid **6×7** ringan & hemat baterai, visual seragam dengan tab `Shift Bulanan`, mengikuti tema Dark/Light pilihan pengguna, kontrol pindah bulan `< / >` + tap judul ke bulan ini + tombol refresh, serta cache lokal per periode `YYYY-MM` untuk bulan berjalan dan bulan-bulan sebelumnya (arsitektur dokumentasi di `README.md` & `android-wrapper/README.md`).
+
+### Changed
+- **Copy Notifikasi Ringkas Tanpa Prefiks `"myShift"` (`./gas/FcmNotifier.gs`, `./js/data.js`, `./js/fcm-service.js`, `./sw.js`, `./js/local-shift-notifier.js`)**: Menyederhanakan judul & isi notifikasi perubahan jadwal (tunggal: `Perubahan Jadwal` / `12 Jan 2027: M → Lembur Malam (II) DCS 2`; ganda: `{count} Perubahan Jadwal` / daftar ringkas tanggal `— ketuk untuk cek`) agar mudah terbaca dari panel notifikasi Android/iOS.
+- **Routing Ketukan Notifikasi Tunggal vs Ganda & Cold-Start Safe (`./js/app.js`, `./sw.js`, `./android-wrapper/.../MainActivity.java`, `./android-wrapper/.../MyShiftNativePlugin.java`)**: Menangani tap notifikasi secara deterministik—otomatis menyegarkan jadwal dari GAS Hub (fallback aman ke cache), lalu membuka **1 tampilan saja** tanpa modal bertumpuk (`dayDetail` untuk 1 tanggal atau tab `Riwayat` terfokus untuk >1 tanggal). Mendukung cold-start maupun warm-start Intent Android (`onNewIntent` + `pendingNotificationTarget` pasca-onboarding).
+- **Konfigurasi Server Remote Capacitor (`./android-wrapper/capacitor.config.json`)**: Mengunci `server.url` ke `https://crocolatozz.github.io/myshift/` dengan `errorPath: "app.html"`, serta menyelaraskan channel notifikasi Android `myshift_schedule_alerts` (`IMPORTANCE_HIGH`).
+- **Versi & Migrasi (`v0.7.9` Web / `v0.7.4` APK)**: Menaikkan `APP_VERSION` (`v0.7.9`), Service Worker (`myshift-urea1b-v0.7.9`), `manifest.webmanifest`, query aset `?v=0.7.9`, kunci state `v0_7_9`, serta `versionCode 11` / `versionName "0.7.4"`.
+
+### Fixed
+- **Eliminasi Splash Putih Ganda Samsung (`./android-wrapper/android/app/src/main/res/values/styles.xml`, `./android-wrapper/android/app/src/main/res/drawable/splash_icon_dark.xml`)**: Menerapkan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) dengan latar penuh Carbon Dark (`#090A0B`) dan vektor `splash_icon_dark` aman zona 2/3 Android 12+ tanpa mengganggu ikon launcher adaptif Light (`#FFFFFF`) / Dark (`#090A0B`).
+- **Deduplikasi Notifikasi Ketat Tanpa Notifikasi Ulang saat Refresh Manual (`./js/state.js`, `./js/app.js`, `./sw.js`)**: Menambahkan penyimpanan persisten `dedupKey` (`myshift_urea1b_notif_dedup_v0_7_9`, TTL 7 hari) dan guard `manual: true` pada tombol refresh & pull-to-refresh agar refresh manual tidak pernah memicu ulang notifikasi sistem OS.
+
 ## [0.7.4] - 2026-12-07
 
 ### Changed

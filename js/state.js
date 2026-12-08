@@ -1,7 +1,7 @@
 /**
- * State & LocalStorage Persistence Manager (v0.7.8)
+ * State & LocalStorage Persistence Manager (v0.7.9)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
- * status baca riwayat perubahan, grup rotasi tahunan, serta cache JSON GAS Hub.
+ * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
 
 import {
@@ -9,12 +9,14 @@ import {
   MIN_MONTH,
   MIN_YEAR,
   SHIFT_GROUPS,
+  buildChangelogEntryDedupKey,
   getPersonnelByNik,
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_7_8';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_7_9';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_7_8',
   'myshift_urea1b_state_v0_7_7',
   'myshift_urea1b_state_v0_7_6',
   'myshift_urea1b_state_v0_7_5',
@@ -38,8 +40,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_7_8';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_7_9';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_7_8',
   'myshift_urea1b_gas_cache_v0_7_7',
   'myshift_urea1b_gas_cache_v0_7_6',
   'myshift_urea1b_gas_cache_v0_7_5',
@@ -62,6 +65,9 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_7_9';
+const NOTIF_DEDUP_TTL_MS = 7 * 24 * 3600 * 1000;
+const NOTIF_DEDUP_MAX_ENTRIES = 120;
 
 export function createDefaultState() {
   return {
@@ -77,6 +83,7 @@ export function createDefaultState() {
     yearlyViewYear: MIN_YEAR,
     yearlySelectedGroup: 'A',
     readEditsByDate: {}, // { [`${nik}|${dateKey}`]: numberOfReadEdits }
+    readChangeKeys: {}, // { [dedupKey]: true }
   };
 }
 
@@ -188,6 +195,17 @@ export function loadAppState(hubData = null) {
         ? parsed.readEditsByDate
         : {};
 
+    const readChangeKeys = {};
+    if (
+      parsed.readChangeKeys &&
+      typeof parsed.readChangeKeys === 'object' &&
+      !Array.isArray(parsed.readChangeKeys)
+    ) {
+      for (const [k, v] of Object.entries(parsed.readChangeKeys)) {
+        if (k && v) readChangeKeys[k] = true;
+      }
+    }
+
     return {
       ...defaults,
       setupCompleted,
@@ -206,6 +224,7 @@ export function loadAppState(hubData = null) {
       yearlyViewYear: Math.max(MIN_YEAR, Number(parsed.yearlyViewYear) || MIN_YEAR),
       yearlySelectedGroup: sanitizeGroup(parsed.yearlySelectedGroup, validNik, resolvedHub),
       readEditsByDate,
+      readChangeKeys,
     };
   } catch {
     return defaults;
@@ -234,6 +253,62 @@ export function isDateUnread(state, nik, dateKey, totalEditsOnDate) {
   if (!totalEditsOnDate || totalEditsOnDate <= 0) return false;
   const readCount = Number(state.readEditsByDate?.[makeReadKey(nik, dateKey)] || 0);
   return totalEditsOnDate > readCount;
+}
+
+export function isDateChangesUnread(state, nik, dateKey, editsForDate = []) {
+  if (!Array.isArray(editsForDate) || editsForDate.length === 0) return false;
+  const readChangeKeys =
+    state?.readChangeKeys && typeof state.readChangeKeys === 'object' ? state.readChangeKeys : {};
+  let unreadByKey = 0;
+  for (const edit of editsForDate) {
+    const dedupKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+    if (!dedupKey || !readChangeKeys[dedupKey]) {
+      unreadByKey += 1;
+    }
+  }
+  if (unreadByKey === 0) return false;
+  const legacyReadCount = Number(state?.readEditsByDate?.[makeReadKey(nik, dateKey)] || 0);
+  return editsForDate.length > legacyReadCount;
+}
+
+function loadNotificationDedupMap() {
+  const now = Date.now();
+  try {
+    const raw = window.localStorage.getItem(NOTIF_DEDUP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const cleaned = {};
+    for (const [key, ts] of Object.entries(parsed)) {
+      const tsNum = Number(ts || 0);
+      if (key && tsNum > 0 && now - tsNum < NOTIF_DEDUP_TTL_MS) {
+        cleaned[key] = tsNum;
+      }
+    }
+    return cleaned;
+  } catch {
+    return {};
+  }
+}
+
+export function hasNotificationDedupKey(dedupKey) {
+  const cleanKey = String(dedupKey || '').trim();
+  if (!cleanKey) return false;
+  const map = loadNotificationDedupMap();
+  return Boolean(map[cleanKey]);
+}
+
+export function recordNotificationDedupKey(dedupKey) {
+  const cleanKey = String(dedupKey || '').trim();
+  if (!cleanKey) return;
+  try {
+    const map = loadNotificationDedupMap();
+    map[cleanKey] = Date.now();
+    const entries = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, NOTIF_DEDUP_MAX_ENTRIES);
+    window.localStorage.setItem(NOTIF_DEDUP_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Abaikan jika storage penuh
+  }
 }
 
 export function resolveEffectiveTheme(themeMode) {
