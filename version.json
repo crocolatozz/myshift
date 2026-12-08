@@ -1,13 +1,14 @@
 {
-  "versionCode": 12,
-  "versionName": "0.7.5",
-  "webVersion": "v0.7.10",
+  "versionCode": 13,
+  "versionName": "0.8.0",
+  "webVersion": "v0.8.0",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Widget Kalender Shift Bulanan Android (6x7) dengan tema Dark/Light dan cache lokal",
-    "Sinkronisasi status baca riwayat perubahan ke Firestore dan perbaikan kode shift/lembur/KL",
-    "Penandatanganan release APK (pengguna APK debug v0.7.4 perlu uninstall satu kali saat migrasi)"
+    "Sinkronisasi langsung fcm_targets saat ganti personil, dukungan multi-perangkat, dan guard NIK di Service Worker",
+    "Sinkronisasi titik merah riwayat real-time (changelog_read_states/{nik}) dan buka modal detail notifikasi secara instan",
+    "Perbaikan widget kalender 6x7 (tinggi terkunci horizontal, layout header/footer, dan sinkronisasi red dot & ganti personil)",
+    "Pintasan info aplikasi/baterai dan ikon squircle khusus APK Android"
   ]
 }
