@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.9)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.7.10)
  */
 
-export const APP_VERSION = 'v0.7.9';
+export const APP_VERSION = 'v0.7.10';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -82,6 +82,7 @@ export const SHIFT_META = {
   M: { label: 'Malam', shiftName: 'Shift Malam', shortName: 'Malam (M)', hours: '23:00 – 07:00' },
   II: { label: 'Lembur Malam', shiftName: 'Lembur Malam', shortName: 'Lembur Malam (II)', hours: '19:00 – 07:00' },
   OFF: { label: 'Libur', shiftName: 'Libur', shortName: 'Libur', hours: 'Tidak bertugas' },
+  ND: { label: 'Normal Day', shiftName: 'Normal Day', shortName: 'Normal Day (ND)', hours: '07:00 – 16:00' },
   CUTI: { label: 'Cuti', shiftName: 'Cuti', shortName: 'Cuti', hours: 'Izin cuti resmi' },
   CUBES: { label: 'Cuti Besar', shiftName: 'Cuti Besar', shortName: 'Cuti Besar', hours: 'Cuti besar resmi' },
   SAKIT: { label: 'Sakit', shiftName: 'Sakit', shortName: 'Sakit', hours: 'Izin sakit' },
@@ -448,7 +449,7 @@ export function parseShiftCell(rawInput) {
       badge: upper,
       description: formatCleanShiftDescription(upper, meta.label),
       hours: meta.hours,
-      category: isShift ? upper : 'OFF',
+      category: isShift ? upper : upper === 'ND' ? 'NONE' : 'OFF',
       isCustom: false,
       baseCode: upper,
       activeCode: upper,

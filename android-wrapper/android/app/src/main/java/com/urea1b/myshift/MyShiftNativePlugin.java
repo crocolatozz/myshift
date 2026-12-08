@@ -17,6 +17,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.urea1b.myshift.widget.ShiftMonthlyWidgetProvider;
+import com.urea1b.myshift.widget.ShiftWidgetSyncWorker;
+import com.urea1b.myshift.widget.WidgetStorage;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -24,10 +27,15 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
@@ -178,11 +186,92 @@ public class MyShiftNativePlugin extends Plugin {
                 : info.versionCode;
             JSObject result = new JSObject();
             result.put("packageName", pkgName);
-            result.put("versionName", info.versionName != null ? info.versionName : "0.7.4");
+            result.put("versionName", info.versionName != null ? info.versionName : "0.7.5");
             result.put("versionCode", versionCode);
             call.resolve(result);
         } catch (Exception e) {
             call.reject("Gagal membaca versi aplikasi Android.", e);
+        }
+    }
+
+    @PluginMethod
+    public void setNativeThemeMode(PluginCall call) {
+        try {
+            Context context = getContext();
+            String themeMode = call.getString("themeMode", "auto");
+            WidgetStorage.setThemeMode(context, themeMode);
+            ShiftMonthlyWidgetProvider.refreshAllWidgets(context);
+            JSObject result = new JSObject();
+            result.put("themeMode", WidgetStorage.getThemeMode(context));
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("Gagal memperbarui tema widget.", e);
+        }
+    }
+
+    @PluginMethod
+    public void syncWidgetState(PluginCall call) {
+        try {
+            Context context = getContext();
+            String nik = call.getString("nik", "");
+            String personName = call.getString("personName", "");
+            String groupLabel = call.getString("groupLabel", "");
+            String roleLabel = call.getString("roleLabel", "");
+            String themeMode = call.getString("themeMode", "");
+            String lastSyncLabel = call.getString("lastSyncLabel", "");
+
+            if (!themeMode.isEmpty()) {
+                WidgetStorage.setThemeMode(context, themeMode);
+            }
+            WidgetStorage.setActiveProfile(context, nik, personName, groupLabel, roleLabel);
+            if (!lastSyncLabel.isEmpty()) {
+                WidgetStorage.setLastSyncLabel(context, lastSyncLabel);
+            }
+
+            Map<String, JSONObject> updates = new HashMap<>();
+            JSObject snapshotsObj = call.getObject("snapshots");
+            if (snapshotsObj != null) {
+                Iterator<String> keys = snapshotsObj.keys();
+                while (keys.hasNext()) {
+                    String periodKey = keys.next();
+                    JSONObject item = snapshotsObj.optJSONObject(periodKey);
+                    if (periodKey != null && periodKey.matches("^\\d{4}-\\d{2}$") && item != null) {
+                        updates.put(periodKey, new JSONObject(item.toString()));
+                    }
+                }
+            } else {
+                String period = call.getString("period", "");
+                JSObject snapshot = call.getObject("snapshot");
+                if (period != null && period.matches("^\\d{4}-\\d{2}$") && snapshot != null) {
+                    updates.put(period, new JSONObject(snapshot.toString()));
+                } else {
+                    JSONArray daysArr = call.getArray("days");
+                    if (period != null && period.matches("^\\d{4}-\\d{2}$") && daysArr != null) {
+                        JSONObject single = new JSONObject();
+                        single.put("period", period);
+                        single.put("published", call.getBoolean("published", true));
+                        single.put("group", groupLabel);
+                        single.put("roleLabel", roleLabel);
+                        single.put("updatedAt", lastSyncLabel);
+                        single.put("days", new JSONArray(daysArr.toString()));
+                        updates.put(period, single);
+                    }
+                }
+            }
+
+            if (!updates.isEmpty()) {
+                WidgetStorage.mergePeriodSnapshots(context, updates);
+            }
+            if (nik != null && !nik.trim().isEmpty()) {
+                ShiftWidgetSyncWorker.schedulePeriodic(context);
+            }
+            ShiftMonthlyWidgetProvider.refreshAllWidgets(context);
+
+            JSObject result = new JSObject();
+            result.put("syncedPeriods", updates.size());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("Gagal menyinkronkan data widget.", e);
         }
     }
 

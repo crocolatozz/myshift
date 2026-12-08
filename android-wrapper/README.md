@@ -1,10 +1,12 @@
-# myShift Android APK (`com.urea1b.myshift` · `v0.7.4` · `versionCode: 11`)
+# myShift Android APK (`com.urea1b.myshift` · `v0.7.5` · `versionCode: 12`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
+- **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView`, kontrol header `<` / `>` / `refresh` XML `<vector>` + tap judul bulan ke bulan berjalan WIB, cache offline per periode `YYYY-MM`, serta tema **Carbon Dark** / **Soft Light** mengikuti `themeMode` aplikasi.
 - **Splash Screen Carbon Dark Penuh**: Menggunakan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) berlatar `#090A0B` dan vektor `splash_icon_dark.xml` sehingga bebas squircle/bingkai putih ganda di perangkat Samsung/Android 12+ sambil tetap mempertahankan ikon launcher adaptif 2 versi (**Light Mode** `#FFFFFF` & **Dark Mode** `#090A0B`).
 - **Remote Web + Fallback Offline**: `capacitor.config.json` diarahkan ke `https://crocolatozz.github.io/myshift/` (`errorPath: "app.html"`) dengan aset statis cadangan tetap disalin ke `www/`.
 - **Bridge Native (`MyShiftNativePlugin.java`)**:
   - Menangkap `Intent` extra notifikasi saat cold-start & `onNewIntent` agar ketukan notifikasi langsung mengarahkan ke tanggal atau tab Riwayat yang sesuai.
+  - Menyediakan `syncWidgetState` dan `setNativeThemeMode` untuk menyinkronkan profil aktif, tema, titik perubahan belum dibaca, dan snapshot jadwal ke widget native Android.
   - Menyediakan diagnostik & pintasan setelan notifikasi sistem / pembatasan baterai (penting untuk Samsung One UI & vendor Android lain).
   - Menyediakan pemeriksa versi & pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`) membaca `./version.json`.
 - **Kanal Notifikasi & Pengingat**: Kanal `myshift_schedule_alerts` (`IMPORTANCE_HIGH`) untuk info perubahan jadwal real-time serta `myshift-shift-reminders` untuk pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`).
@@ -12,8 +14,8 @@ Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus 
 ## Kebijakan Siklus Rilis (Web/PWA vs APK)
 
 - **Push ke branch `main`**: Hanya memicu deploy versi Web/PWA dan `version.json` ke GitHub Pages (`.github/workflows/deploy.yml`).
-- **Build & Publish APK ke GitHub Releases**: Hanya dipicu saat tag rilis (`v*`, misalnya `v0.7.4`) di-push atau dijalankan manual lewat **Actions → Run workflow** (`.github/workflows/build-android-apk.yml`).
-- **Pemisahan versi lanjutan**: Pembaruan Web/PWA-only berikutnya cukup menaikkan versi Web/PWA tanpa menaikkan `versionCode`/`versionName` Android maupun mem-build ulang `android-wrapper`, kecuali ada perubahan fitur atau konfigurasi native Android.
+- **Build & Publish APK ke GitHub Releases**: Hanya dipicu saat tag rilis (`v*`, misalnya `v0.7.5`) di-push atau dijalankan manual lewat **Actions → Run workflow** (`.github/workflows/build-android-apk.yml`).
+- **Keamanan `version.json`**: Pastikan pembaruan `versionCode: 12` & `versionName: "0.7.5"` di `/version.json` baru di-commit **setelah** artifact `myShift.apk` `v0.7.5` selesai dibuild & terunggah ke GitHub Releases, agar aplikasi `v0.7.4` tidak menampilkan prompt update sebelum berkasnya tersedia.
 
 ## Langkah Build APK Lokal
 
@@ -26,26 +28,44 @@ Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus 
    ```bash
    npm run cap:sync
    ```
-4. Kompilasi APK debug:
+4. Kompilasi APK:
+   - Debug APK: `npm run apk:debug` (`android/app/build/outputs/apk/debug/app-debug.apk`).
+   - Release APK (memerlukan env `MYSHIFT_RELEASE_STORE_FILE`, `MYSHIFT_RELEASE_STORE_PASSWORD`, `MYSHIFT_RELEASE_KEY_ALIAS`, `MYSHIFT_RELEASE_KEY_PASSWORD`):
+     ```bash
+     cd android && ./gradlew assembleRelease
+     ```
+
+## Build & Publish Otomatis via GitHub Actions & Release Keystore Signing
+
+Workflow `.github/workflows/build-android-apk.yml` hanya berjalan saat push tag `v*` atau `workflow_dispatch`, mengekstrak `GOOGLE_SERVICES_JSON` dan keystore rilis (jika tersedia), mengompilasi APK (`assembleRelease` atau fallback `assembleDebug` bila secret keystore belum diatur), menghapus keystore sementara pada langkah `always()`, lalu mengunggah `myShift.apk` ke GitHub Releases (`--clobber`).
+
+Untuk mengaktifkan **Release Keystore Signing** agar pembaruan APK mendatang bisa ditimpa langsung via updater in-app tanpa penolakan tanda tangan:
+1. Buat keystore satu kali di komputer lokal:
    ```bash
-   npm run apk:debug
+   keytool -genkey -v -keystore myshift-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias myshift
    ```
-   Berkas APK hasil build berada di `android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk`.
+2. Konversi `myshift-release.jks` ke base64 (satu baris):
+   ```bash
+   base64 -w 0 myshift-release.jks
+   ```
+3. Simpan ke **Repository Secrets** GitHub (`Settings → Secrets and variables → Actions`):
+   - `GOOGLE_SERVICES_JSON`: Isi file `google-services.json` (raw JSON atau base64).
+   - `MYSHIFT_RELEASE_KEYSTORE_BASE64`: Output base64 dari file `.jks`.
+   - `MYSHIFT_RELEASE_STORE_PASSWORD`: Kata sandi keystore.
+   - `MYSHIFT_RELEASE_KEY_ALIAS`: Alias kunci (misalnya `myshift`).
+   - `MYSHIFT_RELEASE_KEY_PASSWORD`: Kata sandi kunci.
 
-## Build & Publish Otomatis via GitHub Actions
+> **Catatan Migrasi Debug → Release:** Pengguna yang sebelumnya memasang APK `v0.7.4` bertanda tangan debug perlu melakukan **uninstall satu kali** pada APK debug lama sebelum memasang APK release `v0.7.5` pertama kali; setelah itu semua update `v0.7.5 → v0.7.6+` dapat dipasang langsung menimpa aplikasi lama.
 
-Workflow `.github/workflows/build-android-apk.yml` hanya berjalan saat push tag `v*` atau `workflow_dispatch`, mengompilasi APK debug dengan `GOOGLE_SERVICES_JSON`, lalu otomatis mengunggah `myShift.apk` ke GitHub Releases (`--clobber` aman saat dijalankan ulang) serta menyimpan artifact build. Untuk mengaktifkan FCM native pada APK hasil CI tanpa mengunggah `google-services.json` ke repository publik, simpan isi file `google-services.json` (raw JSON atau base64) ke Repository Secret `GOOGLE_SERVICES_JSON`.
+## Arsitektur Widget Kalender Shift Bulanan Android (`v0.7.5` / `versionCode: 12`)
 
-## Spesifikasi Arsitektur Widget Kalender Shift Bulanan Android (Tahap Berikutnya: `v0.7.5` / `versionCode: 12`)
-
-> Catatan: Rancangan ini disiapkan untuk tahap berikutnya dan **belum** diimplementasikan pada rilis APK `v0.7.4`.
-
-1. **1 Ukuran Full-Size (`AppWidgetProvider`)**: Menggunakan tata letak full-size berbasis `RemoteViews` yang proporsional pada layar utama Android tanpa memecah menjadi banyak varian ukuran terpisah.
-2. **Grid Kalender 6×7 Ringan & Hemat Baterai**: Merender tepat 6 baris × 7 kolom (`MIN`–`SAB`), tanpa `Service` aktif terus-menerus atau animasi berulang; pembaruan hanya dipicu secara efisien saat sinkronisasi aplikasi, ganti bulan manual, atau pergantian hari (`AlarmManager`/broadcast ringan).
-3. **Seragam dengan Tampilan Bulanan Aplikasi**: Menampilkan nama bulan aktif, tombol navigasi, label grup/posisi ringkas, nomor tanggal, lencana kode shift (`P`, `S`, `M`, `OFF`, `I`, `II`), penanda hari ini, dan titik status perubahan belum dibaca.
-4. **Mengikuti Tema Dark / Light Mode Pilihan Pengguna**: Membaca `themeMode` (`auto` / `dark` / `light`) dari penyimpanan state yang disinkronkan antara WebView/aplikasi dan native storage agar warna latar kanvas, kartu, border, dan pil shift selalu seragam dengan tema aktif di `myShift`.
-5. **Kontrol Interaktif Lengkap di Header Widget**:
-   - Tombol `<` dan `>` untuk berpindah ke bulan sebelumnya atau berikutnya (tetap terkunci mulai `Januari 2027`).
-   - Tap pada **judul bulan** untuk langsung melompat kembali ke **bulan berjalan** (*current month*).
-   - Tombol **refresh** untuk memicu pembaruan data jadwal terbaru dari GAS Hub.
-6. **Cache Lokal per Periode `YYYY-MM`**: Menyimpan data jadwal tiap bulan berdasarkan kunci `YYYY-MM` di `SharedPreferences` Android sehingga navigasi antara bulan berjalan dan bulan-bulan sebelumnya tetap cepat, responsif, dan aman meski perangkat sedang offline.
+1. **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Merender tata letak full-size proporsional pada layar utama Android tanpa `WebView` maupun polling agresif.
+2. **Grid Kalender 6×7 Ringan & Hemat Baterai**: Tepat 6 baris × 7 kolom (`MIN`–`SAB`); pembaruan latar belakang dijadwalkan via `WorkManager` berkala tiap 6 jam dengan constraint `NetworkType.CONNECTED`, serta diperbarui instan saat ada aksi ketukan pengguna atau sinkronisasi aplikasi.
+3. **Seragam dengan Tampilan Bulanan Aplikasi**: Menampilkan nama bulan aktif, grup/posisi ringkas, status sync terakhir, nomor tanggal, lencana kode shift (`P`, `S`, `M`, `OFF`, `I`, `II`, dll.), penanda hari ini, dan titik merah perubahan belum dibaca.
+4. **Tema Carbon Dark & Soft Light**: Membaca `themeMode` (`auto` / `dark` / `light`) dari `SharedPreferences` (`myshift_widget_store`) yang disinkronkan dari aplikasi utama (`MyShiftNative.syncWidgetState` / `setNativeThemeMode`), serta merespons perubahan mode malam sistem pada `MainActivity.onConfigurationChanged`.
+5. **Kontrol Interaktif Lengkap di Header Widget (XML `<vector>`)**:
+   - Tombol panah kiri/kanan (`<` / `>`) untuk berpindah bulan (terkunci mulai `Januari 2027` hingga `Desember 2030`).
+   - Tap pada **judul bulan** untuk melompat kembali ke **bulan berjalan WIB**.
+   - Tombol **refresh** untuk memicu `ShiftWidgetSyncWorker.enqueueImmediate()` mengambil data terbaru dari GAS Hub.
+   - Tap grid / footer untuk langsung membuka aplikasi `myShift`.
+6. **Cache Lokal per Periode `YYYY-MM`**: Menyimpan hingga **12 periode** ter-parse (`YYYY-MM`) di `SharedPreferences` dengan prioritas mempertahankan bulan berjalan & bulan-bulan sebelumnya agar navigasi cepat dan tetap tersedia offline.

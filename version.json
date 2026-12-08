@@ -1,7 +1,7 @@
 {
   "versionCode": 11,
   "versionName": "0.7.4",
-  "webVersion": "v0.7.9",
+  "webVersion": "v0.7.10",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,

@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.7.10] (Web/PWA) & Android Wrapper [0.7.5] (`versionCode: 12`) - 2026-12-08
+
+### Added
+- **Widget Kalender Shift Bulanan Android Native (`ShiftMonthlyWidgetProvider`, `ShiftWidgetSyncWorker`, `WidgetStorage`, `WidgetShiftParser`)**: Mengimplementasikan 1 ukuran *full-size* widget Android berbasis `AppWidgetProvider` + `RemoteViews` dengan grid kalender **6×7** (`MIN`–`SAB`), tanpa `WebView`, sinkronisasi latar belakang hemat baterai via `WorkManager` (`6 jam` dengan constraint jaringan + refresh instan saat diketuk), kontrol header `<` / `>` / `refresh` memakai XML `<vector>` + tap judul bulan untuk melompat ke bulan berjalan (`>= 2027-01`), cache lokal terikat per periode `YYYY-MM` hingga 12 bulan di `SharedPreferences` (`myshift_widget_store`) untuk menjaga bulan berjalan & bulan sebelumnya tetap aman saat offline, serta tampilan adaptif **Carbon Dark** (`#090A0B`/`#111317`) & **Soft Light** (`#EEF2F6`/`#F7F9FC`, bebas `#ffffff`) mengikuti `themeMode` pengguna.
+- **Bridge Sinkronisasi Widget Web ↔ Native (`./js/app.js`, `./android-wrapper/.../MyShiftNativePlugin.java`, `MainActivity.java`)**: Menambahkan metode `@PluginMethod syncWidgetState` dan `setNativeThemeMode` agar perubahan profil personil, tema (`auto`/`dark`/`light`), status baca titik merah riwayat, serta hasil sinkronisasi GAS Hub langsung memperbarui widget home screen; turut menyegarkan widget saat perubahan mode malam sistem (`onConfigurationChanged`).
+- **Dukungan Release Keystore Signing & CI Build APK (`./android-wrapper/android/app/build.gradle`, `./.github/workflows/build-android-apk.yml`)**: Menambahkan `signingConfigs.release` berbasis variabel lingkungan (`MYSHIFT_RELEASE_STORE_FILE`, `MYSHIFT_RELEASE_STORE_PASSWORD`, `MYSHIFT_RELEASE_KEY_ALIAS`, `MYSHIFT_RELEASE_KEY_PASSWORD`) dengan fallback aman ke debug keystore jika secrets belum diisi, serta dekode `MYSHIFT_RELEASE_KEYSTORE_BASE64` di GitHub Actions dilengkapi pembersihan file `.jks` sementara pada langkah `if: always()`.
+
+### Fixed
+- **Hidrasi Status Baca Riwayat dari Firestore (`./js/app.js`)**: Memperbaiki `hydrateReadStateFromFirestore()` agar membaca properti `remoteResult?.keys` (sesuai struktur objek `{ nik, keys, updatedAt }` yang dikembalikan `fetchChangelogReadStateFromFirestore()`), sehingga sinkronisasi titik merah perubahan riwayat lintas perangkat dan pasca-install ulang berjalan akurat serta ikut membersihkan indikator pada widget Android.
+- **Parser Kode `ND` (`Normal Day`) (`./js/data.js`)**: Menambahkan definisi eksplisit `ND` pada `SHIFT_META` (`07:00 – 16:00`, kategori `NONE`) agar sel `ND` dirender rapi tanpa dihitung sebagai hari cuti/izin.
+
+### Changed
+- **Pembaruan Versi & Kebijakan Keamanan `version.json` (`v0.7.10` Web / `v0.7.5` APK `versionCode: 12`)**: Memperbarui `APP_VERSION` (`v0.7.10`), Service Worker (`myshift-urea1b-v0.7.10`), `manifest.webmanifest`, query aset `?v=0.7.10`, kunci penyimpanan `localStorage` (`v0_7_10` dengan migrasi mundur otomatis dari `v0_7_9`), serta menaikkan `android-wrapper` ke `0.7.5` (`versionCode: 12`). Nilai `versionCode` / `versionName` di `/version.json` sementara tetap dipertahankan di `11` (`0.7.4`) sampai artifact APK `v0.7.5` selesai dibuild dan dipublikasikan ke GitHub Releases agar pengguna `v0.7.4` tidak menerima prompt update prematur.
+
 ## [0.7.9] (Web/PWA) & Android Wrapper [0.7.4] (`versionCode: 11`) - 2026-12-08
 
 ### Added

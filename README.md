@@ -2,7 +2,7 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.7.9` (Web/PWA) & `v0.7.4` (`versionCode: 11`, Wrapper APK Android) — Landing page utama di `index.html`, aplikasi jadwal PWA mandiri di `app.html`, notifikasi FCM real-time berkanal `myshift_schedule_alerts` + deduplikasi `dedupKey`, sinkronisasi status baca riwayat lintas perangkat lewat Firestore (`changelog_read_states/{nik}`), detektor update APK otomatis via `version.json` + installer `FileProvider`, serta splash screen Carbon Dark penuh.
+> **Status Rilis:** `v0.7.10` (Web/PWA) & `v0.7.5` (`versionCode: 12`, Wrapper APK Android) — Landing page utama di `index.html`, aplikasi jadwal PWA mandiri di `app.html`, notifikasi FCM real-time berkanal `myshift_schedule_alerts` + deduplikasi `dedupKey`, sinkronisasi status baca riwayat lintas perangkat lewat Firestore (`changelog_read_states/{nik}`), **Widget Kalender Shift Bulanan Android native 6×7**, dukungan **Release Keystore signing**, detektor update APK otomatis via `version.json` + installer `FileProvider`, serta splash screen Carbon Dark penuh.
 
 ## Fitur Utama
 
@@ -13,7 +13,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 2. **Sinkronisasi GAS Hub, Notifikasi FCM Berbasis NIK, Pengingat Shift H-12/H-8 & Cache Lokal (`sw.js`)**
    - Mengambil data JSON resmi (`roles`, `schedules`, `logs`, `holidays`, `lastSync`) untuk personil TKO Shift Grup `A`–`D` (NIK numerik) mulai **Januari 2027** dengan timeout 15 detik, anti-spam 5 detik, dan pencocokan personil prioritas NIK + fallback nama ternormalisasi.
    - Mendukung notifikasi perubahan jadwal berbasis NIK aktif melalui `./js/fcm-service.js` (terhubung ke proyek `urea1b-project-database` dan pengirim `./gas/FcmNotifier.gs`) serta penjadwalan pengingat shift lokal otomatis (**12 jam** sebelum shift `P`/`I`/`M`/`II` dan **8 jam** sebelum shift Sore `S`, tanpa pengingat di hari `OFF`/`ND`).
-   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_7_9`) dengan banner `Menampilkan cache lokal (Sync DD/MM/YYYY HH:mm)` saat jaringan bermasalah.
+   - Menyimpan salinan terbaru di `localStorage` (`myshift_urea1b_gas_cache_v0_7_10`) dengan banner status cache saat jaringan bermasalah.
 
 3. **Shift Bulanan & Parser Sel Non-Templat**
    - Kalender 7 kolom (`MIN`–`SAB`) terkunci mulai Januari 2027 dengan tinggi sel padat proporsional dan jarak rapat antara nomor tanggal dan lencana kode shift.
@@ -43,13 +43,13 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 │       └── build-android-apk.yml   # Build & publish myShift.apk ke GitHub Releases hanya pada tag v* / manual
 ├── index.html                  # Halaman Landing Page utama (auto-redirect ke app.html saat mode standalone/APK)
 ├── app.html                    # Rute aplikasi PWA jadwal shift utama (wizard, kalender, pengaturan)
-├── manifest.webmanifest        # Manifest PWA (start_url ./app.html, path relatif ./..., icon ?v=0.7.9)
-├── sw.js                       # Service Worker, cache v0.7.9, bypass version.json, handler push & notificationclick
+├── manifest.webmanifest        # Manifest PWA (start_url ./app.html, path relatif ./..., icon ?v=0.7.10)
+├── sw.js                       # Service Worker, cache v0.7.10, bypass version.json, handler push & notificationclick
 ├── version.json                # Metadata rilis APK remote (versionCode, versionName, apkUrl, releaseNotes)
 ├── .nojekyll                   # Penanda agar GitHub Pages melayani file statis langsung
 ├── gas/
 │   └── FcmNotifier.gs          # Skrip Google Apps Script pengirim notifikasi FCM HTTP v1 per NIK (myshift_schedule_alerts)
-├── android-wrapper/            # Proyek APK Android Capacitor v0.7.4 (com.urea1b.myshift, FileProvider updater & Carbon splash)
+├── android-wrapper/            # Proyek APK Android Capacitor v0.7.5 / versionCode 12 (Widget 6x7, Release Signing, FileProvider)
 ├── assets/
 │   ├── icons/                  # Ikon adaptif 2 versi (Light & Dark), SVG media query, urea1b-logo.svg, & maskable safe-zone
 │   ├── previews/               # Screenshot preview landing page mode Gelap & Terang (.webp)
@@ -66,7 +66,7 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 │   ├── landing-view.js         # Renderer landing page, carousel galeri, toggle SVG tema, & unduh langsung APK
 │   ├── landing.js              # Skrip entry halaman landing index.html
 │   ├── local-shift-notifier.js # Penjadwal pengingat shift lokal H-12 jam (P/I/M/II) & H-8 jam (S)
-│   └── state.js                # Manajemen state, deduplikasi notifikasi persisten, & cache localStorage (v0_7_9)
+│   └── state.js                # Manajemen state, deduplikasi notifikasi persisten, & cache localStorage (v0_7_10)
 ├── AI_RULES.md                 # Aturan arsitektur & domain proyek
 ├── CHANGELOG.md                # Catatan perubahan versi
 └── README.md                   # Dokumentasi utama repository
@@ -80,16 +80,21 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 1. Push repository ke GitHub (`main` branch).
 2. Buka **Settings → Pages** pada repository GitHub.
 3. Pada **Build and deployment → Source**, pilih **GitHub Actions** agar workflow `.github/workflows/deploy.yml` berjalan otomatis setiap `push` ke `main` (atau jalankan manual via tab **Actions → Run workflow**).
-4. Untuk merilis APK baru ke GitHub Releases, buat & push tag rilis (misalnya `git tag v0.7.4 && git push origin v0.7.4`).
+4. Untuk merilis APK baru ke GitHub Releases, buat & push tag rilis (misalnya `git tag v0.7.5 && git push origin v0.7.5`), pastikan workflow selesai mengunggah `myShift.apk`, baru kemudian perbarui `versionCode: 12` / `versionName: "0.7.5"` di `version.json`.
 
-## Rencana Tahap Berikutnya: Widget Kalender Shift Bulanan Android (`v0.7.5` / `versionCode: 12` — Spesifikasi Desain)
+## Widget Kalender Shift Bulanan Android (`v0.7.5` / `versionCode: 12`)
 
-> Status: **Arsitektur & Spesifikasi Saja (Belum Diimplementasikan di Rilis `v0.7.4`)**
+- **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Grid kalender **6×7** ringan & hemat baterai tanpa `WebView` maupun polling agresif (`WorkManager` berkala tiap 6 jam dengan constraint koneksi + pemicu langsung saat pengguna mengetuk refresh atau mengubah data di aplikasi).
+- **Konsistensi Visual & Tema**: Seragam dengan tab `Shift Bulanan` di aplikasi (kolom `MIN`–`SAB`, nomor tanggal, pil kode shift `P`, `S`, `M`, `OFF`, `I`, `II`, penanda hari aktif, dan titik status perubahan belum dibaca) serta mengikuti tema **Carbon Dark** / **Soft Light** (`#EEF2F6`, bebas `#ffffff`) sesuai `themeMode` (`auto` / `dark` / `light`).
+- **Kontrol Header Vektor & Navigasi**: Tombol `<` dan `>` (terkunci mulai `Januari 2027`), tap judul bulan untuk kembali ke **bulan berjalan WIB**, serta tombol refresh XML vector.
+- **Cache Lokal per Periode (`YYYY-MM`)**: Menyimpan snapshot hingga 12 periode `YYYY-MM` di `SharedPreferences` (`myshift_widget_store`) sehingga bulan berjalan maupun bulan-bulan sebelumnya tetap aman dibuka secara offline.
 
-- **Ukuran & Tata Letak**: 1 ukuran *full-size* menggunakan `AppWidgetProvider` (`RemoteViews`) dengan grid kalender **6×7** ringan & hemat baterai (tanpa background polling/animasi berat; refresh berbasis event atau ketukan pengguna).
-- **Konsistensi Visual & Tema**: Menyerupai tampilan `Shift Bulanan` di aplikasi (kolom `MIN`–`SAB`, nomor tanggal, pil kode shift `P`, `S`, `M`, `OFF`, `I`, `II`, penanda hari aktif, dan indikator dot perubahan), serta mengikuti preferensi **Dark Mode / Light Mode** pengguna (`themeMode` dari aplikasi).
-- **Kontrol Navigasi Widget**: Tombol pindah bulan `<` dan `>`, tap judul bulan untuk langsung kembali ke **bulan berjalan** (*current month*), serta tombol `refresh` untuk menyegarkan jadwal dari GAS.
-- **Cache Lokal per Periode (`YYYY-MM`)**: Menyimpan snapshot jadwal ter-parse di `SharedPreferences` Android per kunci `YYYY-MM`, sehingga aman dan cepat saat membuka bulan berjalan maupun menavigasi bulan-bulan sebelumnya tanpa fetch ulang yang boros baterai.
+## Checklist Manual Pasca-Deploy (Di Luar Repo)
+
+1. **Release Keystore & GitHub Secrets**: Buat keystore `.jks` via `keytool`, encode ke base64, lalu tambahkan `MYSHIFT_RELEASE_KEYSTORE_BASE64`, `MYSHIFT_RELEASE_STORE_PASSWORD`, `MYSHIFT_RELEASE_KEY_ALIAS`, dan `MYSHIFT_RELEASE_KEY_PASSWORD` di **Settings → Secrets and variables → Actions**. (Saat migrasi pertama kali dari APK debug lama ke APK release-signed, pengguna perlu uninstall APK debug lama sekali saja sebelum memasang APK release).
+2. **Firebase Firestore Security Rules (`urea1b-project-database`)**: Pastikan aturan baca/tulis untuk koleksi `fcm_targets` dan `changelog_read_states` aktif di Firebase Console.
+3. **Google Apps Script Hub (`./gas/FcmNotifier.gs`)**: Pastikan skrip terbaru sudah ditempel di proyek Apps Script Spreadsheet Hub dan Service Account Properties terpasang.
+4. **Rilis Tag APK & Aktivasi `version.json`**: Jalankan tag rilis `v0.7.5` di GitHub, verifikasi `myShift.apk` terunggah pada GitHub Releases, lalu perbarui `version.json` menjadi `versionCode: 12` / `versionName: "0.7.5"` agar updater in-app mendeteksi versi baru tanpa false trigger.
 
 ---
 

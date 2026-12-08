@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.7.9)
+ * Main Application Controller (Pure Vanilla ES Module, v0.7.10)
  */
 
 import {
@@ -153,6 +153,9 @@ function updateState(patch, shouldRender = true) {
   state = { ...state, ...patch };
   saveAppState(state);
   applyThemeAttributes(state);
+  if (patch && Object.prototype.hasOwnProperty.call(patch, 'themeMode')) {
+    syncNativeThemeModeToWidget(state.themeMode);
+  }
   if (shouldRender) render();
 }
 
@@ -329,6 +332,122 @@ function getMyShiftNativePlugin() {
   return window.Capacitor?.Plugins?.MyShiftNative || null;
 }
 
+function syncNativeThemeModeToWidget(themeMode) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin || typeof nativePlugin.setNativeThemeMode !== 'function') return;
+    const mode =
+      themeMode === 'dark' || themeMode === 'light' || themeMode === 'auto' ? themeMode : 'auto';
+    nativePlugin.setNativeThemeMode({ themeMode: mode }).catch(() => {});
+  } catch {
+    // Abaikan jika bridge widget native tidak tersedia
+  }
+}
+
+function syncNativeWidgetSnapshot(personOverride = null) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin || typeof nativePlugin.syncWidgetState !== 'function') return;
+
+    const themeMode =
+      state.themeMode === 'dark' || state.themeMode === 'light' || state.themeMode === 'auto'
+        ? state.themeMode
+        : 'auto';
+
+    if (!state.setupCompleted || !state.lockedNik) {
+      nativePlugin
+        .syncWidgetState({
+          nik: '',
+          personName: '',
+          groupLabel: '',
+          roleLabel: '',
+          themeMode,
+          lastSyncLabel: '',
+          snapshots: {},
+        })
+        .catch(() => {});
+      return;
+    }
+
+    const person = personOverride || getPersonnelByNik(state.lockedNik, hubData);
+    if (!person) return;
+
+    const { currentRealYearMonth } = getRealCurrentContext();
+    const viewPeriod = makeMonthKey(state.viewYear, state.viewMonth);
+    const publishedSet = new Set(
+      Array.isArray(hubData?.publishedPeriods) ? hubData.publishedPeriods : []
+    );
+    const orderedPeriods = Array.from(publishedSet).sort((a, b) => {
+      if (a === currentRealYearMonth) return -1;
+      if (b === currentRealYearMonth) return 1;
+      if (a === viewPeriod) return -1;
+      if (b === viewPeriod) return 1;
+      return b.localeCompare(a);
+    });
+    const selectedPeriods = orderedPeriods.slice(0, 12);
+    const lastSyncLabel =
+      hubData?.lastSyncFormatted && hubData.lastSyncFormatted !== '-'
+        ? String(hubData.lastSyncFormatted)
+        : '';
+
+    const snapshots = {};
+    for (const period of selectedPeriods) {
+      if (!/^\d{4}-\d{2}$/.test(period)) continue;
+      const [yStr, mStr] = period.split('-');
+      const year = Number(yStr);
+      const monthIndex = Number(mStr) - 1;
+      if (!Number.isFinite(year) || !Number.isFinite(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+        continue;
+      }
+      const daysCount = getDaysInMonth(year, monthIndex);
+      const monthMap = getMonthScheduleMap(person, year, monthIndex, hubData);
+      const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+      const days = [];
+      for (let d = 1; d <= daysCount; d++) {
+        const detail = monthMap[d];
+        const dateKey = makeDateKey(year, monthIndex, d);
+        const unread = Boolean(
+          detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
+        );
+        days.push({
+          d,
+          code: detail?.code || '—',
+          cat: detail?.category || 'NONE',
+          unread,
+        });
+      }
+      snapshots[period] = {
+        period,
+        published: true,
+        group: assignment?.group || person.grup || '',
+        roleLabel: assignment?.roleLabel || '',
+        updatedAt: lastSyncLabel,
+        days,
+      };
+    }
+
+    const activeAssign = getActiveAssignmentForMonth(
+      person,
+      state.viewYear,
+      state.viewMonth,
+      hubData
+    );
+    nativePlugin
+      .syncWidgetState({
+        nik: String(person.nik || ''),
+        personName: String(person.nama || ''),
+        groupLabel: String(activeAssign?.group || person.grup || ''),
+        roleLabel: String(activeAssign?.roleLabel || ''),
+        themeMode,
+        lastSyncLabel,
+        snapshots,
+      })
+      .catch(() => {});
+  } catch {
+    // Abaikan jika sinkronisasi snapshot widget gagal
+  }
+}
+
 async function refreshAndroidDiagnostics() {
   const nativePlugin = getMyShiftNativePlugin();
   if (!nativePlugin || typeof nativePlugin.getDeviceNotificationDiagnostics !== 'function') {
@@ -375,8 +494,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.7.9',
-    badge: './assets/icons/favicon-32.png?v=0.7.9',
+    icon: './assets/icons/icon-192.png?v=0.7.10',
+    badge: './assets/icons/favicon-32.png?v=0.7.10',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -927,6 +1046,7 @@ function markDateEditsReadAndOpenModal(person, dateKey) {
       readChangeKeys: nextReadChangeKeys,
     });
     queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION);
+    syncNativeWidgetSnapshot(person);
   } else {
     renderModal(person);
   }
@@ -1158,6 +1278,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
       }
       render();
       syncLocalShiftReminders();
+      syncNativeWidgetSnapshot();
       checkHMinus1Reminder();
     }
   })();
@@ -1373,7 +1494,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.7.9" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.7.10" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2457,11 +2578,11 @@ function renderModal(person) {
         <div class="apk-update-meta-card">
           <div class="about-version-row" style="font-size:13px;">
             <span>Versi Terpasang</span>
-            <span class="mono">v${escapeHtml(local.versionName || '0.7.3')}</span>
+            <span class="mono">v${escapeHtml(local.versionName || '0.7.4')}</span>
           </div>
           <div class="about-version-row" style="font-size:13px;">
             <span>Versi Terbaru</span>
-            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.7.4')}</span>
+            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.7.5')}</span>
           </div>
           ${
             notes.length > 0
@@ -2726,6 +2847,7 @@ appEl.addEventListener('click', (e) => {
     replaceNavEntry(0);
     syncPushTargetFromState();
     syncLocalShiftReminders();
+    syncNativeWidgetSnapshot(chosen);
     hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
     checkHMinus1Reminder();
@@ -2959,6 +3081,7 @@ modalRootEl.addEventListener('click', (e) => {
     });
     syncPushTargetFromState();
     syncLocalShiftReminders();
+    syncNativeWidgetSnapshot(chosen);
     hydrateReadStateFromFirestore(chosen.nik);
     showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
     return;
@@ -3352,11 +3475,12 @@ if (window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (state.themeMode === 'auto') {
       applyThemeAttributes(state);
+      syncNativeThemeModeToWidget('auto');
     }
   });
 }
 
-// Service Worker registration & incoming push / notification click bridge (v0.7.9)
+// Service Worker registration & incoming push / notification click bridge (v0.7.10)
 const isViteDevServer =
   typeof document !== 'undefined' &&
   (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
@@ -3531,6 +3655,7 @@ if (state.setupCompleted && state.lockedNik) {
     syncPushTargetFromState();
   }
   syncLocalShiftReminders();
+  syncNativeWidgetSnapshot();
   hydrateReadStateFromFirestore(state.lockedNik);
   if (initialBootTarget) {
     handleNotificationTargetInvocation(initialBootTarget);

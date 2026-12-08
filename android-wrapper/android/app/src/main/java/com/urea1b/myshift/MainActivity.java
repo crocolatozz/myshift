@@ -3,10 +3,13 @@ package com.urea1b.myshift;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.urea1b.myshift.widget.ShiftMonthlyWidgetProvider;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -23,6 +26,12 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         MyShiftNativePlugin.handleLaunchIntent(intent);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        ShiftMonthlyWidgetProvider.refreshAllWidgets(this);
     }
 
     private void createMyShiftNotificationChannels() {
