@@ -1407,8 +1407,40 @@ body.is-history-page .main-content {
   transition: background-color 0.15s ease;
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--bg-surface-hover);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.btn-apk-check {
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.apk-check-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.btn-apk-check.is-checking .apk-check-icon-wrap svg {
+  animation: modalSyncSpin 0.8s linear infinite;
+  will-change: transform;
+}
+
+.apk-check-label {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.apk-check-dots {
+  display: inline-block;
+  width: 1.35em;
+  text-align: left;
 }
 
 .about-footer-box {
@@ -1423,9 +1455,15 @@ body.is-history-page .main-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  column-gap: 10px;
   color: var(--text-primary);
   font-weight: 600;
+}
+
+.about-apk-build {
+  white-space: nowrap;
 }
 
 .about-source-pill {

@@ -5,10 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_dark"
     android:orientation="vertical"
-    android:paddingBottom="8dp"
-    android:paddingLeft="14dp"
-    android:paddingRight="14dp"
-    android:paddingTop="9dp">
+    android:paddingBottom="5dp"
+    android:paddingLeft="10dp"
+    android:paddingRight="10dp"
+    android:paddingTop="7dp">
 
     <LinearLayout
         android:id="@+id/widget_header_bar"
@@ -16,12 +16,12 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="6dp">
+        android:paddingBottom="8dp">
 
         <FrameLayout
             android:id="@+id/widget_header_spacer"
-            android:layout_width="30dp"
-            android:layout_height="30dp" />
+            android:layout_width="28dp"
+            android:layout_height="28dp" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -32,49 +32,46 @@
 
             <ImageView
                 android:id="@+id/widget_btn_prev"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="28dp"
                 android:background="@drawable/widget_btn_bg_dark"
                 android:contentDescription="Bulan sebelumnya"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_chevron_left" />
 
             <TextView
                 android:id="@+id/widget_month_title"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
+                android:layout_width="110dp"
+                android:layout_height="28dp"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:letterSpacing="0.03"
+                android:letterSpacing="0.01"
                 android:maxLines="1"
-                android:minWidth="92dp"
-                android:paddingEnd="10dp"
-                android:paddingStart="10dp"
                 android:text="JANUARI"
                 android:textColor="#F8FAFC"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/widget_btn_next"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="28dp"
                 android:background="@drawable/widget_btn_bg_dark"
                 android:contentDescription="Bulan berikutnya"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_chevron_right" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/widget_btn_refresh"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:background="@drawable/widget_btn_bg_dark"
             android:contentDescription="Perbarui jadwal"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_widget_refresh" />
     </LinearLayout>
@@ -84,7 +81,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingBottom="3dp">
+        android:paddingBottom="4dp"
+        android:paddingTop="1dp">
         <TextView
             android:id="@+id/widget_wd_0"
             android:layout_width="0dp"
@@ -95,7 +93,7 @@
             android:maxLines="1"
             android:text="MIN"
             android:textColor="#FB7185"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_1"
@@ -107,7 +105,7 @@
             android:maxLines="1"
             android:text="SEN"
             android:textColor="#64748B"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_2"
@@ -119,7 +117,7 @@
             android:maxLines="1"
             android:text="SEL"
             android:textColor="#64748B"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_3"
@@ -131,7 +129,7 @@
             android:maxLines="1"
             android:text="RAB"
             android:textColor="#64748B"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_4"
@@ -143,7 +141,7 @@
             android:maxLines="1"
             android:text="KAM"
             android:textColor="#64748B"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_5"
@@ -155,7 +153,7 @@
             android:maxLines="1"
             android:text="JUM"
             android:textColor="#64748B"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_wd_6"
@@ -167,7 +165,7 @@
             android:maxLines="1"
             android:text="SAB"
             android:textColor="#FB7185"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -191,10 +189,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -210,13 +208,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_0"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -225,22 +223,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_0"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_1"
@@ -249,10 +246,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -268,13 +265,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_1"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -283,22 +280,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_1"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_2"
@@ -307,10 +303,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -326,13 +322,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_2"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -341,22 +337,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_2"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_3"
@@ -365,10 +360,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -384,13 +379,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_3"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -399,22 +394,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_3"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_4"
@@ -423,10 +417,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -442,13 +436,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_4"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -457,22 +451,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_4"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_5"
@@ -481,10 +474,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -500,13 +493,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_5"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -515,22 +508,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_5"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_6"
@@ -539,10 +531,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -558,13 +550,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_6"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -573,22 +565,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_6"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -605,10 +596,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -624,13 +615,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_7"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -639,22 +630,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_7"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_8"
@@ -663,10 +653,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -682,13 +672,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_8"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -697,22 +687,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_8"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_9"
@@ -721,10 +710,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -740,13 +729,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_9"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -755,22 +744,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_9"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_10"
@@ -779,10 +767,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -798,13 +786,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_10"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -813,22 +801,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_10"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_11"
@@ -837,10 +824,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -856,13 +843,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_11"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -871,22 +858,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_11"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_12"
@@ -895,10 +881,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -914,13 +900,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_12"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -929,22 +915,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_12"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_13"
@@ -953,10 +938,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -972,13 +957,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_13"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -987,22 +972,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_13"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -1019,10 +1003,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1038,13 +1022,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_14"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1053,22 +1037,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_14"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_15"
@@ -1077,10 +1060,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1096,13 +1079,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_15"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1111,22 +1094,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_15"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_16"
@@ -1135,10 +1117,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1154,13 +1136,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_16"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1169,22 +1151,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_16"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_17"
@@ -1193,10 +1174,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1212,13 +1193,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_17"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1227,22 +1208,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_17"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_18"
@@ -1251,10 +1231,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1270,13 +1250,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_18"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1285,22 +1265,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_18"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_19"
@@ -1309,10 +1288,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1328,13 +1307,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_19"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1343,22 +1322,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_19"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_20"
@@ -1367,10 +1345,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1386,13 +1364,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_20"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1401,22 +1379,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_20"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -1433,10 +1410,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1452,13 +1429,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_21"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1467,22 +1444,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_21"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_22"
@@ -1491,10 +1467,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1510,13 +1486,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_22"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1525,22 +1501,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_22"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_23"
@@ -1549,10 +1524,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1568,13 +1543,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_23"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1583,22 +1558,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_23"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_24"
@@ -1607,10 +1581,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1626,13 +1600,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_24"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1641,22 +1615,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_24"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_25"
@@ -1665,10 +1638,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1684,13 +1657,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_25"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1699,22 +1672,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_25"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_26"
@@ -1723,10 +1695,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1742,13 +1714,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_26"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1757,22 +1729,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_26"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_27"
@@ -1781,10 +1752,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1800,13 +1771,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_27"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1815,22 +1786,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_27"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -1847,10 +1817,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1866,13 +1836,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_28"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1881,22 +1851,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_28"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_29"
@@ -1905,10 +1874,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1924,13 +1893,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_29"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1939,22 +1908,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_29"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_30"
@@ -1963,10 +1931,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1982,13 +1950,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_30"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -1997,22 +1965,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_30"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_31"
@@ -2021,10 +1988,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2040,13 +2007,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_31"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2055,22 +2022,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_31"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_32"
@@ -2079,10 +2045,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2098,13 +2064,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_32"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2113,22 +2079,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_32"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_33"
@@ -2137,10 +2102,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2156,13 +2121,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_33"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2171,22 +2136,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_33"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_34"
@@ -2195,10 +2159,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2214,13 +2178,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_34"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2229,22 +2193,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_34"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -2261,10 +2224,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2280,13 +2243,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_35"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2295,22 +2258,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_35"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_36"
@@ -2319,10 +2281,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2338,13 +2300,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_36"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2353,22 +2315,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_36"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_37"
@@ -2377,10 +2338,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2396,13 +2357,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_37"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2411,22 +2372,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_37"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_38"
@@ -2435,10 +2395,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2454,13 +2414,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_38"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2469,22 +2429,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_38"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_39"
@@ -2493,10 +2452,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2512,13 +2471,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_39"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2527,22 +2486,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_39"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_40"
@@ -2551,10 +2509,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2570,13 +2528,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_40"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2585,22 +2543,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_40"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/w_cell_41"
@@ -2609,10 +2566,10 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2628,13 +2585,13 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="#F8FAFC"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/w_dot_41"
-                        android:layout_width="4dp"
-                        android:layout_height="4dp"
+                        android:layout_width="4.5dp"
+                        android:layout_height="4.5dp"
                         android:layout_marginStart="2dp"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
@@ -2643,22 +2600,21 @@
 
                 <TextView
                     android:id="@+id/w_pill_41"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1.5dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:minHeight="17dp"
-                    android:minWidth="27dp"
-                    android:paddingBottom="1.5dp"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:paddingTop="1.5dp"
+                    android:minHeight="18dp"
+                    android:paddingBottom="1dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:paddingTop="1dp"
                     android:text=""
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -2702,7 +2658,7 @@
         android:orientation="horizontal"
         android:paddingEnd="4dp"
         android:paddingStart="4dp"
-        android:paddingTop="5dp">
+        android:paddingTop="3dp">
 
         <TextView
             android:id="@+id/widget_footer_person"
@@ -2714,8 +2670,8 @@
             android:maxLines="1"
             android:text="myShift · Urea 1B"
             android:textColor="#94A3B8"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textSize="10.5sp"
+                        android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_footer_sync"
@@ -2723,9 +2679,9 @@
             android:layout_height="wrap_content"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:paddingStart="6dp"
+            android:paddingStart="8dp"
             android:text=""
             android:textColor="#64748B"
-            android:textSize="9.5sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>

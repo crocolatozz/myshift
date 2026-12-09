@@ -2,7 +2,7 @@
 
 Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) untuk memantau jadwal shift bulanan, riwayat perubahan jadwal, serta rotasi shift tahunan personil TKO Shift Urea 1B mulai periode **Januari 2027**.
 
-> **Status Rilis:** `v0.8.2` (Web/PWA) & `v0.8.2` (`versionCode: 15`, Wrapper APK Android) — Penyempurnaan widget Android (`FrameLayout` spacer ber-ID + validasi ketat atribut `RemoteViews`), pembersihan ikon status bar notifikasi `ic_stat_myshift.xml` tanpa bingkai squircle, formatter `ASS` → `Ast. SPV` khusus tampilan `Status Shift`, serta menjaga utuh sinkronisasi `changelog_read_states/{nik}`, notifikasi, dan alur CI/CD APK.
+> **Status Rilis:** `v0.8.2` (Web/PWA) & `v0.8.2` (`versionCode: 15`, Wrapper APK Android) — Penyelarasan penuh parser kode shift widget (`+`/`*`/`4J`/`P/S`), pil seragam & font padat pada widget 6×7 dengan lebar chevron terkunci, baris versi APK (`v0.8.2  ·  build 15`) serta tombol Cek Update beranimasi di `Pengaturan`, ikon status bar `ic_stat_myshift.xml` tanpa squircle, dan formatter `ASS` → `Ast. SPV` khusus `Status Shift`.
 
 ## Fitur Utama
 
@@ -85,10 +85,10 @@ Aplikasi web statis ringan (pure HTML5, CSS, dan Vanilla JavaScript ES Modules) 
 
 ## Widget Kalender Shift Bulanan Android (`v0.8.2` / `versionCode: 15`)
 
-- **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Grid kalender **6×7** ringan & hemat baterai tanpa `WebView` maupun tag non-`@RemoteView` (bebas `<View>` crash), dimensi min `250dp × 250dp` (`4×4`) dengan `previewLayout` statis Januari 2027 Grup C, tinggi terkunci vertikal (`resizeMode="horizontal"`), header simetris terpusat, dan pil shift proporsional.
-- **Ketuk Sel Tanggal Langsung ke Detail & Sync `WorkManager`**: Mengetuk tanggal di grid widget langsung membuka modal detail tanggal (`openDate=YYYY-MM-DD`) via `MainActivity` (`Intent` data URI & extras); `ShiftWidgetSyncWorker` mendukung payload `schedules` berbentuk array dari `myShift Hub v0.3.1` maupun objek.
+- **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Grid kalender **6×7** ringan & hemat baterai tanpa `WebView` maupun tag non-`@RemoteView` (bebas `<View>` crash), dimensi min `250dp × 250dp` (`4×4`) dengan `previewLayout` statis Januari 2027 Grup C, tinggi terkunci vertikal (`resizeMode="horizontal"`), pil kode shift seragam satu baris, jarak footer longgar, dan baris tanggal pudar bulan berikutnya yang menjaga tinggi tetap konsisten.
+- **Ketuk Sel Tanggal Langsung ke Detail & Sync `WorkManager`**: Mengetuk tanggal di grid widget langsung membuka modal detail tanggal (`openDate=YYYY-MM-DD`) via `MainActivity` (`Intent` data URI & extras); `WidgetShiftParser` selaras penuh dengan `parseShiftCell()` front-end (`+`, `*`, `4 JAM`, `P/S`, `M/II`, `CUBES`) dan mendukung payload array maupun objek dari `myShift Hub`.
 - **Konsistensi Visual, Tema & Sync Otomatis**: Seragam dengan tab `Shift Bulanan` di aplikasi (kolom `MIN`–`SAB`, nomor tanggal, pil kode shift `P`, `S`, `M`, `OFF`, `I`, `II`, penanda hari aktif, dan titik merah belum dibaca). Perubahan status baca titik merah maupun ganti personil dari aplikasi otomatis menyinkronkan snapshot + `read_keys` ke widget dan menyiarkan `ACTION_APPWIDGET_UPDATE`.
-- **Kontrol Header Vektor & Navigasi**: Tombol `<` dan `>` (terkunci mulai `Januari 2027`), tap judul bulan untuk kembali ke **bulan berjalan**, serta tombol refresh XML vector.
+- **Kontrol Header Vektor & Navigasi Terkunci**: Tombol `<` dan `>` (`32dp × 28dp`) mengapit judul bulan berlebar tetap (`110dp`) agar posisi chevron tidak bergeser antar-bulan, tap judul bulan untuk kembali ke **bulan berjalan**, serta tombol refresh XML vector.
 - **Cache Lokal per Periode (`YYYY-MM`)**: Menyimpan snapshot hingga 12 periode `YYYY-MM` di `SharedPreferences` (`myshift_widget_store`) sehingga bulan berjalan maupun bulan-bulan sebelumnya tetap aman dibuka secara offline.
 
 ## Checklist Manual Pasca-Deploy (Di Luar Repo)

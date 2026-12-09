@@ -4,21 +4,21 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_dark"
     android:orientation="vertical"
-    android:paddingBottom="8dp"
-    android:paddingLeft="14dp"
-    android:paddingRight="14dp"
-    android:paddingTop="9dp">
+    android:paddingBottom="5dp"
+    android:paddingLeft="10dp"
+    android:paddingRight="10dp"
+    android:paddingTop="7dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="6dp">
+        android:paddingBottom="8dp">
 
         <FrameLayout
-            android:layout_width="30dp"
-            android:layout_height="30dp" />
+            android:layout_width="28dp"
+            android:layout_height="28dp" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -28,48 +28,45 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="28dp"
                 android:background="@drawable/widget_btn_bg_dark"
                 android:contentDescription="Bulan sebelumnya"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_chevron_left"
                 android:tint="#475569" />
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
+                android:layout_width="110dp"
+                android:layout_height="28dp"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:letterSpacing="0.03"
+                android:letterSpacing="0.01"
                 android:maxLines="1"
-                android:minWidth="92dp"
-                android:paddingEnd="10dp"
-                android:paddingStart="10dp"
                 android:text="JANUARI"
                 android:textColor="#F8FAFC"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="28dp"
                 android:background="@drawable/widget_btn_bg_dark"
                 android:contentDescription="Bulan berikutnya"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_chevron_right"
                 android:tint="#E2E8F0" />
         </LinearLayout>
 
         <ImageView
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:background="@drawable/widget_btn_bg_dark"
             android:contentDescription="Perbarui jadwal"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_widget_refresh"
             android:tint="#E2E8F0" />
@@ -79,14 +76,22 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingBottom="3dp">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="MIN" android:textColor="#FB7185" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SEN" android:textColor="#64748B" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SEL" android:textColor="#64748B" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="RAB" android:textColor="#64748B" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="KAM" android:textColor="#64748B" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="JUM" android:textColor="#64748B" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SAB" android:textColor="#FB7185" android:textSize="9.5sp" android:textStyle="bold" />
+        android:paddingBottom="4dp"
+        android:paddingTop="1dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="MIN" android:textColor="#FB7185" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SEN" android:textColor="#64748B" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SEL" android:textColor="#64748B" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="RAB" android:textColor="#64748B" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="KAM" android:textColor="#64748B" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="JUM" android:textColor="#64748B" android:textSize="10.5sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="SAB" android:textColor="#FB7185" android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -115,20 +120,28 @@
                 android:background="@drawable/widget_cell_today_dark"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
-                android:paddingLeft="1.5dp"
-                android:paddingRight="1.5dp"
-                android:paddingTop="1dp">
+                android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="1" android:textColor="#10B981" android:textSize="10sp" android:textStyle="bold" />
-                    <ImageView android:layout_width="4dp" android:layout_height="4dp" android:layout_marginStart="2dp" android:contentDescription="@null" android:src="@drawable/widget_dot_unread" android:visibility="visible" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="1" android:textColor="#10B981" android:textSize="11sp"
+                        android:textStyle="bold" />
+                    <ImageView android:layout_width="4.5dp"
+                        android:layout_height="4.5dp" android:layout_marginStart="2dp" android:contentDescription="@null" android:src="@drawable/widget_dot_unread" android:visibility="visible" />
                 </LinearLayout>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="2" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="2" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -139,33 +152,68 @@
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="3" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="3" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="4" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="4" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="5" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="5" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="6" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="6" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="7" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="7" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="8" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="8" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="9" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="9" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -176,33 +224,68 @@
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="10" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="10" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="11" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="11" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="12" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="12" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="13" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="13" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="14" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="14" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="15" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="15" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="16" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="16" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -213,33 +296,68 @@
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="17" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="17" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="18" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="18" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="19" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="19" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="20" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="20" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="21" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="21" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="22" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="22" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="23" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="23" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -250,33 +368,68 @@
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="24" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="24" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="25" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="25" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="26" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="26" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="27" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="27" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="28" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="28" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="29" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="29" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="30" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="30" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -287,33 +440,68 @@
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="31" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="31" android:textColor="#F8FAFC" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="1" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="1" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="2" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_m_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="M" android:textColor="#F3E8FF" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="2" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_m_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="M" android:textColor="#F3E8FF" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="3" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_off_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="3" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_off_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="OFF" android:textColor="#FFE4E6" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="4" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="4" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="5" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_p_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="P" android:textColor="#A7F3D0" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="5" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_p_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="P" android:textColor="#A7F3D0" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="1dp" android:paddingLeft="1.5dp" android:paddingRight="1.5dp" android:paddingTop="1dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="6" android:textColor="#475569" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1.5dp" android:background="@drawable/widget_pill_s_dark" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="17dp" android:minWidth="27dp" android:paddingBottom="1.5dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1.5dp" android:text="S" android:textColor="#FFEDD5" android:textSize="9.5sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingBottom="0.5dp"
+                android:paddingLeft="2.5dp"
+                android:paddingRight="2.5dp"
+                android:paddingTop="0.5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:text="6" android:textColor="#475569" android:textSize="11sp"
+                        android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:background="@drawable/widget_pill_s_dark" android:ellipsize="end" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:minHeight="18dp" android:paddingBottom="1dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="1dp" android:text="S" android:textColor="#FFEDD5" android:textSize="10.5sp"
+            android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -325,7 +513,7 @@
         android:orientation="horizontal"
         android:paddingEnd="4dp"
         android:paddingStart="4dp"
-        android:paddingTop="5dp">
+        android:paddingTop="3dp">
 
         <TextView
             android:layout_width="0dp"
@@ -334,19 +522,19 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Grup C · Op. Lap. 1"
+            android:text="Grup C   ·   Op. Lap. 1"
             android:textColor="#94A3B8"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textSize="10.5sp"
+                        android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:paddingStart="6dp"
+            android:paddingStart="8dp"
             android:text="Sync 01/01 07:00"
             android:textColor="#64748B"
-            android:textSize="9.5sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>

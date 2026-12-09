@@ -1,14 +1,14 @@
 # myShift Android APK (`com.urea1b.myshift` · `v0.8.2` · `versionCode: 15`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
-- **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, dimensi `4×4` (`250dp × 250dp`) dilengkapi `previewLayout` statis Januari 2027 Grup C, tinggi vertikal terkunci (`resizeMode="horizontal"`), ketuk sel tanggal langsung menuju detail tanggal (`openDate=YYYY-MM-DD`), dukungan parser array `schedules` GAS Hub, serta tema **Carbon Dark** / **Soft Light**.
+- **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, dimensi `4×4` (`250dp × 250dp`) dilengkapi `previewLayout` statis Januari 2027 Grup C, pil shift seragam (`match_parent`) dengan `WidgetShiftParser` yang selaras penuh dengan `parseShiftCell()` aplikasi (`+`, `*`, `4J`, `P/S`, `M/II`), lebar judul bulan terkunci agar `<` / `>` konsisten, tanggal pudar bulan berikutnya, tap tanggal langsung ke `dayDetail`, serta tema **Carbon Dark** / **Soft Light**.
 - **Splash Screen Carbon Dark Penuh & Ikon APK**: Menggunakan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) berlatar `#090A0B` dan vektor `splash_icon_dark.xml`, ikon launcher adaptif squircle (`Light Mode` `#F7F9FC` & `Dark Mode` `#090A0B`, `scale 0.54` aman zona One UI), serta ikon status bar notifikasi `ic_stat_myshift.xml` monokrom bersih tanpa bingkai squircle luar (selaras `/assets/icons/icon-dark.svg`) tanpa mengubah aset PWA.
 - **Remote Web + Fallback Offline**: `capacitor.config.json` diarahkan ke `https://crocolatozz.github.io/myshift/` (`errorPath: "app.html"`) dengan aset statis cadangan tetap disalin ke `www/`.
 - **Bridge Native (`MyShiftNativePlugin.java` & `MainActivity.java`)**:
   - Menangkap routing notifikasi dan deep-link widget dari `Intent.getData()` URI maupun `Intent.getExtras()` saat cold-start & `onNewIntent`.
   - Menyediakan `syncWidgetState` (termasuk `readKeys` titik merah belum dibaca) dan `setNativeThemeMode` untuk menyinkronkan profil aktif, tema, titik perubahan belum dibaca, dan snapshot jadwal ke widget native Android.
   - Menyediakan diagnostik & pintasan langsung ke **Info Aplikasi (Baterai)** (`ACTION_APPLICATION_DETAILS_SETTINGS`) dan setelan notifikasi sistem.
-  - Menyediakan pemeriksa versi & pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`) membaca `./version.json`.
+  - Menyediakan `getAppVersionInfo` (tampil di `Tentang Aplikasi` format `v0.8.2  ·  build 15`), pemeriksaan update beranimasi via `./version.json`, serta pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`).
 - **Kanal Notifikasi & Pengingat**: Kanal `myshift_schedule_alerts` (`IMPORTANCE_HIGH`) untuk info perubahan jadwal real-time serta `myshift-shift-reminders` untuk pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`).
 
 ## Kebijakan Siklus Rilis (Web/PWA vs APK)

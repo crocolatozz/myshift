@@ -26,10 +26,20 @@ public final class WidgetShiftParser {
     };
 
     private static final Pattern NUMERIC_NIK_PATTERN = Pattern.compile("^\\d+$");
-    private static final Pattern LEADING_SHIFT_II = Pattern.compile("^II(?![A-Z0-9])");
-    private static final Pattern LEADING_SHIFT_I = Pattern.compile("^I(?![A-Z0-9])");
+    private static final Pattern FOUR_HOUR_PATTERN = Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?(?:\\s|[)\\-]|$)");
+    private static final Pattern FOUR_HOUR_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
+    private static final Pattern PLUS_BADGE_PATTERN = Pattern.compile("^(II|I|P|S|M)\\+$");
+    private static final Pattern LEFT_SHIFT_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF)$");
+    private static final Pattern RIGHT_SHIFT_START_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING)\\b");
     private static final Pattern TOKEN_II = Pattern.compile("\\bII\\b");
     private static final Pattern TOKEN_I = Pattern.compile("\\bI\\b");
+    private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\\b(.*)$");
+    private static final Pattern REG_SHIFT_PATTERN = Pattern.compile("\\b(P|S|M)\\b");
+    private static final Pattern ROLE_OVERRIDE_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:[\\s\\-()*]+)(.*)$");
+
+    private static final String[] LEAVE_KEYWORDS = {
+        "CUBES", "CUTI BESAR", "CUTI", "SAKIT", "IZIN", "DISPENSASI", "DISPEN", "SPPD", "TRAINING", "OFF"
+    };
 
     private WidgetShiftParser() {}
 
@@ -105,6 +115,59 @@ public final class WidgetShiftParser {
         }
     }
 
+    private static boolean isRegularOrOvertimeShift(String code) {
+        return "II".equals(code) || "I".equals(code) || "P".equals(code) || "S".equals(code) || "M".equals(code);
+    }
+
+    private static String cleanPositionLabel(String rawPos) {
+        if (rawPos == null) {
+            return "";
+        }
+        return rawPos.trim()
+            .replaceFirst("(?i)^posisi\\s+", "")
+            .replaceFirst("^[:\\-•()\\[\\]*]+\\s*", "")
+            .replaceAll("[()\\[\\]*]+$", "")
+            .replaceAll("\\s+", " ")
+            .trim();
+    }
+
+    private static String resolveStandardCategory(String code) {
+        if (isRegularOrOvertimeShift(code)) {
+            return code;
+        }
+        if ("ND".equals(code)) {
+            return "NONE";
+        }
+        if ("OFF".equals(code) || "CUTI".equals(code) || "CUBES".equals(code) || "SAKIT".equals(code) ||
+            "IZIN".equals(code) || "DISPEN".equals(code) || "DISPENSASI".equals(code) ||
+            "SPPD".equals(code) || "TRAINING".equals(code)) {
+            return "OFF";
+        }
+        return null;
+    }
+
+    public static String resolveRoleDisplay(String rawLabel, String rawCode) {
+        String label = rawLabel == null ? "" : rawLabel.trim();
+        String code = rawCode == null ? "" : rawCode.trim().toUpperCase(Locale.US).replaceAll("\\s+", " ");
+        if ("MAGANG".equals(code) || code.startsWith("MGG") || "MAGANG".equalsIgnoreCase(label)) {
+            return "Magang";
+        }
+        if (!label.isEmpty()) {
+            return label;
+        }
+        if ("SPV".equals(code)) return "Supervisor";
+        if ("AST. SPV".equals(code) || "ASS. SPV".equals(code) || "ASS".equals(code) || "AST. SUPERVISOR".equals(code)) {
+            return "Ast. Supervisor";
+        }
+        if ("DCS 1".equals(code)) return "Op. DCS 1";
+        if ("DCS 2".equals(code)) return "Op. DCS 2";
+        if ("KL".equals(code) || "KORLAP".equals(code)) return "KORLAP";
+        if ("LAP 1".equals(code)) return "Op. Lap. 1";
+        if ("LAP 2".equals(code)) return "Op. Lap. 2";
+        if ("LAP 3".equals(code)) return "Op. Lap. 3";
+        return code;
+    }
+
     public static ParsedShift parseCell(String rawInput) {
         if (rawInput == null) {
             return new ParsedShift("—", "NONE");
@@ -115,84 +178,117 @@ public final class WidgetShiftParser {
         }
         String upper = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
 
-        // Hapus catatan substitusi posisi setelah tanda *
-        String mainExpr = upper;
-        int starIdx = mainExpr.indexOf('*');
-        if (starIdx >= 0) {
-            mainExpr = mainExpr.substring(0, starIdx).trim();
+        // 0. Jika sudah berupa kode + (mis. "P+", "M+"), pertahankan kategori warna shift asalnya
+        Matcher plusMatcher = PLUS_BADGE_PATTERN.matcher(upper);
+        if (plusMatcher.matches()) {
+            String base = plusMatcher.group(1);
+            return new ParsedShift(base + "+", base);
         }
 
-        if (mainExpr.contains("/")) {
-            String[] parts = mainExpr.split("/");
-            String afterSlash = parts[parts.length - 1].trim();
-            if (TOKEN_II.matcher(afterSlash).find()) {
-                return new ParsedShift("II", "II");
+        // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS" & "4J KL"
+        if (FOUR_HOUR_PATTERN.matcher(upper).find()) {
+            Matcher leadMatch = FOUR_HOUR_LEAD_PATTERN.matcher(upper);
+            String baseCode = leadMatch.matches() ? leadMatch.group(1) : "P";
+            return new ParsedShift(baseCode + "+", baseCode);
+        }
+
+        // 2. Cek kode bersegmen "/" (mis. "M / II DCS 2", "S/I ASS", "P/S", "P/S KL", "P/P KL")
+        int slashIdx = upper.indexOf('/');
+        if (slashIdx >= 0) {
+            String leftRaw = upper.substring(0, slashIdx).trim();
+            String rightRaw = upper.substring(slashIdx + 1).trim();
+            Matcher leftMatch = LEFT_SHIFT_PATTERN.matcher(leftRaw);
+            String leftCode = leftMatch.matches() ? leftMatch.group(1) : "";
+
+            boolean rightHasStar = rightRaw.contains("*");
+            String rightScan = rightRaw
+                .replaceAll("[*()\\[\\]\\-–—_]+", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+
+            if (!leftCode.isEmpty() || RIGHT_SHIFT_START_PATTERN.matcher(rightScan).find()) {
+                String activeCode = !leftCode.isEmpty() ? leftCode : "P";
+                boolean isOvertime = false;
+                String restRoleRaw = rightScan;
+
+                Matcher iiMatcher = TOKEN_II.matcher(rightScan);
+                if (iiMatcher.find()) {
+                    activeCode = "II";
+                    isOvertime = true;
+                    restRoleRaw = iiMatcher.replaceFirst(" ").replaceAll("\\s+", " ").trim();
+                } else {
+                    Matcher iMatcher = TOKEN_I.matcher(rightScan);
+                    if (iMatcher.find()) {
+                        activeCode = "I";
+                        isOvertime = true;
+                        restRoleRaw = iMatcher.replaceFirst(" ").replaceAll("\\s+", " ").trim();
+                    } else {
+                        Matcher leaveMatcher = LEAVE_RIGHT_PATTERN.matcher(rightScan);
+                        if (leaveMatcher.matches()) {
+                            String rawLeave = leaveMatcher.group(1);
+                            String leaveBadge = "CUTI BESAR".equals(rawLeave) ? "CUBES" : rawLeave;
+                            return new ParsedShift(leaveBadge, "OFF");
+                        }
+
+                        Matcher regMatcher = REG_SHIFT_PATTERN.matcher(rightScan);
+                        if (regMatcher.find()) {
+                            activeCode = regMatcher.group(1);
+                            restRoleRaw = regMatcher.replaceFirst(" ").replaceAll("\\s+", " ").trim();
+                        }
+                    }
+                }
+
+                String roleLabel = cleanPositionLabel(restRoleRaw);
+                boolean hasRole = !roleLabel.isEmpty() || rightHasStar;
+                boolean isDifferentSwap = !leftCode.isEmpty() && !leftCode.equals(activeCode);
+
+                if (hasRole) {
+                    String badge = (isDifferentSwap && !isOvertime)
+                        ? (leftCode + "/" + activeCode + "*")
+                        : (activeCode + "*");
+                    return new ParsedShift(badge, activeCode);
+                }
+
+                if (isDifferentSwap) {
+                    return new ParsedShift(leftCode + "/" + activeCode, activeCode);
+                }
+
+                return new ParsedShift(activeCode, activeCode);
             }
-            if (TOKEN_I.matcher(afterSlash).find()) {
-                return new ParsedShift("I", "I");
-            }
-            ParsedShift resolved = parseSingleToken(afterSlash);
-            if (!"NONE".equals(resolved.category) || !"—".equals(resolved.code)) {
-                return resolved;
-            }
         }
 
-        return parseSingleToken(mainExpr);
-    }
-
-    private static ParsedShift parseSingleToken(String token) {
-        if (token == null || token.isEmpty()) {
-            return new ParsedShift("—", "NONE");
-        }
-        String upper = token.toUpperCase(Locale.US).trim();
-        boolean hasPlus = upper.endsWith("+") || upper.contains("+ ");
-        String base = upper.replace("+", "").trim();
-
-        if ("OFF".equals(base) || base.startsWith("OFF ")) {
-            return new ParsedShift("OFF", "OFF");
-        }
-        if ("ND".equals(base) || base.startsWith("ND ")) {
-            return new ParsedShift("ND", "NONE");
-        }
-        if (base.contains("CUBES") || base.contains("CUTI BESAR")) {
+        // 3. Cek kode standar shift & kategori cuti/merah (termasuk CUBES = Cuti Besar)
+        if ("CUTI BESAR".equals(upper) || "CUBES".equals(upper)) {
             return new ParsedShift("CUBES", "OFF");
         }
-        if (base.startsWith("CUTI")) {
-            return new ParsedShift("CUTI", "OFF");
-        }
-        if (base.startsWith("SAKIT")) {
-            return new ParsedShift("SAKIT", "OFF");
-        }
-        if (base.startsWith("IZIN")) {
-            return new ParsedShift("IZIN", "OFF");
-        }
-        if (base.startsWith("DISPEN")) {
-            return new ParsedShift("DISPEN", "OFF");
-        }
-        if (base.startsWith("SPPD")) {
-            return new ParsedShift("SPPD", "NONE");
-        }
-        if (base.startsWith("TRAINING")) {
-            return new ParsedShift("TRN", "NONE");
-        }
-        if (LEADING_SHIFT_II.matcher(base).find()) {
-            return new ParsedShift("II", "II");
-        }
-        if (LEADING_SHIFT_I.matcher(base).find()) {
-            return new ParsedShift("I", "I");
-        }
-        if ("P".equals(base) || base.startsWith("P ")) {
-            return new ParsedShift(hasPlus ? "P+" : "P", "P");
-        }
-        if ("S".equals(base) || base.startsWith("S ")) {
-            return new ParsedShift(hasPlus ? "S+" : "S", "S");
-        }
-        if ("M".equals(base) || base.startsWith("M ")) {
-            return new ParsedShift(hasPlus ? "M+" : "M", "M");
+
+        String stdCat = resolveStandardCategory(upper);
+        if (stdCat != null) {
+            return new ParsedShift(upper, stdCat);
         }
 
-        String shortCustom = base.length() > 5 ? base.substring(0, 5) : base;
-        return new ParsedShift(shortCustom, "NONE");
+        // 4. Cek alih tugas / lembur posisi tanpa garis miring: mis. "II DCS 2", "P ASS", "II*KORLAP", "P*"
+        Matcher roleOverride = ROLE_OVERRIDE_PATTERN.matcher(upper);
+        if (roleOverride.matches()) {
+            String baseCode = roleOverride.group(1);
+            String rawTail = roleOverride.group(2) == null ? "" : roleOverride.group(2);
+            String cleanTail = cleanPositionLabel(
+                rawTail.replaceAll("[*()\\[\\]\\-–—_]+", " ").replaceAll("\\s+", " ").trim()
+            );
+            boolean hasStar = !cleanTail.isEmpty() || upper.contains("*");
+            return new ParsedShift(hasStar ? (baseCode + "*") : baseCode, baseCode);
+        }
+
+        // 5. Cek kategori cuti/merah dengan keterangan tambahan
+        for (String kw : LEAVE_KEYWORDS) {
+            if (upper.startsWith(kw)) {
+                String badge = "CUTI BESAR".equals(kw) ? "CUBES" : kw;
+                return new ParsedShift(badge, "OFF");
+            }
+        }
+
+        // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI, SINERGI)
+        return new ParsedShift(upper, "NONE");
     }
 
     public static String normalizeName(String raw) {
@@ -253,7 +349,10 @@ public final class WidgetShiftParser {
                     period = period.substring(0, 7);
                     assignByPeriod.put(period, new String[] {
                         r.optString("group", r.optString("grup", "")).trim(),
-                        r.optString("roleLabel", r.optString("jabatan", r.optString("roleCode", ""))).trim()
+                        resolveRoleDisplay(
+                            r.optString("roleLabel", r.optString("jabatan", "")),
+                            r.optString("roleCode", "")
+                        )
                     });
                 }
             }
@@ -349,7 +448,10 @@ public final class WidgetShiftParser {
                     : item.optString("group", item.optString("grup", "")).trim();
                 String roleVal = (assign != null && !assign[1].isEmpty())
                     ? assign[1]
-                    : item.optString("roleLabel", item.optString("jabatan", item.optString("roleCode", ""))).trim();
+                    : resolveRoleDisplay(
+                        item.optString("roleLabel", item.optString("jabatan", "")),
+                        item.optString("roleCode", "")
+                    );
                 try {
                     JSONObject snap = new JSONObject();
                     snap.put("period", period);

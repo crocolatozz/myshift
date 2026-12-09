@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import com.urea1b.myshift.MainActivity;
@@ -384,7 +385,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if (activeNik.isEmpty()) {
             footerPerson = "myShift";
         } else if (!group.isEmpty() && !role.isEmpty()) {
-            footerPerson = "Grup " + group + " · " + role;
+            footerPerson = "Grup " + group + "   \u00B7   " + role;
         } else if (!group.isEmpty()) {
             footerPerson = "Grup " + group;
         } else {
@@ -452,10 +453,12 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
         if (entry != null && entry.code != null && !"—".equals(entry.code)) {
             views.setTextViewText(pillId, entry.code);
+            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code));
             views.setInt(pillId, "setBackgroundResource", resolvePillBg(entry.category, isDark));
             views.setTextColor(pillId, resolvePillTextColor(entry.category, isDark));
         } else {
             views.setTextViewText(pillId, "—");
+            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, 10.5f);
             views.setInt(pillId, "setBackgroundResource", resolvePillBg("NONE", isDark));
             views.setTextColor(pillId, textAdjacent);
         }
@@ -494,8 +497,17 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         String code = entry != null && entry.code != null ? entry.code : "—";
         String cat = entry != null && entry.category != null ? entry.category : "NONE";
         views.setTextViewText(pillId, code);
+        views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code));
         views.setInt(pillId, "setBackgroundResource", resolvePillBg(cat, isDark));
         views.setTextColor(pillId, resolvePillTextColor(cat, isDark));
+    }
+
+    private static float resolvePillFontSizeSp(String code) {
+        if (code == null) return 10.5f;
+        int len = code.length();
+        if (len >= 6) return 8.5f;
+        if (len >= 4) return 9.5f;
+        return 10.5f;
     }
 
     private static int resolvePillBg(String category, boolean isDark) {

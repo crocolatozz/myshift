@@ -102,6 +102,10 @@ let pendingToastTarget = null;
 let activeSyncPromise = null;
 let cachedNativePermissionStatus = 'default';
 let androidDiagnostics = null;
+let nativeApkInfo = null;
+let isCheckingApkUpdate = false;
+let apkCheckDotTimer = null;
+let apkCheckDotCount = 1;
 let apkUpdateInfo = null;
 let apkUpdateDismissedVersionCode = 0;
 let apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
@@ -159,6 +163,14 @@ function renderShiftPill(badge, category, extraClass = '') {
 }
 
 function updateState(patch, shouldRender = true) {
+  const leavingSettings =
+    (patch &&
+      Object.prototype.hasOwnProperty.call(patch, 'activeTab') &&
+      patch.activeTab !== 'settings') ||
+    (patch && patch.setupCompleted === false);
+  if (leavingSettings && isCheckingApkUpdate) {
+    stopApkUpdateCheckUi(false);
+  }
   state = { ...state, ...patch };
   saveAppState(state);
   applyThemeAttributes(state);
@@ -533,6 +545,38 @@ function syncNativeWidgetSnapshot(personOverride = null) {
   } catch {
     // Abaikan jika sinkronisasi snapshot widget gagal
   }
+}
+
+async function refreshNativeApkVersionInfo() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
+    return null;
+  }
+  try {
+    const info = await nativePlugin.getAppVersionInfo();
+    if (info && typeof info === 'object') {
+      const prevSig = JSON.stringify(nativeApkInfo || null);
+      const nextSig = JSON.stringify(info);
+      nativeApkInfo = info;
+      if (prevSig !== nextSig && state.activeTab === 'settings' && state.setupCompleted) {
+        render();
+      }
+    }
+    return nativeApkInfo;
+  } catch {
+    return nativeApkInfo;
+  }
+}
+
+function formatNativeApkVersionLabel(info) {
+  const rawName = String(info?.versionName || '').trim();
+  const cleanName = rawName.replace(/^v+/i, '');
+  const rawCode = Number(info?.versionCode);
+  const code = Number.isFinite(rawCode) && rawCode > 0 ? Math.trunc(rawCode) : null;
+  if (!cleanName || !code) {
+    return 'Memuat...';
+  }
+  return `v${cleanName}\u00A0\u00A0·\u00A0\u00A0build ${code}`;
 }
 
 async function refreshAndroidDiagnostics() {
@@ -1456,6 +1500,65 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
    Native APK Update Checker & Installer (via /version.json)
    ========================================================================== */
 
+function syncApkCheckButtonDom() {
+  const btn = document.getElementById('btn-check-apk-update');
+  if (!btn) return;
+  const labelEl = document.getElementById('apk-check-btn-label');
+  if (isCheckingApkUpdate) {
+    btn.classList.add('is-checking');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    if (labelEl) {
+      const dotsEl = labelEl.querySelector('.apk-check-dots');
+      if (dotsEl) {
+        dotsEl.textContent = '.'.repeat(apkCheckDotCount);
+      } else {
+        labelEl.innerHTML = `<span>Memeriksa update</span><span class="apk-check-dots" aria-hidden="true">${'.'.repeat(apkCheckDotCount)}</span>`;
+      }
+    }
+  } else {
+    btn.classList.remove('is-checking');
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    if (labelEl) {
+      labelEl.textContent = 'Cek Update Aplikasi';
+    }
+  }
+}
+
+function startApkUpdateCheckUi() {
+  if (apkCheckDotTimer) {
+    clearInterval(apkCheckDotTimer);
+    apkCheckDotTimer = null;
+  }
+  isCheckingApkUpdate = true;
+  apkCheckDotCount = 1;
+  syncApkCheckButtonDom();
+  apkCheckDotTimer = setInterval(() => {
+    if (!isCheckingApkUpdate || state.activeTab !== 'settings') {
+      stopApkUpdateCheckUi(false);
+      return;
+    }
+    apkCheckDotCount = (apkCheckDotCount % 3) + 1;
+    const dotsEl = document.querySelector('#btn-check-apk-update .apk-check-dots');
+    if (dotsEl) {
+      dotsEl.textContent = '.'.repeat(apkCheckDotCount);
+    }
+  }, 360);
+}
+
+function stopApkUpdateCheckUi(syncDom = true) {
+  if (apkCheckDotTimer) {
+    clearInterval(apkCheckDotTimer);
+    apkCheckDotTimer = null;
+  }
+  isCheckingApkUpdate = false;
+  apkCheckDotCount = 1;
+  if (syncDom) {
+    syncApkCheckButtonDom();
+  }
+}
+
 async function checkForApkUpdate({ manual = false } = {}) {
   const nativePlugin = getMyShiftNativePlugin();
   if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
@@ -1465,11 +1568,19 @@ async function checkForApkUpdate({ manual = false } = {}) {
     return false;
   }
 
+  if (manual && isCheckingApkUpdate) {
+    return false;
+  }
+
   const now = Date.now();
   if (!manual && lastApkCheckAt > 0 && now - lastApkCheckAt < 15 * 60 * 1000) {
     return false;
   }
   lastApkCheckAt = now;
+
+  if (manual) {
+    startApkUpdateCheckUi();
+  }
 
   try {
     const [localInfo, versionRes] = await Promise.all([
@@ -1480,6 +1591,10 @@ async function checkForApkUpdate({ manual = false } = {}) {
         headers: { 'Cache-Control': 'no-cache' },
       }),
     ]);
+
+    if (localInfo && typeof localInfo === 'object') {
+      nativeApkInfo = localInfo;
+    }
 
     if (!versionRes.ok) {
       if (manual) showToast('warning', 'Gagal memeriksa pembaruan aplikasi saat ini.');
@@ -1525,6 +1640,10 @@ async function checkForApkUpdate({ manual = false } = {}) {
       showToast('warning', 'Tidak dapat memeriksa pembaruan saat offline.');
     }
     return false;
+  } finally {
+    if (manual) {
+      stopApkUpdateCheckUi(true);
+    }
   }
 }
 
@@ -2487,6 +2606,16 @@ function renderSettingsTab(person) {
             <span>myShift — Schedule Shift Urea 1B</span>
             <span class="mono">${escapeHtml(APP_VERSION)}</span>
           </div>
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div class="about-version-row">
+                  <span>Versi APK</span>
+                  <span class="mono about-apk-build">${escapeHtml(formatNativeApkVersionLabel(nativeApkInfo))}</span>
+                </div>
+              `
+              : ''
+          }
           <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
             <span>Sumber Data</span>
             <span class="about-source-pill ${isUsingCacheFallback ? 'is-cache' : 'is-live'}">${escapeHtml(sourceLabel)}</span>
@@ -2499,9 +2628,19 @@ function renderSettingsTab(person) {
             isNativeAndroidApp()
               ? `
                 <div style="margin-top:6px;">
-                  <button type="button" id="btn-check-apk-update" class="btn-secondary" style="width:100%;">
-                    ${iconSvg('refresh', 16)}
-                    <span>Cek Update Aplikasi</span>
+                  <button
+                    type="button"
+                    id="btn-check-apk-update"
+                    class="btn-secondary btn-apk-check ${isCheckingApkUpdate ? 'is-checking' : ''}"
+                    style="width:100%;"
+                    ${isCheckingApkUpdate ? 'disabled aria-busy="true"' : ''}
+                  >
+                    <span class="apk-check-icon-wrap" aria-hidden="true">${iconSvg('refresh', 16)}</span>
+                    <span id="apk-check-btn-label" class="apk-check-label">${
+                      isCheckingApkUpdate
+                        ? `<span>Memeriksa update</span><span class="apk-check-dots" aria-hidden="true">${'.'.repeat(apkCheckDotCount)}</span>`
+                        : 'Cek Update Aplikasi'
+                    }</span>
                   </button>
                 </div>
               `
@@ -3861,15 +4000,21 @@ if (isNativeAndroidApp()) {
   bindNativePluginEvents();
   refreshNativePermissionCache().catch(() => {});
   refreshAndroidDiagnostics().catch(() => {});
+  refreshNativeApkVersionInfo().catch(() => {});
   consumePendingNativeLaunchPayload().catch(() => {});
   setTimeout(() => {
     checkForApkUpdate({ manual: false }).catch(() => {});
   }, 1800);
 
+  window.addEventListener('pagehide', () => {
+    stopApkUpdateCheckUi(false);
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       refreshNativePermissionCache().catch(() => {});
       refreshAndroidDiagnostics().catch(() => {});
+      refreshNativeApkVersionInfo().catch(() => {});
       consumePendingNativeLaunchPayload().catch(() => {});
     }
   });
