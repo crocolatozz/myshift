@@ -42,6 +42,7 @@ jobs:
         id: gate
         working-directory: .
         run: |
+          set -e
           GRADLE_FILE="android-wrapper/android/app/build.gradle"
           VERSION_FILE="version.json"
           GRADLE_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' "$GRADLE_FILE" | head -n1)
@@ -149,6 +150,7 @@ jobs:
       - name: Build Android APK
         if: steps.gate.outputs.should_build == 'true'
         run: |
+          set -e
           chmod +x android/gradlew
           cd android
           if [ "$MYSHIFT_BUILD_MODE" = "release" ]; then
@@ -181,6 +183,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
+          set -e
           if [ -n "$TAG_INPUT" ]; then
             RELEASE_TAG="$TAG_INPUT"
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
@@ -206,6 +209,7 @@ jobs:
           GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
+          set -e
           node -e '
             const fs = require("node:fs");
             const code = Number(process.env.GRADLE_CODE || 0);
@@ -227,11 +231,23 @@ jobs:
             };
             fs.writeFileSync("version.json", JSON.stringify(next, null, 2) + "\n", "utf8");
           '
+
           if ! git diff --quiet version.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git pull --rebase origin main
+
+            # Simpan sementara perubahan untracked/unstaged hasil sync agar rebase tidak exit 128
+            STASH_REF=$(git stash push --include-untracked -m "pre-version-rebase" | head -n1 || true)
+            git fetch origin main
+            git rebase origin/main
+
+            if printf '%s' "$STASH_REF" | grep -vq "No local changes to save"; then
+              git stash pop || true
+            fi
+
             git add version.json
-            git commit -m "chore(release): bump version.json to v${GRADLE_NAME} (code ${GRADLE_CODE}) [skip ci]"
-            git push origin main
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(release): bump version.json to v${GRADLE_NAME} (code ${GRADLE_CODE}) [skip ci]"
+              git push origin HEAD:main
+            fi
           fi
