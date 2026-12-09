@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.1] (Web/PWA & Android APK `versionCode: 14`) - 2026-12-09
+
+### Fixed
+- **Persistensi Status Baca Riwayat ke Firestore (`./js/fcm-service.js`, `./js/app.js`)**: Mengaudit & memperbaiki kegagalan senyap penulisan dokumen `changelog_read_states/{nik}`—payload kini diselaraskan ketat dengan skema whitelist Firestore Security Rules (`nik`, `keys`, `readKeys`, `readDedupKeys`, `updatedAt`, `syncedAt`, `version`), menghapus field liar yang ditolak rules dan mengganti `arrayUnion` dengan `getDoc` read-before-write merge + batas aman `<= 450` kunci agar lolos constraint ukuran daftar, menambahkan concurrency guard (`isFlushingReadSync` / `hasQueuedReadSyncFlush`), serta flushing `{ immediate: true }` saat membuka tanggal atau menandai semua perubahan.
+- **Widget Android `"Couldn't add widget"` & Sync Array GAS Hub (`./android-wrapper/...`)**: Mengganti tag `<View>` tidak didukung `@RemoteView` pada `widget_shift_monthly.xml` menjadi `<FrameLayout>`, menyesuaikan dimensi `shift_monthly_widget_info.xml` ke `4×4` (`250dp × 250dp`), menambahkan `widget_shift_monthly_preview.xml` statis (Januari 2027 Grup C) untuk picker launcher, serta memperbaiki `WidgetShiftParser.buildSnapshotsFromGasPayload` agar mem-parse `schedules` berbentuk `JSONArray` dari GAS Hub (`oldCode`/`newCode` di `logs`).
+- **Pencegahan Notifikasi Ganda Pasca-Ketuk (`./js/app.js`, `./js/state.js`)**: Memperbaiki urutan pemeriksaan `hasNotificationDedupKey` sebelum `recordNotificationDedupKey` di `syncWithGas()` serta menambahkan supresi sementara per NIK + tanggal (`tapdate:{nik}:{dateKey}`, TTL 5 menit) saat notifikasi diketuk agar sync latar belakang tidak memunculkan toast/notifikasi lokal berulang.
+- **Pembersihan Target Lama `_dev_*` di `fcm_targets` (`./js/fcm-service.js`)**: Menambahkan `discoverLegacyDevTargetsToDisable` untuk mendeteksi dan menonaktifkan dokumen target `{nik}_dev_*` yang masih aktif pada perangkat lama saat rekonsiliasi target FCM.
+
+### Added
+- **Tombol `"Tandai Semua Dibaca"` pada Tab Riwayat (`./js/app.js`, `./css/styles.css`)**: Menambahkan toolbar `.history-toolbar` dengan tombol cepat untuk menandai seluruh perubahan bulan aktif sebagai dibaca dan langsung menyinkronkan ke Firestore + Widget.
+- **Ketuk Tanggal Widget Langsung ke Detail (`./android-wrapper/.../ShiftMonthlyWidgetProvider.java`, `MainActivity.java`)**: Setiap sel tanggal pada widget kini mengirim `PendingIntent` unik (`myshift://widget/open?openDate=YYYY-MM-DD` beserta extras); `MainActivity` membaca parameter routing dari `intent.getData()` maupun `intent.getExtras()` untuk membuka modal detail tanggal secara instan.
+- **Validator Wrapper & Otomatisasi CI (`./android-wrapper/scripts/validate-wrapper.mjs`, `./.github/workflows/`)**: Menambahkan skrip validasi XML `@RemoteView`/duplikat/versi + workflow PR `validate-android-wrapper.yml`, serta smart gate `versionCode` & auto-bump `version.json` (`[skip ci]`) pada `build-android-apk.yml`.
+
+### Changed
+- **Penyelarasan `myShift Hub v0.3.1` & Pembersihan Teks Shift (`./js/data.js`, `./js/local-shift-notifier.js`)**: Menyelaraskan `ROLE_FULL_NAME` / `BASE_ROLES_JAN_2027` (`Ast. Supervisor`, `Supervisor`, `Op. DCS 1/2`, `KORLAP`, `Op. Lap. 1/2/3`, `Magang`) dan melengkapi fallback hari libur 2027 (`2027-03-28`, `2027-12-26`), serta membersihkan kata `"Shift"` berulang pada penjelasan sel shift tanpa mengubah `"Status Shift"` maupun label dari Hub.
+- **Routing Multi-Tanggal Service Worker & Bump Versi `v0.8.1` (`./sw.js`, `./manifest.webmanifest`, `./index.html`, `./app.html`)**: Mengarahkan ketukan notifikasi multi-tanggal (`count > 1` / `dates.length > 1` / `openHistory`) ke `openHistory=1`, serta menaikkan versi Web/PWA (`v0.8.1`) dan Android (`0.8.1` / `versionCode: 14`) dengan migrasi aman kunci state dari `v0_8_0`.
+
 ## [0.8.0] (Web/PWA & Android APK `versionCode: 13`) - 2026-12-08
 
 ### Added

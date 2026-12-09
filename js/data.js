@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.0)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.1)
  */
 
-export const APP_VERSION = 'v0.8.0';
+export const APP_VERSION = 'v0.8.1';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -76,10 +76,10 @@ export const MONTH_UPPER_FULL_ID = [
 export const WEEKDAYS_SHORT_ID = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
 
 export const SHIFT_META = {
-  P: { label: 'Pagi', shiftName: 'Shift Pagi', shortName: 'Pagi (P)', hours: '07:00 – 15:00' },
+  P: { label: 'Pagi', shiftName: 'Pagi', shortName: 'Pagi (P)', hours: '07:00 – 15:00' },
   I: { label: 'Lembur Pagi', shiftName: 'Lembur Pagi', shortName: 'Lembur Pagi (I)', hours: '07:00 – 19:00' },
-  S: { label: 'Sore', shiftName: 'Shift Sore', shortName: 'Sore (S)', hours: '15:00 – 23:00' },
-  M: { label: 'Malam', shiftName: 'Shift Malam', shortName: 'Malam (M)', hours: '23:00 – 07:00' },
+  S: { label: 'Sore', shiftName: 'Sore', shortName: 'Sore (S)', hours: '15:00 – 23:00' },
+  M: { label: 'Malam', shiftName: 'Malam', shortName: 'Malam (M)', hours: '23:00 – 07:00' },
   II: { label: 'Lembur Malam', shiftName: 'Lembur Malam', shortName: 'Lembur Malam (II)', hours: '19:00 – 07:00' },
   OFF: { label: 'Libur', shiftName: 'Libur', shortName: 'Libur', hours: 'Tidak bertugas' },
   ND: { label: 'Normal Day', shiftName: 'Normal Day', shortName: 'Normal Day (ND)', hours: '07:00 – 16:00' },
@@ -94,16 +94,17 @@ export const SHIFT_META = {
 };
 
 export const ROLE_FULL_NAME = {
-  SPV: 'Supervisor Shift',
-  'ASS. SPV': 'Assistant Supervisor',
-  'DCS 1': 'DCS 1',
-  'DCS 2': 'DCS 2',
+  SPV: 'Supervisor',
+  'AST. SPV': 'Ast. Supervisor',
+  'ASS. SPV': 'Ast. Supervisor',
+  'DCS 1': 'Op. DCS 1',
+  'DCS 2': 'Op. DCS 2',
   'MGG DCS': 'Magang',
-  KL: 'Koordinator Lapangan',
-  KORLAP: 'Koordinator Lapangan',
-  'LAP 1': 'Lapangan 1',
-  'LAP 2': 'Lapangan 2',
-  'LAP 3': 'Lapangan 3',
+  KL: 'KORLAP',
+  KORLAP: 'KORLAP',
+  'LAP 1': 'Op. Lap. 1',
+  'LAP 2': 'Op. Lap. 2',
+  'LAP 3': 'Op. Lap. 3',
   'MGG LAP': 'Magang',
   MAGANG: 'Magang',
 };
@@ -176,19 +177,21 @@ function extractSubstituteRole(rawRoleInput) {
     return { code: '', label: '' };
   }
   const upper = cleaned.toUpperCase();
-  const expanded = upper
-    .replace(/\bKL\b/g, 'Koordinator Lapangan')
-    .replace(/\bKORLAP\b/g, 'Koordinator Lapangan')
+  const normalized = upper
+    .replace(/\bKOOR(?:DINATOR)?\.?\s*LAPANGAN\b/g, 'KORLAP')
+    .replace(/\bKL\b/g, 'KORLAP')
+    .replace(/\b(?:ASSISTANT|AST\.?|ASS\.?)\s+SUPERVISOR\b/g, 'Ast. Supervisor')
+    .replace(/\b(?:AST|ASS)\.?\s*SPV\b/g, 'Ast. Supervisor')
     .replace(/\s+/g, ' ')
     .trim();
 
   if (/\bKL\b/.test(upper)) {
-    return { code: 'KL', label: expanded };
+    return { code: 'KL', label: normalized };
   }
-  if (/\bKORLAP\b/.test(upper)) {
-    return { code: 'KORLAP', label: expanded };
+  if (/\bKORLAP\b/.test(upper) || /\bKOOR(?:DINATOR)?\.?\s*LAPANGAN\b/.test(upper)) {
+    return { code: 'KORLAP', label: normalized };
   }
-  return { code: upper, label: cleaned };
+  return { code: upper, label: normalized || cleaned };
 }
 
 function buildReadableShiftLabel(code, roleInfo = { code: '', label: '' }) {
@@ -369,8 +372,8 @@ export function parseShiftCell(rawInput) {
       if (roleInfo.label) {
         const badge = isDifferentSwap && !isOvertime ? `${leftCode}/${activeCode}*` : `${activeCode}*`;
         const baseDesc = isDifferentSwap && !isOvertime && targetMeta
-          ? `Tukar shift ke ${targetMeta.shortName}`
-          : targetMeta?.shiftName || `Shift ${activeCode}`;
+          ? `Tukar ke ${targetMeta.shortName}`
+          : targetMeta?.shiftName || activeCode;
         return makeParsedShiftResult({
           rawValue,
           badge,
@@ -392,8 +395,8 @@ export function parseShiftCell(rawInput) {
       if (isDifferentSwap) {
         const badge = `${leftCode}/${activeCode}`;
         const description = targetMeta
-          ? `Tukar shift ke ${targetMeta.shortName}`
-          : `Tukar shift ${leftCode} ke ${activeCode}`;
+          ? `Tukar ke ${targetMeta.shortName}`
+          : `Tukar ${leftCode} ke ${activeCode}`;
         return makeParsedShiftResult({
           rawValue,
           badge,
@@ -474,8 +477,8 @@ export function parseShiftCell(rawInput) {
       rawValue,
       badge: roleInfo.label ? `${baseCode}*` : baseCode,
       description: roleInfo.label
-        ? `${baseMeta?.shiftName || `Shift ${baseCode}`} ${roleInfo.label}`
-        : baseMeta?.shiftName || `Shift ${baseCode}`,
+        ? `${baseMeta?.shiftName || baseCode} ${roleInfo.label}`
+        : baseMeta?.shiftName || baseCode,
       hours: baseMeta?.hours || '-',
       category: baseCode,
       isCustom: true,
@@ -525,6 +528,9 @@ export function formatCleanShiftDescription(badge, rawDescription) {
   const clean = String(rawDescription ?? '')
     .replace(/\s*•\s*/g, ' ')
     .replace(/\bposisi\s+/gi, '')
+    .replace(/\bshift\s+/gi, '')
+    .replace(/\bkoordinator\s+lapangan\b/gi, 'KORLAP')
+    .replace(/\bassistant\s+supervisor\b/gi, 'Ast. Supervisor')
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return '';
@@ -862,36 +868,36 @@ const BASE_GROUP_DAYS_JAN_2027 = {
 };
 
 const BASE_ROLES_JAN_2027 = [
-  { group: 'A', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2170071', name: 'Achmad Ubaidillah' },
-  { group: 'A', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250019', name: 'Alit Ardhy Wijaya' },
-  { group: 'A', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2180233', name: 'Frandika Oktavia N' },
-  { group: 'A', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2170073', name: 'M. Naufal Ilham Trijaya' },
-  { group: 'A', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170080', name: 'M.Rizal Dwi S.' },
-  { group: 'A', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2074847', name: 'Samsul Arfi' },
-  { group: 'A', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2170079', name: 'Yusriel Isza Abdillah Achmad' },
-  { group: 'B', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170076', name: 'Ahmad Oky Adiyaksa' },
-  { group: 'B', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2074854', name: 'Erwin Indra Himawan' },
-  { group: 'B', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2146072', name: 'Humada Alfian Ardiansyah' },
-  { group: 'B', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2180241', name: 'Moch. Faisal Tsani' },
-  { group: 'B', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2170085', name: 'Muhammad Ardhi Wildan' },
-  { group: 'B', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180306', name: 'Nanang Dwi Kurniawan' },
-  { group: 'B', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250035', name: 'Zahid Muhammad Bilal' },
-  { group: 'C', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170074', name: 'Aris Zulfikri' },
-  { group: 'C', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2180174', name: 'Doddy Bagus Bimantoro' },
-  { group: 'C', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2125478', name: 'Dwi Ari Kurniawan' },
-  { group: 'C', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180198', name: 'Fahmy Aziz' },
-  { group: 'C', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2085011', name: "Jainul Ma'arif" },
-  { group: 'C', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2170057', name: 'M. Aulia Fikri' },
-  { group: 'C', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170062', name: 'Nauval Isyraghi' },
-  { group: 'C', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250032', name: 'Wahyu Amar Hafid' },
-  { group: 'D', roleCode: 'DCS 1', roleLabel: 'DCS 1', nik: '2170075', name: 'Andi Ahmad Fadli' },
-  { group: 'D', roleCode: 'SPV', roleLabel: 'Supervisor Shift', nik: '2125486', name: 'Edwin Arif Kristanto' },
-  { group: 'D', roleCode: 'LAP 1', roleLabel: 'Lapangan 1', nik: '2180208', name: 'Khoirul Anam' },
-  { group: 'D', roleCode: 'DCS 2', roleLabel: 'DCS 2', nik: '2170038', name: 'M. Iqbal Harriz Purnomo' },
-  { group: 'D', roleCode: 'LAP 3', roleLabel: 'Lapangan 3', nik: '2250026', name: 'M. Taufik Ramadhan' },
-  { group: 'D', roleCode: 'LAP 2', roleLabel: 'Lapangan 2', nik: '2180204', name: 'Moh. Agung Dwy Prasetiyo' },
-  { group: 'D', roleCode: 'ASS. SPV', roleLabel: 'Assistant Supervisor', nik: '2156347', name: 'Oksi Guntur Wicara' },
-  { group: 'D', roleCode: 'KORLAP', roleLabel: 'Koordinator Lapangan', nik: '2170054', name: 'Ryan Ramadhan Jaka Pratama' },
+  { group: 'A', roleCode: 'LAP 2', roleLabel: 'Op. Lap. 2', nik: '2170071', name: 'Achmad Ubaidillah' },
+  { group: 'A', roleCode: 'LAP 3', roleLabel: 'Op. Lap. 3', nik: '2250019', name: 'Alit Ardhy Wijaya' },
+  { group: 'A', roleCode: 'DCS 1', roleLabel: 'Op. DCS 1', nik: '2180233', name: 'Frandika Oktavia N' },
+  { group: 'A', roleCode: 'LAP 1', roleLabel: 'Op. Lap. 1', nik: '2170073', name: 'M. Naufal Ilham Trijaya' },
+  { group: 'A', roleCode: 'DCS 2', roleLabel: 'Op. DCS 2', nik: '2170080', name: 'M.Rizal Dwi S.' },
+  { group: 'A', roleCode: 'SPV', roleLabel: 'Supervisor', nik: '2074847', name: 'Samsul Arfi' },
+  { group: 'A', roleCode: 'Ast. SPV', roleLabel: 'Ast. Supervisor', nik: '2170079', name: 'Yusriel Isza Abdillah Achmad' },
+  { group: 'B', roleCode: 'KORLAP', roleLabel: 'KORLAP', nik: '2170076', name: 'Ahmad Oky Adiyaksa' },
+  { group: 'B', roleCode: 'SPV', roleLabel: 'Supervisor', nik: '2074854', name: 'Erwin Indra Himawan' },
+  { group: 'B', roleCode: 'Ast. SPV', roleLabel: 'Ast. Supervisor', nik: '2146072', name: 'Humada Alfian Ardiansyah' },
+  { group: 'B', roleCode: 'LAP 1', roleLabel: 'Op. Lap. 1', nik: '2180241', name: 'Moch. Faisal Tsani' },
+  { group: 'B', roleCode: 'DCS 1', roleLabel: 'Op. DCS 1', nik: '2170085', name: 'Muhammad Ardhi Wildan' },
+  { group: 'B', roleCode: 'LAP 2', roleLabel: 'Op. Lap. 2', nik: '2180306', name: 'Nanang Dwi Kurniawan' },
+  { group: 'B', roleCode: 'LAP 3', roleLabel: 'Op. Lap. 3', nik: '2250035', name: 'Zahid Muhammad Bilal' },
+  { group: 'C', roleCode: 'KORLAP', roleLabel: 'KORLAP', nik: '2170074', name: 'Aris Zulfikri' },
+  { group: 'C', roleCode: 'DCS 1', roleLabel: 'Op. DCS 1', nik: '2180174', name: 'Doddy Bagus Bimantoro' },
+  { group: 'C', roleCode: 'Ast. SPV', roleLabel: 'Ast. Supervisor', nik: '2125478', name: 'Dwi Ari Kurniawan' },
+  { group: 'C', roleCode: 'LAP 2', roleLabel: 'Op. Lap. 2', nik: '2180198', name: 'Fahmy Aziz' },
+  { group: 'C', roleCode: 'SPV', roleLabel: 'Supervisor', nik: '2085011', name: "Jainul Ma'arif" },
+  { group: 'C', roleCode: 'LAP 1', roleLabel: 'Op. Lap. 1', nik: '2170057', name: 'M. Aulia Fikri' },
+  { group: 'C', roleCode: 'DCS 2', roleLabel: 'Op. DCS 2', nik: '2170062', name: 'Nauval Isyraghi' },
+  { group: 'C', roleCode: 'LAP 3', roleLabel: 'Op. Lap. 3', nik: '2250032', name: 'Wahyu Amar Hafid' },
+  { group: 'D', roleCode: 'DCS 1', roleLabel: 'Op. DCS 1', nik: '2170075', name: 'Andi Ahmad Fadli' },
+  { group: 'D', roleCode: 'SPV', roleLabel: 'Supervisor', nik: '2125486', name: 'Edwin Arif Kristanto' },
+  { group: 'D', roleCode: 'LAP 1', roleLabel: 'Op. Lap. 1', nik: '2180208', name: 'Khoirul Anam' },
+  { group: 'D', roleCode: 'DCS 2', roleLabel: 'Op. DCS 2', nik: '2170038', name: 'M. Iqbal Harriz Purnomo' },
+  { group: 'D', roleCode: 'LAP 3', roleLabel: 'Op. Lap. 3', nik: '2250026', name: 'M. Taufik Ramadhan' },
+  { group: 'D', roleCode: 'LAP 2', roleLabel: 'Op. Lap. 2', nik: '2180204', name: 'Moh. Agung Dwy Prasetiyo' },
+  { group: 'D', roleCode: 'Ast. SPV', roleLabel: 'Ast. Supervisor', nik: '2156347', name: 'Oksi Guntur Wicara' },
+  { group: 'D', roleCode: 'KORLAP', roleLabel: 'KORLAP', nik: '2170054', name: 'Ryan Ramadhan Jaka Pratama' },
 ];
 
 export const DEFAULT_RAW_HUB_PAYLOAD = {
@@ -1156,6 +1162,7 @@ const NATIONAL_HOLIDAYS_BY_YEAR = {
     { dateKey: '2027-03-10', name: 'Hari Raya Idulfitri 1448 Hijriah (Hari 1)' },
     { dateKey: '2027-03-11', name: 'Hari Raya Idulfitri 1448 Hijriah (Hari 2)' },
     { dateKey: '2027-03-26', name: 'Wafat Yesus Kristus' },
+    { dateKey: '2027-03-28', name: 'Kebangkitan Yesus Kristus (Paskah)' },
     { dateKey: '2027-05-01', name: 'Hari Buruh Internasional' },
     { dateKey: '2027-05-06', name: 'Kenaikan Yesus Kristus' },
     { dateKey: '2027-05-17', name: 'Hari Raya Iduladha 1448 Hijriah' },
@@ -1165,6 +1172,7 @@ const NATIONAL_HOLIDAYS_BY_YEAR = {
     { dateKey: '2027-08-15', name: 'Maulid Nabi Muhammad SAW' },
     { dateKey: '2027-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
     { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
+    { dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' },
   ],
   2028: [
     { dateKey: '2028-01-01', name: 'Tahun Baru 2028 Masehi' },

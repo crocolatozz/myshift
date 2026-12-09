@@ -1,0 +1,77 @@
+name: Validate Android Wrapper (myShift)
+
+on:
+  pull_request:
+    paths:
+      - 'android-wrapper/**'
+      - 'index.html'
+      - 'app.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'version.json'
+      - 'css/**'
+      - 'js/**'
+      - 'assets/**'
+      - '.github/workflows/validate-android-wrapper.yml'
+      - '.github/workflows/build-android-apk.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'android-wrapper/**'
+      - '.github/workflows/validate-android-wrapper.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-wrapper
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: latest
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Validate Android wrapper structure & XML RemoteViews
+        run: node ./scripts/validate-wrapper.mjs
+
+      - name: Install Android wrapper dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Sync web assets & prepare Capacitor Android
+        run: |
+          npm run sync:web
+          npm run cap:prepare
+          npx cap sync android
+
+      - name: Compile Android Java & resources
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew compileDebugJavaWithJavac --no-daemon

@@ -6,9 +6,9 @@
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Sinkronisasi langsung fcm_targets saat ganti personil, dukungan multi-perangkat, dan guard NIK di Service Worker",
-    "Sinkronisasi titik merah riwayat real-time (changelog_read_states/{nik}) dan buka modal detail notifikasi secara instan",
-    "Perbaikan widget kalender 6x7 (tinggi terkunci horizontal, layout header/footer, dan sinkronisasi red dot & ganti personil)",
-    "Pintasan info aplikasi/baterai dan ikon squircle khusus APK Android"
+    "Perbaikan sinkronisasi status baca riwayat (changelog_read_states/{nik}) & tombol Tandai Semua Dibaca",
+    "Fix crash widget Android 6x7 ('Couldn't add widget'), preview statis 4x4, tap tanggal langsung ke detail, & parser array GAS Hub",
+    "Pencegahan notifikasi ganda saat tap notifikasi riwayat & pembersihan target fcm_targets perangkat lama",
+    "Penyelarasan kode jabatan myShift Hub v0.3.1, hari libur 2027, & pembersihan teks shift"
   ]
 }

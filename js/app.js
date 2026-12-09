@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.0)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.1)
  */
 
 import {
@@ -63,12 +63,14 @@ import {
 } from './local-shift-notifier.js';
 import {
   applyThemeAttributes,
+  areDatesRecentlySuppressedFromTap,
   hasNotificationDedupKey,
   isDateChangesUnread,
   loadAppState,
   loadGasCache,
   makeReadKey,
   recordNotificationDedupKey,
+  recordTappedNotificationDates,
   sanitizeGroup,
   saveAppState,
   saveGasCache,
@@ -237,8 +239,20 @@ function hydrateReadStateFromFirestore(nik) {
       if (!state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) return;
       const remoteKeys = Array.isArray(res) ? res : res?.keys;
       mergeRemoteReadKeys(cleanNik, remoteKeys);
+
+      // Pastikan key lokal yang belum tersinkron ke Firestore ikut terkirim ulang
+      const remoteSet = new Set(Array.isArray(remoteKeys) ? remoteKeys : []);
+      const nikPrefix = `${cleanNik}|`;
+      const hasUnsyncedLocalKeys = Object.entries(state.readChangeKeys || {}).some(
+        ([k, v]) => Boolean(v) && (k.startsWith(nikPrefix) || !k.includes('|')) && !remoteSet.has(k)
+      );
+      if (hasUnsyncedLocalKeys) {
+        queueSyncChangelogReadState(cleanNik, state.readChangeKeys, APP_VERSION, { immediate: true });
+      }
     })
-    .catch(() => {});
+    .catch((err) => {
+      console.error('[myShift Sync] Gagal hidrasi status baca dari Firestore:', err?.message || err);
+    });
 }
 
 /* ==========================================================================
@@ -321,9 +335,13 @@ function activateProfileRealtimeAndPush(activeNik, previousNik = '') {
         hydrateReadStateFromFirestore(state.lockedNik);
       }
     }
-  ).catch(() => {});
+  ).catch((err) => {
+    console.error('[myShift Sync] Gagal subscribe status baca:', err?.message || err);
+  });
   hydrateReadStateFromFirestore(cleanNik);
-  flushPendingChangelogReadSync().catch(() => {});
+  flushPendingChangelogReadSync().catch((err) => {
+    console.error('[myShift Sync] Gagal flush antrean status baca:', err?.message || err);
+  });
 }
 
 function syncLocalShiftReminders() {
@@ -718,6 +736,18 @@ function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
     return;
   }
   lastHandledNotifTap = { sig: tapSig, at: now };
+
+  if (target.dedupKey) {
+    recordNotificationDedupKey(target.dedupKey);
+  }
+  if (target.notificationId && target.notificationId !== target.dedupKey) {
+    recordNotificationDedupKey(target.notificationId);
+  }
+  const tappedDates =
+    target.dates.length > 0 ? target.dates : target.dateKey ? [target.dateKey] : [];
+  if (tappedDates.length > 0) {
+    recordTappedNotificationDates(currentPerson.nik, tappedDates);
+  }
 
   const isMulti = target.openHistory || target.count > 1 || target.dates.length > 1;
   activeModal = null;
@@ -1127,9 +1157,63 @@ function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = fals
       readEditsByDate: nextReadMap,
       readChangeKeys: nextReadChangeKeys,
     });
-    queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION);
+    queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
+      immediate: true,
+    }).catch((err) => {
+      console.error('[myShift Sync] Gagal mengirim status baca ke Firestore:', err?.message || err);
+    });
   } else {
     renderModal(person);
+  }
+}
+
+async function markAllMonthlyChangesRead(person) {
+  if (!person) return;
+  const filtered = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
+  if (filtered.length === 0) return;
+
+  const editsByDateCount = {};
+  for (const e of filtered) {
+    editsByDateCount[e.dateKey] = (editsByDateCount[e.dateKey] || 0) + 1;
+  }
+
+  const nextReadMap = { ...(state.readEditsByDate || {}) };
+  const nextReadChangeKeys = { ...(state.readChangeKeys || {}) };
+  let hasChanges = false;
+
+  for (const [dateKey, totalCount] of Object.entries(editsByDateCount)) {
+    const rKey = makeReadKey(person.nik, dateKey);
+    const prevRead = Number(nextReadMap[rKey] || 0);
+    if (totalCount > prevRead) {
+      nextReadMap[rKey] = totalCount;
+      hasChanges = true;
+    }
+  }
+
+  for (const edit of filtered) {
+    if (edit?.dedupKey && !nextReadChangeKeys[edit.dedupKey]) {
+      nextReadChangeKeys[edit.dedupKey] = true;
+      hasChanges = true;
+    }
+  }
+
+  if (!hasChanges) {
+    showToast('info', 'Semua perubahan bulan ini sudah ditandai dibaca.');
+    return;
+  }
+
+  updateState({
+    readEditsByDate: nextReadMap,
+    readChangeKeys: nextReadChangeKeys,
+  });
+
+  const synced = await queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
+    immediate: true,
+  });
+  if (synced) {
+    showToast('success', 'Semua perubahan bulan ini ditandai sudah dibaca.');
+  } else {
+    showToast('info', 'Ditandai dibaca secara lokal — menunggu sinkronisasi jaringan.');
   }
 }
 
@@ -1298,39 +1382,40 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
           ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
           : { count: 0, changedDates: [] };
 
-      if (personDiff.count > 0 && !skipDiffToast) {
+      if (personDiff.count > 0) {
         const notifCopy = formatShiftChangeNotificationCopy(
           personDiff.changedDates,
           activePerson.nik
         );
         if (notifCopy) {
-          showToast('info', notifCopy.body, {
-            dateKey: notifCopy.primaryDateKey,
-            dates: notifCopy.dates,
-            period: notifCopy.period,
-            count: notifCopy.count,
-            openHistory: notifCopy.count > 1,
-            dedupKey: notifCopy.dedupKey,
-            nik: activePerson.nik,
-            actionLabel: 'Lihat',
-          });
-          // Refresh manual tidak boleh memicu notifikasi OS berulang; notifikasi OS otomatis hanya untuk dedupKey baru
-          if (
-            state.notifyOnScheduleChange &&
-            !manual &&
-            (!notifCopy.dedupKey || !hasNotificationDedupKey(notifCopy.dedupKey))
-          ) {
-            if (notifCopy.dedupKey) {
-              recordNotificationDedupKey(notifCopy.dedupKey);
-            }
-            showSystemNotification(notifCopy.title, notifCopy.body, {
+          const alreadyNotifiedOrTapped =
+            (notifCopy.dedupKey && hasNotificationDedupKey(notifCopy.dedupKey)) ||
+            areDatesRecentlySuppressedFromTap(activePerson.nik, notifCopy.dates);
+          if (notifCopy.dedupKey) {
+            recordNotificationDedupKey(notifCopy.dedupKey);
+          }
+          if (!skipDiffToast) {
+            showToast('info', notifCopy.body, {
               dateKey: notifCopy.primaryDateKey,
               dates: notifCopy.dates,
               period: notifCopy.period,
               count: notifCopy.count,
+              openHistory: notifCopy.count > 1,
               dedupKey: notifCopy.dedupKey,
               nik: activePerson.nik,
+              actionLabel: 'Lihat',
             });
+            // Refresh manual & perubahan yang baru saja diketuk tidak memicu notifikasi OS berulang
+            if (state.notifyOnScheduleChange && !manual && !alreadyNotifiedOrTapped) {
+              showSystemNotification(notifCopy.title, notifCopy.body, {
+                dateKey: notifCopy.primaryDateKey,
+                dates: notifCopy.dates,
+                period: notifCopy.period,
+                count: notifCopy.count,
+                dedupKey: notifCopy.dedupKey,
+                nik: activePerson.nik,
+              });
+            }
           }
         }
       } else if (!silent) {
@@ -2125,8 +2210,34 @@ function renderHistoryTab(person) {
     `
     : '';
 
+  const unreadItemsCount = filtered.reduce((acc, item) => {
+    const unread = isDateChangesUnread(
+      state,
+      person.nik,
+      item.dateKey,
+      editsByDate[item.dateKey] || []
+    );
+    return acc + (unread ? 1 : 0);
+  }, 0);
+
+  const historyToolbarHtml =
+    filtered.length > 0 && unreadItemsCount > 0
+      ? `
+        <div class="history-toolbar">
+          <span class="history-toolbar-info">
+            <span class="day-change-dot" style="margin-top:0;"></span>
+            <span>${unreadItemsCount} perubahan belum dibaca</span>
+          </span>
+          <button type="button" id="btn-mark-all-history-read" class="history-mark-all-btn">
+            <span>Tandai Semua Dibaca</span>
+          </button>
+        </div>
+      `
+      : '';
+
   return `
     ${syncBannerHtml}
+    ${historyToolbarHtml}
     ${
       filtered.length === 0
         ? `
@@ -3056,6 +3167,14 @@ appEl.addEventListener('click', (e) => {
     activeModal = { type: 'monthPicker' };
     pushNavEntry();
     renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    return;
+  }
+
+  if (target.closest('#btn-mark-all-history-read')) {
+    const person = getPersonnelByNik(state.lockedNik, hubData);
+    if (person) {
+      markAllMonthlyChangesRead(person);
+    }
     return;
   }
 

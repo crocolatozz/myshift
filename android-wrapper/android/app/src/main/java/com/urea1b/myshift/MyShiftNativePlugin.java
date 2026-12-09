@@ -34,8 +34,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "0.8.0";
-    private static final int FALLBACK_VERSION_CODE = 13;
+    private static final String FALLBACK_VERSION_NAME = "0.8.1";
+    private static final int FALLBACK_VERSION_CODE = 14;
     private static final int MAX_REDIRECTS = 5;
 
     private static final Object PENDING_LOCK = new Object();

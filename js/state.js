@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v0.8.0)
+ * State & LocalStorage Persistence Manager (v0.8.1)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -14,8 +14,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_8_0';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v0_8_1';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v0_8_0',
   'myshift_urea1b_state_v0_7_10',
   'myshift_urea1b_state_v0_7_9',
   'myshift_urea1b_state_v0_7_8',
@@ -42,8 +43,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_8_0';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v0_8_1';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v0_8_0',
   'myshift_urea1b_gas_cache_v0_7_10',
   'myshift_urea1b_gas_cache_v0_7_9',
   'myshift_urea1b_gas_cache_v0_7_8',
@@ -69,12 +71,14 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_8_0';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v0_8_1';
 const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v0_8_0',
   'myshift_urea1b_notif_dedup_v0_7_10',
   'myshift_urea1b_notif_dedup_v0_7_9',
 ];
 const NOTIF_DEDUP_TTL_MS = 7 * 24 * 3600 * 1000;
+const TAP_DATE_SUPPRESS_TTL_MS = 5 * 60 * 1000;
 const NOTIF_DEDUP_MAX_ENTRIES = 120;
 
 export function createDefaultState() {
@@ -298,7 +302,8 @@ function loadNotificationDedupMap() {
     const cleaned = {};
     for (const [key, ts] of Object.entries(parsed)) {
       const tsNum = Number(ts || 0);
-      if (key && tsNum > 0 && now - tsNum < NOTIF_DEDUP_TTL_MS) {
+      const ttl = key.startsWith('tapdate:') ? TAP_DATE_SUPPRESS_TTL_MS : NOTIF_DEDUP_TTL_MS;
+      if (key && tsNum > 0 && now - tsNum < ttl) {
         cleaned[key] = tsNum;
       }
     }
@@ -326,6 +331,34 @@ export function recordNotificationDedupKey(dedupKey) {
   } catch {
     // Abaikan jika storage penuh
   }
+}
+
+export function recordTappedNotificationDates(nik, dateKeys = []) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik || !Array.isArray(dateKeys) || dateKeys.length === 0) return;
+  try {
+    const map = loadNotificationDedupMap();
+    const now = Date.now();
+    for (const rawDate of dateKeys) {
+      const dk = String(rawDate || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+        map[`tapdate:${cleanNik}:${dk}`] = now;
+      }
+    }
+    const entries = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, NOTIF_DEDUP_MAX_ENTRIES);
+    window.localStorage.setItem(NOTIF_DEDUP_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Abaikan jika storage penuh
+  }
+}
+
+export function areDatesRecentlySuppressedFromTap(nik, dateKeys = []) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik || !Array.isArray(dateKeys) || dateKeys.length === 0) return false;
+  const validDates = dateKeys.map((d) => String(d || '').trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (validDates.length === 0) return false;
+  const map = loadNotificationDedupMap();
+  return validDates.every((dk) => Boolean(map[`tapdate:${cleanNik}:${dk}`]));
 }
 
 export function resolveEffectiveTheme(themeMode) {

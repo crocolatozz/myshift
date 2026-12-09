@@ -21,6 +21,7 @@ const CUSTOM_FILES = [
   'app/src/main/java/com/urea1b/myshift/widget/ShiftWidgetSyncWorker.java',
   'app/src/main/java/com/urea1b/myshift/widget/ShiftMonthlyWidgetProvider.java',
   'app/src/main/res/layout/widget_shift_monthly.xml',
+  'app/src/main/res/layout/widget_shift_monthly_preview.xml',
   'app/src/main/res/drawable/ic_stat_myshift.xml',
   'app/src/main/res/drawable/ic_launcher_foreground.xml',
   'app/src/main/res/drawable/splash_icon_dark.xml',

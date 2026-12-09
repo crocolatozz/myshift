@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -156,12 +157,44 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
     private static PendingIntent createOpenAppPendingIntent(Context ctx) {
         Intent intent = new Intent(ctx, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
         return PendingIntent.getActivity(ctx, 100, intent, flags);
+    }
+
+    private static PendingIntent createOpenDatePendingIntent(
+        Context ctx,
+        int requestCode,
+        String dateKey,
+        String activeNik
+    ) {
+        Intent intent = new Intent(ctx, MainActivity.class);
+        intent.setAction(Intent.ACTION_VIEW);
+        Uri.Builder uriBuilder = Uri.parse("myshift://widget/open")
+            .buildUpon()
+            .appendQueryParameter("openDate", dateKey)
+            .appendQueryParameter("dateKey", dateKey)
+            .appendQueryParameter("count", "1");
+        if (activeNik != null && !activeNik.isEmpty()) {
+            uriBuilder.appendQueryParameter("nik", activeNik);
+        }
+        intent.setData(uriBuilder.build());
+        intent.putExtra("openDate", dateKey);
+        intent.putExtra("dateKey", dateKey);
+        intent.putExtra("date", dateKey);
+        intent.putExtra("count", "1");
+        if (activeNik != null && !activeNik.isEmpty()) {
+            intent.putExtra("nik", activeNik);
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getActivity(ctx, requestCode, intent, flags);
     }
 
     private static void updateSingleWidget(Context context, AppWidgetManager manager, int appWidgetId) {
@@ -286,14 +319,21 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 int numId = NUM_IDS[cellIdx];
                 int pillId = PILL_IDS[cellIdx];
                 int dotId = DOT_IDS[cellIdx];
+                int requestCode = 2000 + cellIdx;
 
                 if (cellIdx < firstWeekday) {
                     if (!canShowPrev) {
                         views.setViewVisibility(cellId, View.INVISIBLE);
+                        views.setOnClickPendingIntent(cellId, openAppPi);
                     } else {
                         int prevDay = prevDaysInMonth - firstWeekday + 1 + cellIdx;
                         DayEntry entry = prevDays.get(prevDay);
                         bindAdjacentCell(views, cellId, numId, pillId, dotId, prevDay, entry, isDark, textAdjacent);
+                        String prevDateKey = WidgetShiftParser.makeDateKey(prevYear, prevMonth, prevDay);
+                        views.setOnClickPendingIntent(
+                            cellId,
+                            createOpenDatePendingIntent(context, requestCode, prevDateKey, activeNik)
+                        );
                     }
                 } else if (cellIdx < firstWeekday + daysInMonth) {
                     int dayNum = cellIdx - firstWeekday + 1;
@@ -313,10 +353,23 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         textPrimary,
                         emeraldText
                     );
+                    views.setOnClickPendingIntent(
+                        cellId,
+                        createOpenDatePendingIntent(context, requestCode, cellDateKey, activeNik)
+                    );
                 } else {
                     int nextDay = cellIdx - (firstWeekday + daysInMonth) + 1;
                     DayEntry entry = nextDays.get(nextDay);
                     bindAdjacentCell(views, cellId, numId, pillId, dotId, nextDay, entry, isDark, textAdjacent);
+                    if (nextYear <= WidgetStorage.MAX_YEAR) {
+                        String nextDateKey = WidgetShiftParser.makeDateKey(nextYear, nextMonth, nextDay);
+                        views.setOnClickPendingIntent(
+                            cellId,
+                            createOpenDatePendingIntent(context, requestCode, nextDateKey, activeNik)
+                        );
+                    } else {
+                        views.setOnClickPendingIntent(cellId, openAppPi);
+                    }
                 }
             }
         }

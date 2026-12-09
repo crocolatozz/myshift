@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myshift-urea1b-v0.8.0';
+const CACHE_NAME = 'myshift-urea1b-v0.8.1';
 const MYSHIFT_META_CACHE = 'myshift-meta-v1';
 const ACTIVE_NIK_META_KEY = './__myshift_active_nik__';
 
@@ -7,8 +7,8 @@ const PRECACHE_URLS = [
   './index.html',
   './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.8.0',
-  './css/landing.css?v=0.8.0',
+  './css/styles.css?v=0.8.1',
+  './css/landing.css?v=0.8.1',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
@@ -18,31 +18,31 @@ const PRECACHE_URLS = [
   './js/local-shift-notifier.js',
   './js/landing.js',
   './js/landing-view.js',
-  './assets/icons/icon.svg?v=0.8.0',
-  './assets/icons/icon-dark.svg?v=0.8.0',
-  './assets/icons/urea1b-logo.svg?v=0.8.0',
-  './assets/icons/favicon-32.png?v=0.8.0',
-  './assets/icons/favicon-32-dark.png?v=0.8.0',
-  './assets/icons/icon-192.png?v=0.8.0',
-  './assets/icons/icon-512.png?v=0.8.0',
-  './assets/icons/icon-maskable-512.png?v=0.8.0',
-  './assets/icons/apple-touch-icon.png?v=0.8.0',
-  './assets/previews/monthly-dark.webp?v=0.8.0',
-  './assets/previews/monthly-light.webp?v=0.8.0',
-  './assets/previews/detail-tanggal-dark.webp?v=0.8.0',
-  './assets/previews/detail-tanggal-light.webp?v=0.8.0',
-  './assets/previews/yearly-dark.webp?v=0.8.0',
-  './assets/previews/yearly-light.webp?v=0.8.0',
-  './assets/previews/settings-dark.webp?v=0.8.0',
-  './assets/previews/settings-light.webp?v=0.8.0',
-  './assets/splash/splash-light-1170x2532.png?v=0.8.0',
-  './assets/splash/splash-dark-1170x2532.png?v=0.8.0',
-  './assets/splash/splash-light-1179x2556.png?v=0.8.0',
-  './assets/splash/splash-dark-1179x2556.png?v=0.8.0',
-  './assets/splash/splash-light-1284x2778.png?v=0.8.0',
-  './assets/splash/splash-dark-1284x2778.png?v=0.8.0',
-  './assets/splash/splash-light-1290x2796.png?v=0.8.0',
-  './assets/splash/splash-dark-1290x2796.png?v=0.8.0',
+  './assets/icons/icon.svg?v=0.8.1',
+  './assets/icons/icon-dark.svg?v=0.8.1',
+  './assets/icons/urea1b-logo.svg?v=0.8.1',
+  './assets/icons/favicon-32.png?v=0.8.1',
+  './assets/icons/favicon-32-dark.png?v=0.8.1',
+  './assets/icons/icon-192.png?v=0.8.1',
+  './assets/icons/icon-512.png?v=0.8.1',
+  './assets/icons/icon-maskable-512.png?v=0.8.1',
+  './assets/icons/apple-touch-icon.png?v=0.8.1',
+  './assets/previews/monthly-dark.webp?v=0.8.1',
+  './assets/previews/monthly-light.webp?v=0.8.1',
+  './assets/previews/detail-tanggal-dark.webp?v=0.8.1',
+  './assets/previews/detail-tanggal-light.webp?v=0.8.1',
+  './assets/previews/yearly-dark.webp?v=0.8.1',
+  './assets/previews/yearly-light.webp?v=0.8.1',
+  './assets/previews/settings-dark.webp?v=0.8.1',
+  './assets/previews/settings-light.webp?v=0.8.1',
+  './assets/splash/splash-light-1170x2532.png?v=0.8.1',
+  './assets/splash/splash-dark-1170x2532.png?v=0.8.1',
+  './assets/splash/splash-light-1179x2556.png?v=0.8.1',
+  './assets/splash/splash-dark-1179x2556.png?v=0.8.1',
+  './assets/splash/splash-light-1284x2778.png?v=0.8.1',
+  './assets/splash/splash-dark-1284x2778.png?v=0.8.1',
+  './assets/splash/splash-light-1290x2796.png?v=0.8.1',
+  './assets/splash/splash-dark-1290x2796.png?v=0.8.1',
 ];
 
 const recentPushStamps = new Map();
@@ -194,10 +194,12 @@ function buildTargetUrl(detail) {
   const base = self.registration && self.registration.scope ? self.registration.scope : './';
   const target = new URL('./app.html', base);
   const count = Number(detail?.count || (detail?.dates?.length || 1));
+  const datesLen = Array.isArray(detail?.dates) ? detail.dates.length : 0;
   const primaryDate = String(detail?.dateKey || detail?.date || detail?.dates?.[0] || '').trim();
   const period = String(detail?.period || (primaryDate ? primaryDate.slice(0, 7) : '')).trim();
+  const isMulti = count > 1 || datesLen > 1 || Boolean(detail?.openHistory);
 
-  if (count > 1) {
+  if (isMulti) {
     target.searchParams.set('openHistory', '1');
     if (period) target.searchParams.set('period', period);
     if (primaryDate) target.searchParams.set('date', primaryDate);
@@ -371,8 +373,8 @@ self.addEventListener('push', (event) => {
 
       await self.registration.showNotification(detail.title, {
         body: detail.body,
-        icon: './assets/icons/icon-192.png?v=0.8.0',
-        badge: './assets/icons/favicon-32.png?v=0.8.0',
+        icon: './assets/icons/icon-192.png?v=0.8.1',
+        badge: './assets/icons/favicon-32.png?v=0.8.1',
         tag,
         renotify: false,
         data: {

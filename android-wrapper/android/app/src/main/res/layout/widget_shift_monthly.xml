@@ -18,7 +18,7 @@
         android:orientation="horizontal"
         android:paddingBottom="6dp">
 
-        <View
+        <FrameLayout
             android:layout_width="30dp"
             android:layout_height="30dp" />
 

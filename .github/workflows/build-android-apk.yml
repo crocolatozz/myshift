@@ -2,17 +2,23 @@ name: Build & Publish Android APK (myShift)
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v0.7.2)'
+        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v0.8.1)'
         required: false
         default: ''
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-apk-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-apk:
@@ -24,25 +30,59 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
+      - name: Check Android versionCode gate vs version.json
+        id: gate
+        working-directory: .
+        run: |
+          GRADLE_FILE="android-wrapper/android/app/build.gradle"
+          VERSION_FILE="version.json"
+          GRADLE_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' "$GRADLE_FILE" | head -n1)
+          GRADLE_NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([^"]+)".*/\1/p' "$GRADLE_FILE" | head -n1)
+          REMOTE_CODE=$(node -p "Number(require('./' + '$VERSION_FILE').versionCode || 0)" 2>/dev/null || echo "0")
+
+          echo "gradle_code=${GRADLE_CODE:-0}" >> "$GITHUB_OUTPUT"
+          echo "gradle_name=${GRADLE_NAME:-0.8.1}" >> "$GITHUB_OUTPUT"
+          echo "remote_code=${REMOTE_CODE:-0}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
+            if [ "${GRADLE_CODE:-0}" -le "${REMOTE_CODE:-0}" ]; then
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              echo "Skip build APK: build.gradle versionCode ($GRADLE_CODE) <= version.json ($REMOTE_CODE) pada push main."
+              exit 0
+            fi
+          fi
+
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+          echo "Proceed build APK: event=${{ github.event_name }}, ref=${{ github.ref }}, gradle=$GRADLE_CODE ($GRADLE_NAME), version.json=$REMOTE_CODE"
+
+      - name: Validate Android wrapper before build
+        if: steps.gate.outputs.should_build == 'true'
+        run: node ./scripts/validate-wrapper.mjs
+
       - name: Setup Java 17 (Temurin)
+        if: steps.gate.outputs.should_build == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Android SDK
+        if: steps.gate.outputs.should_build == 'true'
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: latest
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Install Android wrapper dependencies
+        if: steps.gate.outputs.should_build == 'true'
         run: |
           if [ -f package-lock.json ]; then
             npm ci
@@ -51,12 +91,15 @@ jobs:
           fi
 
       - name: Sync static web assets to www
+        if: steps.gate.outputs.should_build == 'true'
         run: npm run sync:web
 
       - name: Prepare Capacitor Android project
+        if: steps.gate.outputs.should_build == 'true'
         run: npm run cap:prepare
 
       - name: Configure google-services.json from secret if provided
+        if: steps.gate.outputs.should_build == 'true'
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -78,6 +121,7 @@ jobs:
           fi
 
       - name: Configure Release Signing Keystore from secret if provided
+        if: steps.gate.outputs.should_build == 'true'
         env:
           MYSHIFT_RELEASE_KEYSTORE_BASE64: ${{ secrets.MYSHIFT_RELEASE_KEYSTORE_BASE64 }}
           MYSHIFT_RELEASE_STORE_PASSWORD: ${{ secrets.MYSHIFT_RELEASE_STORE_PASSWORD }}
@@ -99,9 +143,11 @@ jobs:
           fi
 
       - name: Capacitor sync Android
+        if: steps.gate.outputs.should_build == 'true'
         run: npx cap sync android
 
       - name: Build Android APK
+        if: steps.gate.outputs.should_build == 'true'
         run: |
           chmod +x android/gradlew
           cd android
@@ -118,6 +164,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/myshift-release.jks"
 
       - name: Upload APK build artifact
+        if: steps.gate.outputs.should_build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: myShift-${{ github.ref_name }}-apk
@@ -126,19 +173,20 @@ jobs:
           retention-days: 14
 
       - name: Publish myShift.apk to GitHub Releases
+        if: steps.gate.outputs.should_build == 'true'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.release_tag }}
           REF_NAME: ${{ github.ref_name }}
+          GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
           if [ -n "$TAG_INPUT" ]; then
             RELEASE_TAG="$TAG_INPUT"
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             RELEASE_TAG="$REF_NAME"
           else
-            VER=$(node -p "require('./android-wrapper/package.json').version" 2>/dev/null || echo "0.7.5")
-            RELEASE_TAG="v${VER#v}"
+            RELEASE_TAG="v${GRADLE_NAME#v}"
           fi
 
           APK_PATH="android-wrapper/android/app/build/outputs/apk/myShift.apk"
@@ -149,4 +197,41 @@ jobs:
               --title "myShift $RELEASE_TAG" \
               --notes "Rilis APK Android myShift ($RELEASE_TAG) untuk Schedule Shift Urea 1B." \
               --target "${{ github.sha }}"
+          fi
+
+      - name: Auto-update version.json on main after Release upload
+        if: steps.gate.outputs.should_build == 'true' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
+          GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const code = Number(process.env.GRADLE_CODE || 0);
+            const name = String(process.env.GRADLE_NAME || "").replace(/^v/, "");
+            if (!code || !name) process.exit(0);
+            const current = JSON.parse(fs.readFileSync("version.json", "utf8"));
+            if (Number(current.versionCode || 0) >= code && current.versionName === name) {
+              console.log("version.json sudah terbaru.");
+              process.exit(0);
+            }
+            const next = {
+              ...current,
+              versionCode: code,
+              versionName: name,
+              webVersion: `v${name}`,
+              apkUrl: current.apkUrl || "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+              apkDownloadUrl: "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+              updatedAt: new Date().toISOString()
+            };
+            fs.writeFileSync("version.json", JSON.stringify(next, null, 2) + "\n", "utf8");
+          '
+          if ! git diff --quiet version.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git pull --rebase origin main
+            git add version.json
+            git commit -m "chore(release): bump version.json to v${GRADLE_NAME} (code ${GRADLE_CODE}) [skip ci]"
+            git push origin main
           fi

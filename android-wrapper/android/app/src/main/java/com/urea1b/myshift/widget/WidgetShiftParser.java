@@ -275,8 +275,14 @@ public final class WidgetShiftParser {
                 if (dateKey.length() < 10) continue;
                 dateKey = dateKey.substring(0, 10);
 
-                String oldTok = log.optString("oldValue", log.optString("from", log.optString("before", ""))).trim();
-                String newTok = log.optString("newValue", log.optString("to", log.optString("after", ""))).trim();
+                String oldTok = log.optString(
+                    "oldCode",
+                    log.optString("oldValue", log.optString("from", log.optString("before", "")))
+                ).trim();
+                String newTok = log.optString(
+                    "newCode",
+                    log.optString("newValue", log.optString("to", log.optString("after", "")))
+                ).trim();
                 if (oldTok.equalsIgnoreCase(newTok)) continue;
 
                 String editedAt = log.optString("editedAt", log.optString("timestamp", log.optString("editedAtWib", ""))).trim();
@@ -291,6 +297,73 @@ public final class WidgetShiftParser {
 
         // 3. Kumpulkan jadwal per periode (>= 2027-01)
         String lastSync = formatCompactSync(payload.optString("lastSync", payload.optString("lastSyncFormatted", "")));
+
+        JSONArray schedulesArr = payload.optJSONArray("schedules");
+        if (schedulesArr != null) {
+            for (int i = 0; i < schedulesArr.length(); i++) {
+                JSONObject item = schedulesArr.optJSONObject(i);
+                if (item == null) continue;
+                String sNik = item.optString("nik", "").trim();
+                String sName = normalizeName(item.optString("nama", item.optString("name", "")));
+                boolean match = targetNik.equals(sNik) || (!normTargetName.isEmpty() && normTargetName.equals(sName));
+                if (!match) continue;
+
+                String period = item.optString("period", "").trim();
+                if (period.length() >= 7) {
+                    period = period.substring(0, 7);
+                }
+                if (!period.matches("^\\d{4}-\\d{2}$")) continue;
+                int year = Integer.parseInt(period.substring(0, 4));
+                if (year < WidgetStorage.MIN_YEAR) continue;
+
+                int monthIndex = Integer.parseInt(period.substring(5, 7)) - 1;
+                if (monthIndex < 0 || monthIndex > 11) continue;
+                int daysInMonth = getDaysInMonth(year, monthIndex);
+
+                JSONArray rawDaysArr = item.optJSONArray("days");
+                JSONObject rawDaysObj = rawDaysArr == null ? item.optJSONObject("days") : null;
+                if (rawDaysArr == null && rawDaysObj == null) continue;
+
+                JSONArray daysArr = new JSONArray();
+                for (int d = 1; d <= daysInMonth; d++) {
+                    String rawVal = rawDaysArr != null
+                        ? rawDaysArr.optString(d - 1, "")
+                        : rawDaysObj.optString(String.valueOf(d), "");
+                    ParsedShift parsed = parseCell(rawVal);
+                    String dateKey = makeDateKey(year, monthIndex, d);
+                    boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
+                    try {
+                        JSONObject dayObj = new JSONObject();
+                        dayObj.put("d", d);
+                        dayObj.put("code", parsed.code);
+                        dayObj.put("cat", parsed.category);
+                        dayObj.put("unread", isUnread);
+                        daysArr.put(dayObj);
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                String[] assign = assignByPeriod.get(period);
+                String groupVal = (assign != null && !assign[0].isEmpty())
+                    ? assign[0]
+                    : item.optString("group", item.optString("grup", "")).trim();
+                String roleVal = (assign != null && !assign[1].isEmpty())
+                    ? assign[1]
+                    : item.optString("roleLabel", item.optString("jabatan", item.optString("roleCode", ""))).trim();
+                try {
+                    JSONObject snap = new JSONObject();
+                    snap.put("period", period);
+                    snap.put("published", true);
+                    snap.put("group", groupVal);
+                    snap.put("roleLabel", roleVal);
+                    snap.put("updatedAt", lastSync);
+                    snap.put("days", daysArr);
+                    result.put(period, snap);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
         JSONObject schedulesObj = payload.optJSONObject("schedules");
         if (schedulesObj != null) {
             Iterator<String> periodKeys = schedulesObj.keys();
@@ -307,6 +380,7 @@ public final class WidgetShiftParser {
                 if (rawCells == null) continue;
 
                 int monthIndex = Integer.parseInt(period.substring(5, 7)) - 1;
+                if (monthIndex < 0 || monthIndex > 11) continue;
                 int daysInMonth = getDaysInMonth(year, monthIndex);
                 JSONArray daysArr = new JSONArray();
                 for (int d = 1; d <= daysInMonth; d++) {
