@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.1)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.2)
  */
 
 import {

@@ -1,8 +1,8 @@
-# myShift Android APK (`com.urea1b.myshift` · `v0.8.1` · `versionCode: 14`)
+# myShift Android APK (`com.urea1b.myshift` · `v0.8.2` · `versionCode: 15`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
 - **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, dimensi `4×4` (`250dp × 250dp`) dilengkapi `previewLayout` statis Januari 2027 Grup C, tinggi vertikal terkunci (`resizeMode="horizontal"`), ketuk sel tanggal langsung menuju detail tanggal (`openDate=YYYY-MM-DD`), dukungan parser array `schedules` GAS Hub, serta tema **Carbon Dark** / **Soft Light**.
-- **Splash Screen Carbon Dark Penuh & Ikon Squircle APK**: Menggunakan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) berlatar `#090A0B` dan vektor `splash_icon_dark.xml`, serta ikon launcher adaptif + squircle PNG khusus APK Android (**Light Mode** `#F7F9FC` & **Dark Mode** `#090A0B`, `scale 0.54` aman zona One UI) tanpa mengubah aset PWA.
+- **Splash Screen Carbon Dark Penuh & Ikon APK**: Menggunakan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) berlatar `#090A0B` dan vektor `splash_icon_dark.xml`, ikon launcher adaptif squircle (`Light Mode` `#F7F9FC` & `Dark Mode` `#090A0B`, `scale 0.54` aman zona One UI), serta ikon status bar notifikasi `ic_stat_myshift.xml` monokrom bersih tanpa bingkai squircle luar (selaras `/assets/icons/icon-dark.svg`) tanpa mengubah aset PWA.
 - **Remote Web + Fallback Offline**: `capacitor.config.json` diarahkan ke `https://crocolatozz.github.io/myshift/` (`errorPath: "app.html"`) dengan aset statis cadangan tetap disalin ke `www/`.
 - **Bridge Native (`MyShiftNativePlugin.java` & `MainActivity.java`)**:
   - Menangkap routing notifikasi dan deep-link widget dari `Intent.getData()` URI maupun `Intent.getExtras()` saat cold-start & `onNewIntent`.
@@ -57,7 +57,7 @@ Untuk mengaktifkan **Release Keystore Signing** agar pembaruan APK mendatang bis
 
 > **Catatan Migrasi Debug → Release:** Pengguna yang sebelumnya memasang APK `v0.7.4` bertanda tangan debug perlu melakukan **uninstall satu kali** pada APK debug lama sebelum memasang APK release `v0.8.0` pertama kali; setelah itu semua update berikutnya dapat dipasang langsung menimpa aplikasi lama.
 
-## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.1` / `versionCode: 14`)
+## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.2` / `versionCode: 15`)
 
 1. **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Merender tata letak full-size `4×4` (`250dp × 250dp`) bebas `<View>` (`@RemoteView`-only), dilengkapi `previewLayout` statis Januari 2027 Grup C tanpa `WebView`.
 2. **Grid Kalender 6×7 Ringan & Hemat Baterai**: Tepat 6 baris × 7 kolom (`MIN`–`SAB`); `WorkManager` (`ShiftWidgetSyncWorker`) mendukung payload `schedules` berbentuk array GAS Hub (`myShift Hub v0.3.1`) maupun objek tiap 6 jam dengan constraint `NetworkType.CONNECTED`.

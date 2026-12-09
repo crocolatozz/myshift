@@ -2,6 +2,16 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.2] (Web/PWA & Android APK `versionCode: 15`) - 2026-12-09
+
+### Fixed
+- **Pencegahan Crash Inflate Widget Android & Penguatan Validator (`./android-wrapper/android/app/src/main/res/layout/widget_shift_monthly.xml`, `./android-wrapper/scripts/validate-wrapper.mjs`)**: Memberikan `android:id="@+id/widget_header_spacer"` secara eksplisit pada elemen `<FrameLayout>` spacer header (baris #21–24, bebas `<View>` pemicu `InflateException` di Samsung One UI `HoneySpace`) serta memperketat `./android-wrapper/scripts/validate-wrapper.mjs` untuk memblokir atribut tidak valid `@RemoteView` (`android:onClick`, namespace/atribut `app:*` dan `tools:*`, serta `?attr/` / `?android:attr/`) di seluruh layout `widget_*.xml`.
+- **Formatter Tampilan `ASS` → `Ast. SPV` Khusus `Status Shift` (`./js/data.js`)**: Menambahkan konversi kata utuh berdiri sendiri `\bASS\b` (case-insensitive) menjadi `Ast. SPV` di `formatCleanShiftDescription()` sehingga `Status Shift` seperti `"Lembur Pagi ASS"` tampil bersih sebagai `"Lembur Pagi Ast. SPV"` tanpa menyentuh kata lain (`"ASSISTANT"`), `Data Asli` (`"S/I ASS"`), maupun `Riwayat Perubahan` (`"Data asli: S → S/I ASS"`).
+
+### Changed
+- **Pembaruan Ikon Notifikasi Status Bar Android (`./android-wrapper/android/app/src/main/res/drawable/ic_stat_myshift.xml`)**: Menghapus bingkai squircle luar pada `ic_stat_myshift.xml` dan menggantinya dengan siluet kalender terbuka + 3 tab + 4 pil jadwal + jam sudut kanan bawah monokrom `#FFFFFF` penuh yang proporsional (padding aman ~2.2dp di kanvas `24dp × 24dp`) selaras `/assets/icons/icon-dark.svg`, tanpa mengubah ikon launcher maupun aset PWA.
+- **Bump Versi Terpadu `v0.8.2` (`versionCode: 15`)**: Menaikkan versi Web/PWA (`v0.8.2`) dan wrapper APK Android (`0.8.2` / `versionCode: 15`) beserta migrasi aman seluruh kunci `localStorage` dari `v0_8_1`.
+
 ## [0.8.1] (Web/PWA & Android APK `versionCode: 14`) - 2026-12-09
 
 ### Fixed

@@ -100,6 +100,15 @@ for (const abs of xmlFiles) {
         errors.push(`${rel}: Unsupported RemoteViews tag <${tag}> detected`);
       }
     }
+    if (/\bandroid:onClick\s*=/.test(cleaned)) {
+      errors.push(`${rel}: Unsupported RemoteViews attribute android:onClick detected`);
+    }
+    if (/\b(?:xmlns:app|xmlns:tools|app:[A-Za-z0-9_]+|tools:[A-Za-z0-9_]+)\s*=/.test(cleaned)) {
+      errors.push(`${rel}: Unsupported app:/tools: namespace or attribute in RemoteViews layout`);
+    }
+    if (/\?(?:android:)?attr\//.test(cleaned)) {
+      errors.push(`${rel}: Theme attribute reference ?attr/ is disallowed in RemoteViews widget layout`);
+    }
     if (/#ffffff\b/i.test(content)) {
       errors.push(`${rel}: Pure #ffffff color is disallowed in widget layouts`);
     }
