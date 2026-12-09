@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "0.8.0",
-  "webVersion": "v0.8.0",
+  "versionCode": 14,
+  "versionName": "0.8.1",
+  "webVersion": "v0.8.1",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
@@ -10,5 +10,7 @@
     "Fix crash widget Android 6x7 ('Couldn't add widget'), preview statis 4x4, tap tanggal langsung ke detail, & parser array GAS Hub",
     "Pencegahan notifikasi ganda saat tap notifikasi riwayat & pembersihan target fcm_targets perangkat lama",
     "Penyelarasan kode jabatan myShift Hub v0.3.1, hari libur 2027, & pembersihan teks shift"
-  ]
+  ],
+  "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "updatedAt": "2026-12-09T09:05:36.930Z"
 }
