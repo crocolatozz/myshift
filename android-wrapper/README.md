@@ -1,4 +1,4 @@
-# myShift Android APK (`com.urea1b.myshift` · `v0.8.2` · `versionCode: 15`)
+# myShift Android APK (`com.urea1b.myshift` · `v0.8.3` · `versionCode: 16`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
 - **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, dimensi `4×4` (`250dp × 250dp`) dilengkapi `previewLayout` statis Januari 2027 Grup C, pil shift seragam (`match_parent`) dengan `WidgetShiftParser` yang selaras penuh dengan `parseShiftCell()` aplikasi (`+`, `*`, `4J`, `P/S`, `M/II`), lebar judul bulan terkunci agar `<` / `>` konsisten, tanggal pudar bulan berikutnya, tap tanggal langsung ke `dayDetail`, serta tema **Carbon Dark** / **Soft Light**.
@@ -8,7 +8,7 @@ Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus 
   - Menangkap routing notifikasi dan deep-link widget dari `Intent.getData()` URI maupun `Intent.getExtras()` saat cold-start & `onNewIntent`.
   - Menyediakan `syncWidgetState` (termasuk `readKeys` titik merah belum dibaca) dan `setNativeThemeMode` untuk menyinkronkan profil aktif, tema, titik perubahan belum dibaca, dan snapshot jadwal ke widget native Android.
   - Menyediakan diagnostik & pintasan langsung ke **Info Aplikasi (Baterai)** (`ACTION_APPLICATION_DETAILS_SETTINGS`) dan setelan notifikasi sistem.
-  - Menyediakan `getAppVersionInfo` (tampil di `Tentang Aplikasi` format `v0.8.2  ·  build 15`), pemeriksaan update beranimasi via `./version.json`, serta pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`).
+  - Menyediakan `getAppVersionInfo` (tampil di `Tentang Aplikasi` format `v0.8.3 · build 16`), pemeriksaan update beranimasi via `./version.json`, serta pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`).
 - **Kanal Notifikasi & Pengingat**: Kanal `myshift_schedule_alerts` (`IMPORTANCE_HIGH`) untuk info perubahan jadwal real-time serta `myshift-shift-reminders` untuk pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`).
 
 ## Kebijakan Siklus Rilis (Web/PWA vs APK)
@@ -57,7 +57,7 @@ Untuk mengaktifkan **Release Keystore Signing** agar pembaruan APK mendatang bis
 
 > **Catatan Migrasi Debug → Release:** Pengguna yang sebelumnya memasang APK `v0.7.4` bertanda tangan debug perlu melakukan **uninstall satu kali** pada APK debug lama sebelum memasang APK release `v0.8.0` pertama kali; setelah itu semua update berikutnya dapat dipasang langsung menimpa aplikasi lama.
 
-## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.2` / `versionCode: 15`)
+## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.3` / `versionCode: 16`)
 
 1. **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Merender tata letak full-size `4×4` (`250dp × 250dp`) bebas `<View>` (`@RemoteView`-only), dilengkapi `previewLayout` statis Januari 2027 Grup C tanpa `WebView`.
 2. **Grid Kalender 6×7 Ringan & Hemat Baterai**: Tepat 6 baris × 7 kolom (`MIN`–`SAB`); `WorkManager` (`ShiftWidgetSyncWorker`) mendukung payload `schedules` berbentuk array GAS Hub (`myShift Hub v0.3.1`) maupun objek tiap 6 jam dengan constraint `NetworkType.CONNECTED`.

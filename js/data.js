@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.2)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.3)
  */
 
-export const APP_VERSION = 'v0.8.2';
+export const APP_VERSION = 'v0.8.3';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -95,16 +95,27 @@ export const SHIFT_META = {
 
 export const ROLE_FULL_NAME = {
   SPV: 'Supervisor',
+  SUPERVISOR: 'Supervisor',
   'AST. SPV': 'Ast. Supervisor',
   'ASS. SPV': 'Ast. Supervisor',
+  ASS: 'Ast. Supervisor',
+  'AST. SUPERVISOR': 'Ast. Supervisor',
+  'ASSISTANT SUPERVISOR': 'Ast. Supervisor',
   'DCS 1': 'Op. DCS 1',
+  'DCS I': 'Op. DCS 1',
   'DCS 2': 'Op. DCS 2',
+  'DCS II': 'Op. DCS 2',
   'MGG DCS': 'Magang',
   KL: 'KORLAP',
   KORLAP: 'KORLAP',
+  'KOORDINATOR LAPANGAN': 'KORLAP',
+  'KOOR. LAPANGAN': 'KORLAP',
   'LAP 1': 'Op. Lap. 1',
+  'OPERATOR 1': 'Op. Lap. 1',
   'LAP 2': 'Op. Lap. 2',
+  'OPERATOR 2': 'Op. Lap. 2',
   'LAP 3': 'Op. Lap. 3',
+  'OPERATOR 3': 'Op. Lap. 3',
   'MGG LAP': 'Magang',
   MAGANG: 'Magang',
 };
@@ -132,7 +143,18 @@ export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
     return 'Magang';
   }
   if (rawLabel) return rawLabel;
-  return ROLE_FULL_NAME[normCode] || normCode || 'Posisi belum tersedia';
+  if (ROLE_FULL_NAME[normCode]) return ROLE_FULL_NAME[normCode];
+  if (normCode.startsWith('ASSISTANT SUPERVISOR') || normCode.startsWith('AST. SUPERVISOR')) {
+    return 'Ast. Supervisor';
+  }
+  if (normCode.startsWith('SUPERVISOR')) return 'Supervisor';
+  if (normCode.includes('DCS II') || normCode.includes('DCS 2')) return 'Op. DCS 2';
+  if (normCode.includes('DCS I') || normCode.includes('DCS 1')) return 'Op. DCS 1';
+  if (normCode.includes('KOORDINATOR LAPANGAN') || normCode.includes('KOOR. LAPANGAN')) return 'KORLAP';
+  if (normCode.includes('LAP 1') || normCode.includes('OPERATOR 1')) return 'Op. Lap. 1';
+  if (normCode.includes('LAP 2') || normCode.includes('OPERATOR 2')) return 'Op. Lap. 2';
+  if (normCode.includes('LAP 3') || normCode.includes('OPERATOR 3')) return 'Op. Lap. 3';
+  return normCode || 'Posisi belum tersedia';
 }
 
 /* ==========================================================================
@@ -165,8 +187,8 @@ function cleanPositionLabel(rawPos) {
   return String(rawPos ?? '')
     .trim()
     .replace(/^posisi\s+/i, '')
-    .replace(/^[:\-•()\[\]]+\s*/, '')
-    .replace(/[()\[\]]+$/g, '')
+    .replace(/^[:\-•()\[\]*]+\s*/, '')
+    .replace(/[()\[\]*]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -244,7 +266,7 @@ function makeParsedShiftResult({
 
 export function parseShiftCell(rawInput) {
   const rawValue = String(rawInput ?? '').trim();
-  if (!rawValue) {
+  if (!rawValue || rawValue === '-' || rawValue === '—') {
     return makeParsedShiftResult({
       rawValue: '',
       badge: null,
@@ -258,7 +280,27 @@ export function parseShiftCell(rawInput) {
 
   const upper = rawValue.toUpperCase().replace(/\s+/g, ' ').trim();
 
-  // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS"
+  // 0. Jika sudah berupa kode + (mis. "P+", "M+"), pertahankan kategori warna shift asalnya
+  const plusMatch = upper.match(/^(II|I|P|S|M)\+$/);
+  if (plusMatch) {
+    const baseCode = plusMatch[1];
+    const baseMeta = SHIFT_META[baseCode];
+    return makeParsedShiftResult({
+      rawValue,
+      badge: `${baseCode}+`,
+      description: `${baseMeta?.shiftName || baseCode} (+4 Jam)`,
+      hours: baseMeta?.hours ? `${baseMeta.hours} (+4 Jam)` : '+4 Jam',
+      category: baseCode,
+      isCustom: true,
+      baseCode,
+      activeCode: baseCode,
+      overtimeType: '4J',
+      isOvertime: true,
+      readableLabel: `${baseMeta?.shiftName || baseCode} (+4 Jam)`,
+    });
+  }
+
+  // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS" & "4J KL"
   const fourHourPattern = /(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/i;
   if (fourHourPattern.test(upper)) {
     const leadMatch = upper.match(
@@ -311,9 +353,10 @@ export function parseShiftCell(rawInput) {
     const leftMatch = leftRaw.match(/^(II|I|P|S|M|OFF)$/);
     const leftCode = leftMatch ? leftMatch[1] : '';
 
-    // Toleransi spasi, tanda hubung '-', dan tanda kurung '()' pada segmen kanan
+    // Toleransi spasi, bintang '*', tanda hubung '-', dan tanda kurung '()' pada segmen kanan
+    const rightHasStar = rightRaw.includes('*');
     const rightScan = rightRaw
-      .replace(/[()\[\]\-–—_]+/g, ' ')
+      .replace(/[*()\[\]\-–—_]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -369,7 +412,7 @@ export function parseShiftCell(rawInput) {
       const isOvertime = overtimeType === 'I' || overtimeType === 'II';
       const isDifferentSwap = Boolean(leftCode && leftCode !== activeCode);
 
-      if (roleInfo.label) {
+      if (roleInfo.label || rightHasStar) {
         const badge = isDifferentSwap && !isOvertime ? `${leftCode}/${activeCode}*` : `${activeCode}*`;
         const baseDesc = isDifferentSwap && !isOvertime && targetMeta
           ? `Tukar ke ${targetMeta.shortName}`
@@ -377,7 +420,7 @@ export function parseShiftCell(rawInput) {
         return makeParsedShiftResult({
           rawValue,
           badge,
-          description: `${baseDesc} ${roleInfo.label}`.trim(),
+          description: roleInfo.label ? `${baseDesc} ${roleInfo.label}`.trim() : baseDesc,
           hours: targetMeta?.hours || SHIFT_META[leftCode]?.hours || '-',
           category: activeCode,
           isCustom: true,
@@ -462,20 +505,21 @@ export function parseShiftCell(rawInput) {
     });
   }
 
-  // 4. Cek alih tugas / lembur posisi tanpa garis miring: misal "II DCS 2", "I OP 2", "M SPV", "II-KL", "II(DCS 2)"
-  const roleOverrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()]+)(.+)$/);
+  // 4. Cek alih tugas / lembur posisi tanpa garis miring: misal "II DCS 2", "P ASS", "II*KORLAP", "P*"
+  const roleOverrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()*]+)(.*)$/);
   if (roleOverrideMatch) {
     const baseCode = roleOverrideMatch[1];
-    const cleanTail = roleOverrideMatch[2]
-      .replace(/[()\[\]\-–—_]+/g, ' ')
+    const cleanTail = (roleOverrideMatch[2] || '')
+      .replace(/[*()\[\]\-–—_]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     const roleInfo = extractSubstituteRole(cleanTail);
+    const hasStar = Boolean(roleInfo.label) || upper.includes('*');
     const baseMeta = SHIFT_META[baseCode];
     const isOt = baseCode === 'I' || baseCode === 'II';
     return makeParsedShiftResult({
       rawValue,
-      badge: roleInfo.label ? `${baseCode}*` : baseCode,
+      badge: hasStar ? `${baseCode}*` : baseCode,
       description: roleInfo.label
         ? `${baseMeta?.shiftName || baseCode} ${roleInfo.label}`
         : baseMeta?.shiftName || baseCode,

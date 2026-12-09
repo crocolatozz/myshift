@@ -2,6 +2,19 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.3] (Web/PWA & Android APK `versionCode: 16`) - 2026-12-09
+
+### Added
+- **Fixture Uji Silang Parser JS & Java (`./tests/shift-parser-fixtures.json`, `./tests/verify-parser-parity.mjs`)**: Menambahkan *shared JSON test fixture* serta skrip pengujian otomatis lintas `parseShiftCell()`/`resolveRoleLabel()` di `./js/data.js` dan `WidgetShiftParser.parseCell()`/`resolveRoleDisplay()` di widget Android, yang ikut dijalankan pada workflow CI `validate-android-wrapper.yml` dan `build-android-apk.yml`.
+
+### Fixed
+- **Reliabilitas Pembuatan GitHub Release & Auto-Update `version.json` (`./.github/workflows/build-android-apk.yml`)**: Memperbaiki alur publish GitHub Release agar aman baik pada pemicu `push` maupun `workflow_dispatch` (termasuk penanganan tag yang sudah ada di remote, pembersihan flag `--draft`, penandaan `--latest`, serta pembersihan artefak sinkronisasi sementara sebelum `git rebase` dan *push retry* untuk pembaruan `/version.json`).
+- **Sinkronisasi Penuh Parser Shift & Jabatan (`./js/data.js`, `./android-wrapper/.../WidgetShiftParser.java`)**: Menyelaraskan kasus tepi `parseShiftCell()` untuk sel `"-"`/`"—"`, badge `+` langsung (`P+`, `M+`), segmen `/` bertanda `*` (`S/I*ASS`, `P/S*`), dan posisi pengganti tanpa garis miring (`P*`, `II*KORLAP`), sekaligus menyamakan pemetaan lengkap `ROLE_FULL_NAME` dan `resolveRoleDisplay()` mengikuti `myShift Hub v0.3.1` (`ASSISTANT SUPERVISOR`, `SUPERVISOR`, `KOORDINATOR LAPANGAN`, `OPERATOR 1–3`).
+- **Perapian Spasi Label Versi APK (`./js/app.js`)**: Merapikan format tampilan baris **Versi APK** di kartu `Tentang Aplikasi` tab `Pengaturan` (khusus APK native) dari spasi ganda berlebih menjadi satu spasi normal di sekitar titik tengah (`v0.8.3 · build 16`), sambil mempertahankan spasi *footer* widget tanpa regresi.
+
+### Changed
+- **Bump Versi Terpadu `v0.8.3` (`versionCode: 16`)**: Menaikkan versi Web/PWA (`v0.8.3`), cache Service Worker (`myshift-urea1b-v0.8.3`), serta wrapper APK Android (`0.8.3` / `versionCode: 16`) lengkap dengan migrasi aman seluruh kunci `localStorage` dari `v0_8_2`.
+
 ## [0.8.2] (Web/PWA & Android APK `versionCode: 15`) - 2026-12-09
 
 ### Added

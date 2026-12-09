@@ -64,9 +64,11 @@ jobs:
           echo "should_build=true" >> "$GITHUB_OUTPUT"
           echo "Proceed build APK: event=${{ github.event_name }}, ref=${{ github.ref }}, gradle=$GRADLE_CODE ($GRADLE_NAME), version.json=$REMOTE_CODE"
 
-      - name: Validate Android wrapper before build
+      - name: Validate Android wrapper & parser parity before build
         if: steps.gate.outputs.should_build == 'true'
-        run: node ./scripts/validate-wrapper.mjs
+        run: |
+          node ./scripts/validate-wrapper.mjs
+          node ../tests/verify-parser-parity.mjs
 
       - name: Setup Java 17 (Temurin)
         if: steps.gate.outputs.should_build == 'true'
@@ -184,8 +186,13 @@ jobs:
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
           set -e
-          if [ -n "$TAG_INPUT" ]; then
-            RELEASE_TAG="$TAG_INPUT"
+          TAG_INPUT_TRIMMED="$(printf '%s' "$TAG_INPUT" | xargs)"
+          if [ -n "$TAG_INPUT_TRIMMED" ]; then
+            if printf '%s' "$TAG_INPUT_TRIMMED" | grep -Eq '^[0-9]+\.[0-9]+'; then
+              RELEASE_TAG="v${TAG_INPUT_TRIMMED}"
+            else
+              RELEASE_TAG="$TAG_INPUT_TRIMMED"
+            fi
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             RELEASE_TAG="$REF_NAME"
           else
@@ -193,23 +200,53 @@ jobs:
           fi
 
           APK_PATH="android-wrapper/android/app/build/outputs/apk/myShift.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Berkas APK tidak ditemukan di $APK_PATH"
+            exit 1
+          fi
+
+          echo "Mempublikasikan $APK_PATH ke GitHub Release tag $RELEASE_TAG..."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG sudah ada; mengunggah ulang myShift.apk (--clobber)..."
             gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
-          else
+            gh release edit "$RELEASE_TAG" --draft=false --latest || true
+          elif git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Tag $RELEASE_TAG sudah ada di remote; membuat GitHub Release pada tag tersebut..."
             gh release create "$RELEASE_TAG" "$APK_PATH" \
               --title "myShift $RELEASE_TAG" \
               --notes "Rilis APK Android myShift ($RELEASE_TAG) untuk Schedule Shift Urea 1B." \
-              --target "${{ github.sha }}"
+              --latest
+          else
+            echo "Membuat GitHub Release baru $RELEASE_TAG pada commit ${GITHUB_SHA}..."
+            gh release create "$RELEASE_TAG" "$APK_PATH" \
+              --title "myShift $RELEASE_TAG" \
+              --notes "Rilis APK Android myShift ($RELEASE_TAG) untuk Schedule Shift Urea 1B." \
+              --target "${GITHUB_SHA}" \
+              --latest
           fi
 
       - name: Auto-update version.json on main after Release upload
-        if: steps.gate.outputs.should_build == 'true' && github.ref == 'refs/heads/main'
+        if: steps.gate.outputs.should_build == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         working-directory: .
         env:
           GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
           set -e
+          # Bersihkan hasil sinkronisasi sementara (android-wrapper/www, dll.) sebelum pull/rebase ke origin/main
+          git checkout -- .
+          git clean -fd android-wrapper/www android-wrapper/android/app/src/main/assets || true
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin main
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            git rebase origin/main
+          else
+            git checkout -B main origin/main
+          fi
+
           node -e '
             const fs = require("node:fs");
             const code = Number(process.env.GRADLE_CODE || 0);
@@ -217,7 +254,7 @@ jobs:
             if (!code || !name) process.exit(0);
             const current = JSON.parse(fs.readFileSync("version.json", "utf8"));
             if (Number(current.versionCode || 0) >= code && current.versionName === name) {
-              console.log("version.json sudah terbaru.");
+              console.log("version.json sudah terbaru (" + name + " / code " + code + ").");
               process.exit(0);
             }
             const next = {
@@ -233,21 +270,19 @@ jobs:
           '
 
           if ! git diff --quiet version.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-            # Simpan sementara perubahan untracked/unstaged hasil sync agar rebase tidak exit 128
-            STASH_REF=$(git stash push --include-untracked -m "pre-version-rebase" | head -n1 || true)
-            git fetch origin main
-            git rebase origin/main
-
-            if printf '%s' "$STASH_REF" | grep -vq "No local changes to save"; then
-              git stash pop || true
-            fi
-
             git add version.json
-            if ! git diff --cached --quiet; then
-              git commit -m "chore(release): bump version.json to v${GRADLE_NAME} (code ${GRADLE_CODE}) [skip ci]"
-              git push origin HEAD:main
-            fi
+            git commit -m "chore(release): bump version.json to v${GRADLE_NAME#v} (code ${GRADLE_CODE}) [skip ci]"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                echo "version.json berhasil di-commit & push ke main."
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::Gagal push pembaruan version.json ke origin/main setelah 3 percobaan."
+                exit 1
+              fi
+              git pull --rebase origin main
+            done
+          else
+            echo "Tidak ada perubahan pada version.json."
           fi

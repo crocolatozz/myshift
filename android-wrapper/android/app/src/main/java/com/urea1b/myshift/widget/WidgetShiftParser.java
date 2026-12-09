@@ -155,16 +155,28 @@ public final class WidgetShiftParser {
         if (!label.isEmpty()) {
             return label;
         }
-        if ("SPV".equals(code)) return "Supervisor";
-        if ("AST. SPV".equals(code) || "ASS. SPV".equals(code) || "ASS".equals(code) || "AST. SUPERVISOR".equals(code)) {
+        if ("SPV".equals(code) || "SUPERVISOR".equals(code)) return "Supervisor";
+        if ("AST. SPV".equals(code) || "ASS. SPV".equals(code) || "ASS".equals(code) ||
+            "AST. SUPERVISOR".equals(code) || "ASSISTANT SUPERVISOR".equals(code)) {
             return "Ast. Supervisor";
         }
-        if ("DCS 1".equals(code)) return "Op. DCS 1";
-        if ("DCS 2".equals(code)) return "Op. DCS 2";
-        if ("KL".equals(code) || "KORLAP".equals(code)) return "KORLAP";
-        if ("LAP 1".equals(code)) return "Op. Lap. 1";
-        if ("LAP 2".equals(code)) return "Op. Lap. 2";
-        if ("LAP 3".equals(code)) return "Op. Lap. 3";
+        if ("DCS 1".equals(code) || "DCS I".equals(code)) return "Op. DCS 1";
+        if ("DCS 2".equals(code) || "DCS II".equals(code)) return "Op. DCS 2";
+        if ("KL".equals(code) || "KORLAP".equals(code) ||
+            "KOORDINATOR LAPANGAN".equals(code) || "KOOR. LAPANGAN".equals(code)) {
+            return "KORLAP";
+        }
+        if ("LAP 1".equals(code) || "OPERATOR 1".equals(code)) return "Op. Lap. 1";
+        if ("LAP 2".equals(code) || "OPERATOR 2".equals(code)) return "Op. Lap. 2";
+        if ("LAP 3".equals(code) || "OPERATOR 3".equals(code)) return "Op. Lap. 3";
+        if (code.startsWith("ASSISTANT SUPERVISOR") || code.startsWith("AST. SUPERVISOR")) return "Ast. Supervisor";
+        if (code.startsWith("SUPERVISOR")) return "Supervisor";
+        if (code.contains("DCS II") || code.contains("DCS 2")) return "Op. DCS 2";
+        if (code.contains("DCS I") || code.contains("DCS 1")) return "Op. DCS 1";
+        if (code.contains("KOORDINATOR LAPANGAN") || code.contains("KOOR. LAPANGAN")) return "KORLAP";
+        if (code.contains("LAP 1") || code.contains("OPERATOR 1")) return "Op. Lap. 1";
+        if (code.contains("LAP 2") || code.contains("OPERATOR 2")) return "Op. Lap. 2";
+        if (code.contains("LAP 3") || code.contains("OPERATOR 3")) return "Op. Lap. 3";
         return code;
     }
 

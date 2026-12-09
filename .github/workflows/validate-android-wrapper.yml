@@ -11,6 +11,7 @@ on:
       - 'version.json'
       - 'css/**'
       - 'js/**'
+      - 'tests/**'
       - 'assets/**'
       - '.github/workflows/validate-android-wrapper.yml'
       - '.github/workflows/build-android-apk.yml'
@@ -19,6 +20,7 @@ on:
       - main
     paths:
       - 'android-wrapper/**'
+      - 'tests/**'
       - '.github/workflows/validate-android-wrapper.yml'
   workflow_dispatch:
 
@@ -53,8 +55,10 @@ jobs:
           cmdline-tools-version: latest
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Validate Android wrapper structure & XML RemoteViews
-        run: node ./scripts/validate-wrapper.mjs
+      - name: Validate Android wrapper structure, XML RemoteViews & parser parity
+        run: |
+          node ./scripts/validate-wrapper.mjs
+          node ../tests/verify-parser-parity.mjs
 
       - name: Install Android wrapper dependencies
         run: |

@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.2)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.3)
  */
 
 import {
@@ -576,7 +576,7 @@ function formatNativeApkVersionLabel(info) {
   if (!cleanName || !code) {
     return 'Memuat...';
   }
-  return `v${cleanName}\u00A0\u00A0·\u00A0\u00A0build ${code}`;
+  return `v${cleanName} · build ${code}`;
 }
 
 async function refreshAndroidDiagnostics() {
@@ -625,8 +625,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.8.0',
-    badge: './assets/icons/favicon-32.png?v=0.8.0',
+    icon: './assets/icons/icon-192.png?v=0.8.3',
+    badge: './assets/icons/favicon-32.png?v=0.8.3',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -1779,7 +1779,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.8.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.8.3" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
