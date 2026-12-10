@@ -34,8 +34,6 @@ const CUSTOM_FILES = [
   'app/src/main/res/drawable/widget_bg_light.xml',
   'app/src/main/res/drawable/widget_btn_bg_dark.xml',
   'app/src/main/res/drawable/widget_btn_bg_light.xml',
-  'app/src/main/res/drawable/widget_cell_dark.xml',
-  'app/src/main/res/drawable/widget_cell_light.xml',
   'app/src/main/res/drawable/widget_cell_today_dark.xml',
   'app/src/main/res/drawable/widget_cell_today_light.xml',
   'app/src/main/res/drawable/widget_dot_unread.xml',

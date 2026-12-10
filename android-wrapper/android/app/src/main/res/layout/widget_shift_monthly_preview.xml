@@ -4,17 +4,17 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_dark"
     android:orientation="vertical"
-    android:paddingBottom="7dp"
+    android:paddingBottom="6dp"
     android:paddingLeft="10dp"
     android:paddingRight="10dp"
-    android:paddingTop="7dp">
+    android:paddingTop="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingBottom="6dp">
+        android:paddingBottom="5dp">
 
         <ImageView
             android:layout_width="32dp"
@@ -54,8 +54,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingBottom="4dp"
-        android:paddingTop="1dp">
+        android:paddingBottom="3dp"
+        android:paddingTop="0dp">
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -150,13 +150,13 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp"
+                android:visibility="invisible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -171,32 +171,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
                     android:paddingTop="2dp"
                     android:text=""
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="invisible" />
+                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp"
+                android:visibility="invisible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -211,32 +211,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
                     android:paddingTop="2dp"
                     android:text=""
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="invisible" />
+                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp"
+                android:visibility="invisible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -251,32 +251,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
                     android:paddingTop="2dp"
                     android:text=""
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="invisible" />
+                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp"
+                android:visibility="invisible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -291,32 +291,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
                     android:paddingTop="2dp"
                     android:text=""
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="invisible" />
+                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp"
+                android:visibility="invisible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -331,32 +331,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
                     android:paddingTop="2dp"
                     android:text=""
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="invisible" />
+                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@drawable/widget_cell_today_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -387,6 +387,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -394,7 +395,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -408,13 +409,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -445,6 +445,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -452,7 +453,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -473,13 +474,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -510,6 +510,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -517,7 +518,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -531,13 +532,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -568,6 +568,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -575,7 +576,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -589,13 +590,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -626,6 +626,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -633,7 +634,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -647,13 +648,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -684,6 +684,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -691,7 +692,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -705,13 +706,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -742,6 +742,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -749,7 +750,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -763,13 +764,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -800,6 +800,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -807,7 +808,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -821,13 +822,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -858,6 +858,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -865,7 +866,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -886,13 +887,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -923,6 +923,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -930,7 +931,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -944,13 +945,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -981,6 +981,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -988,7 +989,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1002,13 +1003,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1039,6 +1039,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1046,7 +1047,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1060,13 +1061,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1097,6 +1097,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1104,7 +1105,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1118,13 +1119,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1155,6 +1155,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1162,7 +1163,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1176,13 +1177,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1213,6 +1213,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1220,7 +1221,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1234,13 +1235,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1271,6 +1271,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1278,7 +1279,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1299,13 +1300,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1336,6 +1336,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1343,7 +1344,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1357,13 +1358,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1394,6 +1394,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1401,7 +1402,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1415,13 +1416,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1452,6 +1452,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1459,7 +1460,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1473,13 +1474,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1510,6 +1510,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1517,7 +1518,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1531,13 +1532,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1568,6 +1568,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1575,7 +1576,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1589,13 +1590,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1626,6 +1626,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1633,7 +1634,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1647,13 +1648,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1684,6 +1684,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1691,7 +1692,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1712,13 +1713,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1749,6 +1749,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1756,7 +1757,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1770,13 +1771,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1807,6 +1807,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1814,7 +1815,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1828,13 +1829,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1865,6 +1865,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1872,7 +1873,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1886,13 +1887,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1923,6 +1923,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1930,7 +1931,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1944,13 +1945,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -1981,6 +1981,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -1988,7 +1989,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2002,13 +2003,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2039,6 +2039,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2046,7 +2047,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2060,13 +2061,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2097,6 +2097,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2104,7 +2105,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2125,13 +2126,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2162,6 +2162,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2169,7 +2170,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2183,13 +2184,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2220,6 +2220,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2227,7 +2228,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2241,13 +2242,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2278,6 +2278,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2285,7 +2286,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2299,13 +2300,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2336,6 +2336,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2343,7 +2344,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2357,13 +2358,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2394,6 +2394,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2401,7 +2402,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2415,13 +2416,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2452,6 +2452,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2459,7 +2460,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2473,13 +2474,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_cell_dark"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1dp"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
-                android:paddingTop="1dp">
+                android:paddingTop="1.5dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -2510,6 +2510,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="end"
                     android:fontFamily="monospace"
@@ -2517,7 +2518,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="24dp"
+                    android:minHeight="27dp"
                     android:paddingBottom="2dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"

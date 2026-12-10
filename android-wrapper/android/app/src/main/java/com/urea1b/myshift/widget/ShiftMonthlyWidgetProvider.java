@@ -342,7 +342,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
             int daysInMonth = WidgetShiftParser.getDaysInMonth(year, monthIndex);
             int[] wibNow = WidgetShiftParser.getWibToday();
             String todayDateKey = WidgetShiftParser.makeDateKey(wibNow[0], wibNow[1], wibNow[2]);
-            int defaultCellBg = isDark ? R.drawable.widget_cell_dark : R.drawable.widget_cell_light;
 
             for (int cellIdx = 0; cellIdx < 42; cellIdx++) {
                 int cellId = CELL_IDS[cellIdx];
@@ -353,11 +352,8 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
                 if (cellIdx < firstWeekday) {
                     if (!canShowPrev) {
-                        views.setViewVisibility(cellId, View.VISIBLE);
-                        views.setInt(cellId, "setBackgroundResource", defaultCellBg);
-                        views.setTextViewText(numId, "");
-                        views.setViewVisibility(dotId, View.GONE);
-                        views.setViewVisibility(pillId, View.INVISIBLE);
+                        views.setViewVisibility(cellId, View.INVISIBLE);
+                        views.setInt(cellId, "setBackgroundResource", 0);
                         views.setOnClickPendingIntent(cellId, openAppPi);
                     } else {
                         int prevDay = prevDaysInMonth - firstWeekday + 1 + cellIdx;
@@ -372,7 +368,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                             entry,
                             isDark,
                             isCompact,
-                            defaultCellBg,
                             textAdjacent
                         );
                         String prevDateKey = WidgetShiftParser.makeDateKey(prevYear, prevMonth, prevDay);
@@ -397,7 +392,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         isToday,
                         isDark,
                         isCompact,
-                        defaultCellBg,
                         textPrimary,
                         emeraldText
                     );
@@ -418,7 +412,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         entry,
                         isDark,
                         isCompact,
-                        defaultCellBg,
                         textAdjacent
                     );
                     if (nextYear <= WidgetStorage.MAX_YEAR) {
@@ -469,11 +462,10 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         DayEntry entry,
         boolean isDark,
         boolean isCompact,
-        int defaultCellBg,
         int textAdjacent
     ) {
         views.setViewVisibility(cellId, View.VISIBLE);
-        views.setInt(cellId, "setBackgroundResource", defaultCellBg);
+        views.setInt(cellId, "setBackgroundResource", 0);
         views.setTextViewText(numId, String.valueOf(dayNum));
         views.setTextColor(numId, textAdjacent);
         views.setViewVisibility(dotId, View.GONE);
@@ -503,7 +495,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         boolean isToday,
         boolean isDark,
         boolean isCompact,
-        int defaultCellBg,
         int textPrimary,
         int emeraldText
     ) {
@@ -515,7 +506,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 isDark ? R.drawable.widget_cell_today_dark : R.drawable.widget_cell_today_light
             );
         } else {
-            views.setInt(cellId, "setBackgroundResource", defaultCellBg);
+            views.setInt(cellId, "setBackgroundResource", 0);
         }
 
         views.setTextViewText(numId, String.valueOf(dayNum));

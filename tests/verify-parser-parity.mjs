@@ -42,7 +42,7 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v0.8.4 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v0.8.5 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -81,14 +81,16 @@ const widgetProviderSrc = fs.readFileSync(
 assert.ok(
   !widgetProviderSrc.includes('ACTION_REFRESH') &&
     !widgetProviderSrc.includes('widget_btn_refresh') &&
-    !widgetProviderSrc.includes('widget_footer_'),
-  'v0.8.4 ShiftMonthlyWidgetProvider.java must remove manual refresh button & footer views'
+    !widgetProviderSrc.includes('widget_footer_') &&
+    !widgetProviderSrc.includes('widget_cell_dark') &&
+    !widgetProviderSrc.includes('widget_cell_light'),
+  'v0.8.5 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
-    widgetProviderSrc.includes('widget_cell_dark') &&
+    widgetProviderSrc.includes('widget_cell_today_dark') &&
     widgetProviderSrc.includes('enqueueDebounced'),
-  'v0.8.4 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, hairline cell borders, and debounced auto-sync'
+  'v0.8.5 ShiftMonthlyWidgetProvider.java must keep separate 4x3 compact provider, today highlight, and debounced auto-sync'
 );
 
 const compactProviderPath = path.join(
@@ -110,9 +112,12 @@ for (const layoutName of [
   assert.ok(
     xmlSrc.includes('android:fontFamily="monospace"') &&
       xmlSrc.includes('android:letterSpacing="-0.02"') &&
+      xmlSrc.includes('android:layout_weight="1"') &&
+      !xmlSrc.includes('widget_cell_dark') &&
+      !xmlSrc.includes('widget_cell_light') &&
       !xmlSrc.includes('widget_footer_') &&
       !xmlSrc.includes('widget_btn_refresh'),
-    `${layoutName} must use monospace pill font without footer or refresh button`
+    `${layoutName} must use borderless cells, downward-expanded monospace pills, and no footer/refresh button`
   );
 }
 

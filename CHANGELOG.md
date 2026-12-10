@@ -2,6 +2,15 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.5] (Web/PWA & Android APK `versionCode: 18`) - 2026-12-10
+
+### Changed
+- **Hapus Garis Pembatas Antar-Sel Widget (`ShiftMonthlyWidgetProvider.java`, `widget_shift_monthly*.xml`, `prepare-android.mjs`)**: Menghapus `widget_cell_dark.xml` dan `widget_cell_light.xml` beserta latar border `1dp` pada 42 sel grid di widget `4×3`, `4×4`, dan preview `JANUARI 2027` agar tampilan kalender bersih tanpa garis kotak sel (highlight hari ini `widget_cell_today_dark` / `widget_cell_today_light` tetap dipertahankan).
+- **Pil Kode Shift Widget Lebih Tinggi ke Bawah (`widget_shift_monthly.xml`, `widget_shift_monthly_preview.xml`, `widget_shift_monthly_4x3.xml`, `widget_shift_monthly_4x3_preview.xml`)**: Mengatur `android:layout_height="wrap_content"`, `android:layout_weight="1"`, `android:minHeight="27dp"` (`4×4`) dan `"21dp"` (`4×3`), serta memperketat padding atas/bawah baris & sel sehingga sisi bawah pil kode shift memanjang mendekati tepi bawah sel untuk proporsi kotak selaras `.shift-pill` di aplikasi tanpa menabrak angka tanggal atau terpotong di berbagai skala font launcher.
+- **Pertahankan 2 Varian Ukuran Widget Terpisah (`4×3` & `4×4`)**: Tetap memisahkan `ShiftMonthlyCompactWidgetProvider` (`4×3`) dan `ShiftMonthlyWidgetProvider` (`4×4`) beserta preview `JANUARI 2027` masing-masing demi menghindari bug *re-inflate* / pergeseran grid di launcher Android.
+- **Verifikasi Karakter `*` Monospace pada Pil Widget (`WidgetShiftParser.java`, `./js/data.js`)**: Memastikan token berbintang (`P*`, `I*`, `II*`) menggunakan karakter ASCII `*` (`U+002A`) standar yang konsisten antara PWA dan widget Android tanpa substitusi karakter berisiko clipping.
+- **Bump Versi Terpadu `v0.8.5` (`versionCode: 18`)**: Menaikkan `APP_VERSION` (`v0.8.5`), cache Service Worker (`myshift-urea1b-v0.8.5`), `manifest.webmanifest`, query aset `?v=0.8.5`, kunci `localStorage` (`v0_8_5` dengan fallback migrasi `v0_8_4`), serta `versionCode 18` / `versionName "0.8.5"` di wrapper Android.
+
 ## [0.8.4] (Web/PWA & Android APK `versionCode: 17`) - 2026-12-10
 
 ### Added
