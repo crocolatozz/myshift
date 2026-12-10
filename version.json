@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "0.8.3",
-  "webVersion": "v0.8.3",
+  "versionCode": 17,
+  "versionName": "0.8.4",
+  "webVersion": "v0.8.4",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
@@ -12,5 +12,5 @@
     "Penyelarasan kode jabatan myShift Hub v0.3.1, hari libur 2027, & pembersihan teks shift"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-09T13:19:05.909Z"
+  "updatedAt": "2026-12-10T12:21:29.387Z"
 }
