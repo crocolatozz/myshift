@@ -9,6 +9,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -472,10 +475,11 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(pillId, View.VISIBLE);
 
         if (entry != null && entry.code != null && !"—".equals(entry.code)) {
-            views.setTextViewText(pillId, entry.code);
+            int pillColor = resolvePillTextColor(entry.category, isDark);
+            views.setTextViewText(pillId, formatPillTextWithRightFade(entry.code, pillColor, isCompact));
             views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code, isCompact));
             views.setInt(pillId, "setBackgroundResource", resolvePillBg(entry.category, isDark));
-            views.setTextColor(pillId, resolvePillTextColor(entry.category, isDark));
+            views.setTextColor(pillId, pillColor);
         } else {
             views.setTextViewText(pillId, "—");
             views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp("—", isCompact));
@@ -518,23 +522,76 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
         String code = entry != null && entry.code != null ? entry.code : "—";
         String cat = entry != null && entry.category != null ? entry.category : "NONE";
-        views.setTextViewText(pillId, code);
+        int pillColor = resolvePillTextColor(cat, isDark);
+        views.setTextViewText(pillId, formatPillTextWithRightFade(code, pillColor, isCompact));
         views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code, isCompact));
         views.setInt(pillId, "setBackgroundResource", resolvePillBg(cat, isDark));
-        views.setTextColor(pillId, resolvePillTextColor(cat, isDark));
+        views.setTextColor(pillId, pillColor);
+    }
+
+    /**
+     * Terapkan efek fade-out di ujung kanan KHUSUS teks kode shift panjang (>= 6 karakter,
+     * mis. TRAINING, PATIGENI, DISPENSASI, atau custom kode panjang).
+     * Kode pendek (P, S, M, II*, I*, P/M, S/P, OFF, CUBES) tetap utuh & solid 100%.
+     * Menggunakan SpannableString + ForegroundColorSpan agar hanya warna teks yang memudar
+     * sementara latar belakang pil tetap solid & kompatibel penuh dengan RemoteViews.
+     */
+    private static CharSequence formatPillTextWithRightFade(String code, int textColor, boolean isCompact) {
+        if (code == null || code.length() <= 5) {
+            return code == null ? "—" : code;
+        }
+        int maxDisplayChars = isCompact ? 6 : 7;
+        String display = code.length() > maxDisplayChars ? code.substring(0, maxDisplayChars) : code;
+        int len = display.length();
+        if (len <= 5) {
+            return display;
+        }
+
+        SpannableString span = new SpannableString(display);
+        int rgb = textColor & 0x00FFFFFF;
+        if (!isCompact && code.length() == 6) {
+            int[] alphas = { 172, 72 };
+            for (int i = 0; i < alphas.length; i++) {
+                int idx = len - alphas.length + i;
+                if (idx >= 0 && idx < len) {
+                    span.setSpan(
+                        new ForegroundColorSpan((alphas[i] << 24) | rgb),
+                        idx,
+                        idx + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                }
+            }
+        } else {
+            int[] alphas = { 192, 110, 38 };
+            for (int i = 0; i < alphas.length; i++) {
+                int idx = len - alphas.length + i;
+                if (idx >= 0 && idx < len) {
+                    span.setSpan(
+                        new ForegroundColorSpan((alphas[i] << 24) | rgb),
+                        idx,
+                        idx + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                }
+            }
+        }
+        return span;
     }
 
     private static float resolvePillFontSizeSp(String code, boolean isCompact) {
-        if (code == null) return isCompact ? 10.0f : 11.0f;
+        if (code == null) return isCompact ? 11.0f : 12.0f;
         int len = code.length();
         if (isCompact) {
-            if (len >= 6) return 8.0f;
-            if (len >= 4) return 9.0f;
-            return 10.0f;
+            if (len >= 6) return 8.5f;
+            if (len == 5) return 9.0f;
+            if (len == 4) return 10.0f;
+            return 11.0f;
         }
-        if (len >= 6) return 8.5f;
-        if (len >= 4) return 9.5f;
-        return 11.0f;
+        if (len >= 6) return 9.0f;
+        if (len == 5) return 9.5f;
+        if (len == 4) return 10.5f;
+        return 12.0f;
     }
 
     private static int resolvePillBg(String category, boolean isDark) {

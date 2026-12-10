@@ -2,6 +2,16 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.6] (Web/PWA & Android APK `versionCode: 19`) - 2026-12-10
+
+### Changed
+- **Perbesar Semua Font Widget & Turunkan Tinggi Pil Kode Shift (`widget_shift_monthly*.xml`, `ShiftMonthlyWidgetProvider.java`)**:
+  - Memperbesar seluruh tipografi secara merata pada varian widget `4×4` (judul bulan `14sp → 15.5sp`, hari `10.5sp → 12sp`, tanggal `11sp → 12sp`, pil shift `11sp/9.5sp/8.5sp → 12sp/10.5sp/9.5sp/9sp`) dan `4×3` (judul bulan `13sp → 14.5sp`, hari `9.5sp → 10.5sp`, tanggal `10sp → 11sp`, pil shift `10sp/9sp/8sp → 11sp/10sp/9sp/8.5sp`) agar jauh lebih terbaca.
+  - Melepas `layout_weight="1"` pada `w_pill_*` serta menurunkan `minHeight` pil (`27dp → 17dp` untuk `4×4` dan `21dp → 15dp` untuk `4×3`) dengan `layout_marginBottom` aman (`3dp` / `2.5dp`), sehingga pil menjadi lebih proporsional terhadap teks yang lebih besar sekaligus memberi ruang aman terhadap angka tanggal di baris bawah tanpa menggeser posisi grid atau memicu *clipping* di berbagai skala font launcher.
+- **Efek Fade Out Khusus Teks Kode Shift Panjang di Ujung Kanan (`ShiftMonthlyWidgetProvider.java`, `widget_shift_monthly*.xml`)**: Menambahkan `formatPillTextWithRightFade()` berbasis `SpannableString` + `ForegroundColorSpan` (ditambah `ellipsize="none"` & `requiresFadingEdge="horizontal"` di XML) khusus untuk kode panjang (`>= 6` karakter seperti `TRAINING`, `PATIGENI`, `DISPENSASI`, atau custom kode panjang), sehingga hanya tulisannya yang memudar halus di sisi kanan sementara kotak latar pil tetap 100% solid dan kode pendek (`II*`, `I*`, `P/M`, `S/P`, `M/II`, `OFF`, `CUBES`) tampil utuh tanpa terpotong.
+- **Pertahankan 2 Varian Ukuran Widget Terpisah (`4×3` & `4×4`) Tanpa Border Sel**: Mempertahankan `ShiftMonthlyCompactWidgetProvider` (`4×3`) dan `ShiftMonthlyWidgetProvider` (`4×4`) beserta preview `JANUARI 2027` serta tampilan grid bersih tanpa garis pembatas kotak antar-sel (highlight hari ini tetap aktif).
+- **Bump Versi Terpadu `v0.8.6` (`versionCode: 19`)**: Menaikkan `APP_VERSION` (`v0.8.6`), cache Service Worker (`myshift-urea1b-v0.8.6`), `manifest.webmanifest`, query aset `?v=0.8.6`, kunci `localStorage` (`v0_8_6` dengan fallback migrasi `v0_8_5`), `versionCode 19` / `versionName "0.8.6"` di wrapper Android, *parity tests*, dan dokumentasi.
+
 ## [0.8.5] (Web/PWA & Android APK `versionCode: 18`) - 2026-12-10
 
 ### Changed

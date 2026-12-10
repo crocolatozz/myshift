@@ -1,5 +1,5 @@
 /**
- * myShift — Local Shift Reminder Scheduler (v0.8.5)
+ * myShift — Local Shift Reminder Scheduler (v0.8.6)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
  * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
  * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
@@ -22,14 +22,16 @@ import { getOrCreateDeviceKey } from './fcm-service.js';
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
 export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift_schedule_alerts';
-const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_8_5';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_8_6';
+const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V85 = 'myshift_urea1b_local_reminders_v0_8_5';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V84 = 'myshift_urea1b_local_reminders_v0_8_4';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V83 = 'myshift_urea1b_local_reminders_v0_8_3';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V82 = 'myshift_urea1b_local_reminders_v0_8_2';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V81 = 'myshift_urea1b_local_reminders_v0_8_1';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V80 = 'myshift_urea1b_local_reminders_v0_8_0';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V710 = 'myshift_urea1b_local_reminders_v0_7_10';
-const H1_DEDUP_STORAGE_KEY = 'myshift_urea1b_h1_dedup_v0_8_5';
+const H1_DEDUP_STORAGE_KEY = 'myshift_urea1b_h1_dedup_v0_8_6';
+const LEGACY_H1_DEDUP_STORAGE_KEY_V85 = 'myshift_urea1b_h1_dedup_v0_8_5';
 const LEGACY_H1_DEDUP_STORAGE_KEY_V84 = 'myshift_urea1b_h1_dedup_v0_8_4';
 const H1_DEDUP_TTL_MS = 14 * 24 * 3600 * 1000;
 const H1_DEDUP_MAX_ENTRIES = 200;
@@ -195,6 +197,7 @@ function loadH1DedupMap() {
     if (typeof window === 'undefined' || !window.localStorage) return {};
     const raw =
       window.localStorage.getItem(H1_DEDUP_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V85) ||
       window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V84);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
@@ -319,6 +322,7 @@ function loadReminderSnapshot() {
     if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw =
       window.localStorage.getItem(LOCAL_REMINDER_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V85) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V84) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V83) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V82) ||

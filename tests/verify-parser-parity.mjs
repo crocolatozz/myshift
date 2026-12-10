@@ -42,7 +42,7 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v0.8.5 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v0.8.6 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -84,13 +84,15 @@ assert.ok(
     !widgetProviderSrc.includes('widget_footer_') &&
     !widgetProviderSrc.includes('widget_cell_dark') &&
     !widgetProviderSrc.includes('widget_cell_light'),
-  'v0.8.5 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
+  'v0.8.6 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
     widgetProviderSrc.includes('widget_cell_today_dark') &&
-    widgetProviderSrc.includes('enqueueDebounced'),
-  'v0.8.5 ShiftMonthlyWidgetProvider.java must keep separate 4x3 compact provider, today highlight, and debounced auto-sync'
+    widgetProviderSrc.includes('enqueueDebounced') &&
+    widgetProviderSrc.includes('formatPillTextWithRightFade') &&
+    widgetProviderSrc.includes('ForegroundColorSpan'),
+  'v0.8.6 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, debounced auto-sync, and right-edge text fade for long codes'
 );
 
 const compactProviderPath = path.join(
@@ -109,15 +111,21 @@ for (const layoutName of [
     path.join(repoRoot, 'android-wrapper/android/app/src/main/res/layout', layoutName),
     'utf8'
   );
+  const isCompactXml = layoutName.includes('_4x3');
   assert.ok(
     xmlSrc.includes('android:fontFamily="monospace"') &&
       xmlSrc.includes('android:letterSpacing="-0.02"') &&
-      xmlSrc.includes('android:layout_weight="1"') &&
+      xmlSrc.includes('android:requiresFadingEdge="horizontal"') &&
+      xmlSrc.includes('android:ellipsize="none"') &&
+      xmlSrc.includes(isCompactXml ? 'android:minHeight="15dp"' : 'android:minHeight="17dp"') &&
+      xmlSrc.includes(isCompactXml ? 'android:textSize="14.5sp"' : 'android:textSize="15.5sp"') &&
+      !xmlSrc.includes('minHeight="27dp"') &&
+      !xmlSrc.includes('minHeight="21dp"') &&
       !xmlSrc.includes('widget_cell_dark') &&
       !xmlSrc.includes('widget_cell_light') &&
       !xmlSrc.includes('widget_footer_') &&
       !xmlSrc.includes('widget_btn_refresh'),
-    `${layoutName} must use borderless cells, downward-expanded monospace pills, and no footer/refresh button`
+    `${layoutName} must use borderless cells, larger fonts, lowered pill height, and right-edge text fading`
   );
 }
 
