@@ -2,6 +2,15 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.7] (Web/PWA & Android APK `versionCode: 20`) - 2026-12-10
+
+### Changed
+- **Penyesuaian Tinggi Minimal Pil Kode Shift Widget (`widget_shift_monthly*.xml`)**:
+  - **Varian `4×4`** (`widget_shift_monthly.xml` & `widget_shift_monthly_preview.xml`): Menaikkan `android:minHeight` ke-42 elemen pil kode shift dari `"17dp"` menjadi **`"25dp"`** dengan tetap memakai `android:layout_width="match_parent"`, `android:layout_height="wrap_content"`, dan tanpa `android:layout_weight="1"` agar proporsi pil lebih berisi tanpa menarik penuh hingga dasar sel.
+  - **Varian `4×3`** (`widget_shift_monthly_4x3.xml` & `widget_shift_monthly_4x3_preview.xml`): Menaikkan `android:minHeight` ke-42 elemen pil kode shift dari `"15dp"` menjadi **`"19dp"`** dengan tetap memakai `android:layout_width="match_parent"`, `android:layout_height="wrap_content"`, dan tanpa `android:layout_weight="1"`.
+  - Mempertahankan seluruh ukuran font, padding/margin sel, grid bersih tanpa border, highlight hari ini, efek *fade out* teks panjang, parser jadwal, dan notifikasi tanpa perubahan perilaku.
+- **Bump Versi Terpadu `v0.8.7` (`versionCode: 20`)**: Menaikkan `APP_VERSION` (`v0.8.7`), cache Service Worker (`myshift-urea1b-v0.8.7`), `manifest.webmanifest`, query aset `?v=0.8.7`, kunci `localStorage` (`v0_8_7` dengan fallback migrasi `v0_8_6`), `versionCode 20` / `versionName "0.8.7"` di wrapper Android, *parity tests*, dan dokumentasi.
+
 ## [0.8.6] (Web/PWA & Android APK `versionCode: 19`) - 2026-12-10
 
 ### Changed

@@ -25,48 +25,48 @@
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090a0b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#090a0b" id="meta-theme-color" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.8.6" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.8.6" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.8.6" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=0.8.7" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=0.8.7" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=0.8.7" />
     <!-- Custom Splash Screen Khusus iOS PWA Ter-Install (Baseline iPhone 13: 1170x2532+, Ikon 264px @3x = 88px CSS) -->
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-light-1170x2532.png?v=0.8.6"
+      href="./assets/splash/splash-light-1170x2532.png?v=0.8.7"
       media="(prefers-color-scheme: light) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-dark-1170x2532.png?v=0.8.6"
+      href="./assets/splash/splash-dark-1170x2532.png?v=0.8.7"
       media="(prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-light-1179x2556.png?v=0.8.6"
+      href="./assets/splash/splash-light-1179x2556.png?v=0.8.7"
       media="(prefers-color-scheme: light) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-dark-1179x2556.png?v=0.8.6"
+      href="./assets/splash/splash-dark-1179x2556.png?v=0.8.7"
       media="(prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-light-1284x2778.png?v=0.8.6"
+      href="./assets/splash/splash-light-1284x2778.png?v=0.8.7"
       media="(prefers-color-scheme: light) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-dark-1284x2778.png?v=0.8.6"
+      href="./assets/splash/splash-dark-1284x2778.png?v=0.8.7"
       media="(prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-light-1290x2796.png?v=0.8.6"
+      href="./assets/splash/splash-light-1290x2796.png?v=0.8.7"
       media="(prefers-color-scheme: light) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link
       rel="apple-touch-startup-image"
-      href="./assets/splash/splash-dark-1290x2796.png?v=0.8.6"
+      href="./assets/splash/splash-dark-1290x2796.png?v=0.8.7"
       media="(prefers-color-scheme: dark) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
     />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -76,7 +76,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/styles.css?v=0.8.6" />
+    <link rel="stylesheet" href="./css/styles.css?v=0.8.7" />
     <script>
       // Jalankan sinkron sebelum paint: custom #app-splash hanya aktif di iOS PWA ter-install
       (function () {
@@ -94,6 +94,7 @@
             document.documentElement.classList.add('skip-custom-splash');
           }
           var savedRaw =
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_7') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_8_6') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_8_5') ||
             window.localStorage.getItem('myshift_urea1b_state_v0_8_4') ||

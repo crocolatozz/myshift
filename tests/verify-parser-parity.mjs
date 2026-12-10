@@ -42,7 +42,7 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v0.8.6 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v0.8.7 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -84,7 +84,7 @@ assert.ok(
     !widgetProviderSrc.includes('widget_footer_') &&
     !widgetProviderSrc.includes('widget_cell_dark') &&
     !widgetProviderSrc.includes('widget_cell_light'),
-  'v0.8.6 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
+  'v0.8.7 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
@@ -92,7 +92,7 @@ assert.ok(
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v0.8.6 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, debounced auto-sync, and right-edge text fade for long codes'
+  'v0.8.7 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, debounced auto-sync, and right-edge text fade for long codes'
 );
 
 const compactProviderPath = path.join(
@@ -112,20 +112,37 @@ for (const layoutName of [
     'utf8'
   );
   const isCompactXml = layoutName.includes('_4x3');
+  const pillTags = [...xmlSrc.matchAll(/<TextView\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => tag.includes('android:minHeight='));
+  const expectedMinHeight = isCompactXml ? '19dp' : '25dp';
+  assert.equal(pillTags.length, 42, `${layoutName} must contain exactly 42 shift pill TextViews`);
+  assert.ok(
+    pillTags.every(
+      (tag) =>
+        tag.includes(`android:minHeight="${expectedMinHeight}"`) &&
+        tag.includes('android:layout_width="match_parent"') &&
+        tag.includes('android:layout_height="wrap_content"') &&
+        !tag.includes('layout_weight')
+    ),
+    `${layoutName} pills must all use match_parent, wrap_content, no layout_weight, and minHeight="${expectedMinHeight}"`
+  );
   assert.ok(
     xmlSrc.includes('android:fontFamily="monospace"') &&
       xmlSrc.includes('android:letterSpacing="-0.02"') &&
       xmlSrc.includes('android:requiresFadingEdge="horizontal"') &&
       xmlSrc.includes('android:ellipsize="none"') &&
-      xmlSrc.includes(isCompactXml ? 'android:minHeight="15dp"' : 'android:minHeight="17dp"') &&
+      xmlSrc.includes(isCompactXml ? 'android:minHeight="19dp"' : 'android:minHeight="25dp"') &&
       xmlSrc.includes(isCompactXml ? 'android:textSize="14.5sp"' : 'android:textSize="15.5sp"') &&
       !xmlSrc.includes('minHeight="27dp"') &&
       !xmlSrc.includes('minHeight="21dp"') &&
+      !xmlSrc.includes('minHeight="17dp"') &&
+      !xmlSrc.includes('minHeight="15dp"') &&
       !xmlSrc.includes('widget_cell_dark') &&
       !xmlSrc.includes('widget_cell_light') &&
       !xmlSrc.includes('widget_footer_') &&
       !xmlSrc.includes('widget_btn_refresh'),
-    `${layoutName} must use borderless cells, larger fonts, lowered pill height, and right-edge text fading`
+    `${layoutName} must use borderless cells, larger fonts, tuned pill minHeight (${expectedMinHeight}), and right-edge text fading`
   );
 }
 
