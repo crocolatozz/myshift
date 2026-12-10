@@ -1,9 +1,10 @@
 /**
- * myShift — Local Shift Reminder Scheduler (v0.8.3)
+ * myShift — Local Shift Reminder Scheduler (v0.8.4)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
  * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
  * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
  * - Tidak menjadwalkan hari libur (OFF / ND) atau status cuti/izin
+ * - Deduplikasi persisten per-device + per-NIK + per-tanggal + per-shift agar tidak dobel
  */
 
 import {
@@ -17,14 +18,19 @@ import {
   makeDateKey,
   parseDateKey,
 } from './data.js';
+import { getOrCreateDeviceKey } from './fcm-service.js';
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
 export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift_schedule_alerts';
-const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_8_3';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v0_8_4';
+const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V83 = 'myshift_urea1b_local_reminders_v0_8_3';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V82 = 'myshift_urea1b_local_reminders_v0_8_2';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V81 = 'myshift_urea1b_local_reminders_v0_8_1';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V80 = 'myshift_urea1b_local_reminders_v0_8_0';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V710 = 'myshift_urea1b_local_reminders_v0_7_10';
+const H1_DEDUP_STORAGE_KEY = 'myshift_urea1b_h1_dedup_v0_8_4';
+const H1_DEDUP_TTL_MS = 14 * 24 * 3600 * 1000;
+const H1_DEDUP_MAX_ENTRIES = 200;
 const REMINDER_ID_MIN = 600000;
 const REMINDER_ID_MAX = 699999;
 const INSTANT_NOTIF_BASE_ID = 699900;
@@ -152,8 +158,77 @@ function addDaysToDateKey(dateKey, offsetDays) {
   return makeDateKey(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
 }
 
-function buildStableNotificationId(index) {
-  return REMINDER_ID_MIN + Math.max(0, Math.min(99000, Number(index) || 0));
+function buildStableNotificationId(nik, dateKey, category, usedIds = null) {
+  const input = `${String(nik || '').trim()}|${String(dateKey || '').trim()}|${String(category || '').trim()}`;
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const range = REMINDER_ID_MAX - REMINDER_ID_MIN + 1;
+  let id = REMINDER_ID_MIN + ((hash >>> 0) % range);
+  while (usedIds && usedIds.has(id)) {
+    id = id >= REMINDER_ID_MAX ? REMINDER_ID_MIN : id + 1;
+  }
+  if (usedIds) usedIds.add(id);
+  return id;
+}
+
+export function buildH1ReminderKey(nik, dateKey, code = '', leadHours = 24) {
+  const cleanNik = String(nik || '').trim();
+  const cleanDate = String(dateKey || '').trim();
+  if (!cleanNik || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return '';
+  const deviceKey = getOrCreateDeviceKey();
+  const cleanCode = String(code || 'SHIFT')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '_');
+  const cleanLead = Number(leadHours) || 24;
+  return `${deviceKey}|${cleanNik}|${cleanDate}|${cleanCode}|H-${cleanLead}`;
+}
+
+function loadH1DedupMap() {
+  const now = Date.now();
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return {};
+    const raw = window.localStorage.getItem(H1_DEDUP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const cleaned = {};
+    for (const [k, ts] of Object.entries(parsed)) {
+      const tsNum = Number(ts || 0);
+      if (k && tsNum > 0 && now - tsNum < H1_DEDUP_TTL_MS) {
+        cleaned[k] = tsNum;
+      }
+    }
+    return cleaned;
+  } catch {
+    return {};
+  }
+}
+
+export function hasH1ReminderFired(nik, dateKey, code = '', leadHours = 24) {
+  const key = buildH1ReminderKey(nik, dateKey, code, leadHours);
+  if (!key) return false;
+  const map = loadH1DedupMap();
+  return Boolean(map[key]);
+}
+
+export function markH1ReminderFired(nik, dateKey, code = '', leadHours = 24) {
+  const key = buildH1ReminderKey(nik, dateKey, code, leadHours);
+  if (!key) return;
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const map = loadH1DedupMap();
+    map[key] = Date.now();
+    const entries = Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, H1_DEDUP_MAX_ENTRIES);
+    window.localStorage.setItem(H1_DEDUP_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Abaikan jika penyimpanan dibatasi
+  }
 }
 
 function formatReminderMessage(dateKey, detail, rule, triggerAtMs) {
@@ -187,6 +262,7 @@ export function buildUpcomingShiftReminders({
 
   const wibNow = getRealWibNow(new Date(nowMs));
   const items = [];
+  const usedIds = new Set();
 
   for (let offset = 0; offset <= lookaheadDays; offset += 1) {
     const dateKey = addDaysToDateKey(wibNow.dateKey, offset);
@@ -199,6 +275,10 @@ export function buildUpcomingShiftReminders({
     const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
     const rule = resolveShiftReminderRule(detail);
     if (!rule) continue;
+
+    if (hasH1ReminderFired(person.nik, dateKey, detail.code, rule.leadHours)) {
+      continue;
+    }
 
     const shiftStartUtcMs = Date.UTC(
       year,
@@ -214,7 +294,7 @@ export function buildUpcomingShiftReminders({
 
     const msg = formatReminderMessage(dateKey, detail, rule, triggerAtMs);
     items.push({
-      id: buildStableNotificationId(items.length),
+      id: buildStableNotificationId(person.nik, dateKey, rule.category, usedIds),
       nik: String(person.nik),
       dateKey,
       code: detail.code,
@@ -230,24 +310,30 @@ export function buildUpcomingShiftReminders({
   return items;
 }
 
-function loadReminderSnapshotIds() {
+function loadReminderSnapshot() {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return [];
+    if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw =
       window.localStorage.getItem(LOCAL_REMINDER_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V83) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V82) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V81) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V80) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V710);
-    if (!raw) return [];
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.items)) return [];
-    return parsed.items
-      .map((it) => Number(it?.id))
-      .filter((id) => Number.isInteger(id) && id >= REMINDER_ID_MIN && id <= REMINDER_ID_MAX);
+    return parsed && typeof parsed === 'object' ? parsed : null;
   } catch {
-    return [];
+    return null;
   }
+}
+
+function loadReminderSnapshotIds() {
+  const parsed = loadReminderSnapshot();
+  if (!parsed || !Array.isArray(parsed.items)) return [];
+  return parsed.items
+    .map((it) => Number(it?.id))
+    .filter((id) => Number.isInteger(id) && id >= REMINDER_ID_MIN && id <= REMINDER_ID_MAX);
 }
 
 function saveReminderSnapshot(snapshot) {
@@ -379,6 +465,7 @@ export async function rescheduleLocalShiftNotifications({
   nowMs = Date.now(),
 } = {}) {
   const mySeq = ++latestScheduleSeq;
+  const prevSnapshot = loadReminderSnapshot();
   const previouslyStoredIds = loadReminderSnapshotIds();
 
   const items =
@@ -386,15 +473,24 @@ export async function rescheduleLocalShiftNotifications({
       ? buildUpcomingShiftReminders({ person, hubData, nowMs, lookaheadDays: 14 })
       : [];
 
-  saveReminderSnapshot({
-    nik: person?.nik || '',
-    enabled: Boolean(enabled),
-    updatedAt: nowMs,
-    items,
-  });
+  const scheduleSignature =
+    enabled && person && items.length > 0
+      ? items
+          .map((it) => `${it.id}:${it.nik}:${it.dateKey}:${it.code}:${it.triggerAtMs}`)
+          .join('|')
+      : enabled
+        ? 'empty'
+        : 'disabled';
 
   const plugin = getLocalNotificationsPlugin();
   if (!plugin) {
+    saveReminderSnapshot({
+      nik: person?.nik || '',
+      enabled: Boolean(enabled),
+      signature: scheduleSignature,
+      updatedAt: nowMs,
+      items,
+    });
     return { native: false, scheduledCount: items.length, items };
   }
 
@@ -406,14 +502,35 @@ export async function rescheduleLocalShiftNotifications({
 
     const pendingRes = await plugin.getPending().catch(() => ({ notifications: [] }));
     const pendingList = Array.isArray(pendingRes?.notifications) ? pendingRes.notifications : [];
+    const pendingReminderIds = new Set();
     const cancelIdSet = new Set(previouslyStoredIds);
 
     for (const n of pendingList) {
       const idNum = Number(n?.id);
       if (Number.isInteger(idNum) && idNum >= REMINDER_ID_MIN && idNum <= REMINDER_ID_MAX) {
         cancelIdSet.add(idNum);
+        pendingReminderIds.add(idNum);
       }
     }
+
+    const expectedIds = items.map((it) => it.id);
+    const pendingMatchesItems =
+      Boolean(prevSnapshot?.signature) &&
+      prevSnapshot.signature === scheduleSignature &&
+      pendingReminderIds.size === expectedIds.length &&
+      expectedIds.every((id) => pendingReminderIds.has(id));
+
+    if (pendingMatchesItems) {
+      return { native: true, unchanged: true, scheduledCount: items.length, items };
+    }
+
+    saveReminderSnapshot({
+      nik: person?.nik || '',
+      enabled: Boolean(enabled),
+      signature: scheduleSignature,
+      updatedAt: nowMs,
+      items,
+    });
 
     if (cancelIdSet.size > 0) {
       await plugin.cancel({
@@ -449,6 +566,8 @@ export async function rescheduleLocalShiftNotifications({
         extra: {
           dateKey: item.dateKey,
           nik: item.nik,
+          code: item.code,
+          leadHours: String(item.leadHours),
         },
       })),
     });
@@ -466,10 +585,26 @@ export function initLocalShiftNotificationTapHandler(onOpenNotification) {
   if (!plugin || typeof plugin.addListener !== 'function') return;
 
   try {
+    plugin.addListener('localNotificationReceived', (notification) => {
+      const extra = notification?.extra || {};
+      const dateKey = String(extra.dateKey || extra.date || '').trim();
+      const nik = String(extra.nik || '').trim();
+      const code = String(extra.code || '').trim();
+      const leadHours = Number(extra.leadHours || 0) || 12;
+      if (nik && /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && code) {
+        markH1ReminderFired(nik, dateKey, code, leadHours);
+      }
+    });
+
     plugin.addListener('localNotificationActionPerformed', (event) => {
       const extra = event?.notification?.extra || {};
       const dateKey = String(extra.dateKey || extra.date || '').trim();
       const nik = String(extra.nik || '').trim();
+      const code = String(extra.code || '').trim();
+      const leadHours = Number(extra.leadHours || 0) || 12;
+      if (nik && /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && code) {
+        markH1ReminderFired(nik, dateKey, code, leadHours);
+      }
       let dates = [];
       if (Array.isArray(extra.dates)) {
         dates = extra.dates;

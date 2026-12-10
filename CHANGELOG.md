@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.4] (Web/PWA & Android APK `versionCode: 17`) - 2026-12-10
+
+### Added
+- **Varian Ukuran Widget Android 4×3 & 4×4 (`ShiftMonthlyCompactWidgetProvider`, `shift_monthly_compact_widget_info.xml`, `widget_shift_monthly_4x3*.xml`)**: Menambahkan opsi widget `Kalender Shift Bulanan (4×3)` berproporsi padat (`minHeight="180dp"`, pil `17dp`) mendampingi `Kalender Shift Bulanan (4×4)` berpil kotak lebih tinggi (`minHeight="250dp"`, pil `24dp`), lengkap dengan preview `JANUARI 2027` di widget picker launcher.
+- **Border Halus 1dp Sel Kalender Widget (`widget_cell_dark.xml`, `widget_cell_light.xml`)**: Menambahkan garis tepi tipis `1dp` berbasis `<layer-list>`/`<shape>` (`@RemoteView`-safe tanpa tag `<View>` dan bebas `#ffffff`) pada seluruh sel tanggal termasuk sel kosong awal bulan dan bulan bersebelahan agar struktur grid 6×7 tegas dan simetris di mode Gelap maupun Terang.
+- **Auto-Sync Widget Debounced & Trigger dari PWA (`ShiftWidgetSyncWorker.enqueueDebounced`, `MyShiftNativePlugin.refreshWidget`, `./js/app.js`)**: Menggantikan tombol refresh manual widget dengan sinkronisasi otomatis ber-cooldown 60 detik saat widget diperbarui/diganti bulan, ditambah sinyal `refreshWidget()` ber-cooldown 450 ms saat aplikasi dibuka, kembali aktif (`visibilitychange`), dan selesai sinkronisasi GAS Hub.
+
+### Changed
+- **Notifikasi Perubahan Jadwal 100% Push FCM (`./js/app.js`)**: Menghapus pemicu `showSystemNotification` lokal di dalam `syncWithGas()` sehingga notifikasi sistem OS perubahan jadwal sepenuhnya berasal dari FCM via GAS (mencegah notif sistem ganda berbeda gaya lintas perangkat Android/iOS), sambil tetap mempertahankan toast banner in-app, uji notifikasi manual, dan pengingat H-1 PWA.
+- **Font Pil Widget Monospace ala Aplikasi & Pembersihan Footer/Tombol Refresh (`widget_shift_monthly*.xml`, `ShiftMonthlyWidgetProvider.java`)**: Menerapkan `android:fontFamily="monospace"`, `textStyle="bold"`, dan `letterSpacing="-0.02"` pada pil shift widget agar karakter `*` (`P*`, `I*`, `II*`) tampil sejajar bersih; sekaligus menghapus bar footer teks dan ikon refresh manual (`ic_widget_refresh.xml`) agar ruang grid 6×7 lebih lega dengan kontrol `< [BULAN] >` simetris di tengah.
+- **Deteksi Update APK Prioritas `versionCode` Numerik via GitHub Releases (`./js/app.js`, `./.github/workflows/build-android-apk.yml`)**: Workflow CI kini menyisipkan `versionCode` dan `versionName` ke catatan rilis GitHub Releases, sementara `checkForApkUpdate()` memeriksa `/repos/crocolatozz/myshift/releases/latest` bersama `./version.json` dengan prioritas perbandingan numerik `versionCode` (fallback semver) dan hanya memperbarui `lastApkCheckAt` saat fetch sukses.
+- **Bump Versi Terpadu `v0.8.4` (`versionCode: 17`)**: Menaikkan `APP_VERSION` (`v0.8.4`), cache Service Worker (`myshift-urea1b-v0.8.4`), `manifest.webmanifest`, query aset `?v=0.8.4`, kunci `localStorage` (`v0_8_4` dengan migrasi dari `v0_8_3`), serta `versionCode 17` / `versionName "0.8.4"` di wrapper Android.
+
+### Fixed
+- **Anti-Duplikat Pengingat Lokal H-12 / H-8 per Perangkat (`./js/local-shift-notifier.js`, `./js/app.js`)**: Menambahkan dedup persisten per perangkat + NIK + tanggal + kategori shift (`myshift_urea1b_h1_dedup_v0_8_4`, TTL 14 hari), ID notifikasi deterministik berbasis hash FNV-1a (`buildStableNotificationId`), tanda tangan jadwal `scheduleSignature` + cek `getPending()` untuk mencegah cancel-reschedule berulang, serta listener `localNotificationReceived`.
+- **Isolasi Cleanup Dokumen Lama `Dev` di `fcm_targets` (`./js/fcm-service.js`)**: Memisahkan pembersihan dokumen legacy `_dev_*` / `ephemeral` (`cleanupLegacyDevTargetDocs` dengan `deleteDoc` + fallback `enabled: false`) dan `disableTargetDocsSafely` dari jalur penulisan target aktif `${nik}_${deviceId}` agar kegagalan rules pada dokumen lama tidak pernah menghalangi aktivasi perangkat baru, serta melacak `syncedAppVersion` saat update versi.
+
 ## [0.8.3] (Web/PWA & Android APK `versionCode: 16`) - 2026-12-09
 
 ### Added

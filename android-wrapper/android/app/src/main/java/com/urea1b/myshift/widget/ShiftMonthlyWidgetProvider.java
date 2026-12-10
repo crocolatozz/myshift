@@ -23,7 +23,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_PREV_MONTH = "com.urea1b.myshift.widget.PREV_MONTH";
     public static final String ACTION_NEXT_MONTH = "com.urea1b.myshift.widget.NEXT_MONTH";
     public static final String ACTION_TODAY_MONTH = "com.urea1b.myshift.widget.TODAY_MONTH";
-    public static final String ACTION_REFRESH = "com.urea1b.myshift.widget.REFRESH";
 
     private static final int[] CELL_IDS = {
         R.id.w_cell_0, R.id.w_cell_1, R.id.w_cell_2, R.id.w_cell_3, R.id.w_cell_4, R.id.w_cell_5, R.id.w_cell_6,
@@ -78,19 +77,38 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    protected int getWidgetLayoutResId() {
+        return R.layout.widget_shift_monthly;
+    }
+
+    protected boolean isCompactVariant() {
+        return false;
+    }
+
     public static void refreshAllWidgets(Context context) {
         if (context == null) {
             return;
         }
         Context appCtx = context.getApplicationContext();
         AppWidgetManager manager = AppWidgetManager.getInstance(appCtx);
-        ComponentName component = new ComponentName(appCtx, ShiftMonthlyWidgetProvider.class);
+        refreshProviderWidgets(appCtx, manager, ShiftMonthlyWidgetProvider.class, R.layout.widget_shift_monthly, false);
+        refreshProviderWidgets(appCtx, manager, ShiftMonthlyCompactWidgetProvider.class, R.layout.widget_shift_monthly_4x3, true);
+    }
+
+    private static void refreshProviderWidgets(
+        Context appCtx,
+        AppWidgetManager manager,
+        Class<? extends ShiftMonthlyWidgetProvider> providerCls,
+        int layoutResId,
+        boolean isCompact
+    ) {
+        ComponentName component = new ComponentName(appCtx, providerCls);
         int[] ids = manager.getAppWidgetIds(component);
         if (ids == null || ids.length == 0) {
             return;
         }
         for (int widgetId : ids) {
-            updateSingleWidget(appCtx, manager, widgetId);
+            updateSingleWidget(appCtx, manager, widgetId, providerCls, layoutResId, isCompact);
         }
         try {
             Intent updateIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
@@ -105,20 +123,30 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
     public void onEnabled(Context context) {
         super.onEnabled(context);
         ShiftWidgetSyncWorker.schedulePeriodic(context);
+        ShiftWidgetSyncWorker.enqueueDebounced(context, "onEnabled");
     }
 
     @Override
     public void onDisabled(Context context) {
         super.onDisabled(context);
-        ShiftWidgetSyncWorker.cancelPeriodic(context);
+        Context appCtx = context.getApplicationContext();
+        AppWidgetManager manager = AppWidgetManager.getInstance(appCtx);
+        int[] mainIds = manager.getAppWidgetIds(new ComponentName(appCtx, ShiftMonthlyWidgetProvider.class));
+        int[] compactIds = manager.getAppWidgetIds(new ComponentName(appCtx, ShiftMonthlyCompactWidgetProvider.class));
+        boolean hasAny = (mainIds != null && mainIds.length > 0) || (compactIds != null && compactIds.length > 0);
+        if (!hasAny) {
+            ShiftWidgetSyncWorker.cancelPeriodic(appCtx);
+        }
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        Context appCtx = context.getApplicationContext();
         for (int widgetId : appWidgetIds) {
-            updateSingleWidget(context.getApplicationContext(), appWidgetManager, widgetId);
+            updateSingleWidget(appCtx, appWidgetManager, widgetId, getClass(), getWidgetLayoutResId(), isCompactVariant());
         }
-        ShiftWidgetSyncWorker.schedulePeriodic(context);
+        ShiftWidgetSyncWorker.schedulePeriodic(appCtx);
+        ShiftWidgetSyncWorker.enqueueDebounced(appCtx, "onUpdate");
     }
 
     @Override
@@ -133,21 +161,25 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if (ACTION_PREV_MONTH.equals(action)) {
             WidgetStorage.stepViewMonth(appCtx, -1);
             refreshAllWidgets(appCtx);
+            ShiftWidgetSyncWorker.enqueueDebounced(appCtx, ACTION_PREV_MONTH);
         } else if (ACTION_NEXT_MONTH.equals(action)) {
             WidgetStorage.stepViewMonth(appCtx, 1);
             refreshAllWidgets(appCtx);
+            ShiftWidgetSyncWorker.enqueueDebounced(appCtx, ACTION_NEXT_MONTH);
         } else if (ACTION_TODAY_MONTH.equals(action)) {
             WidgetStorage.resetViewToToday(appCtx);
             refreshAllWidgets(appCtx);
-        } else if (ACTION_REFRESH.equals(action)) {
-            WidgetStorage.setSyncing(appCtx, true);
-            refreshAllWidgets(appCtx);
-            ShiftWidgetSyncWorker.enqueueImmediate(appCtx);
+            ShiftWidgetSyncWorker.enqueueDebounced(appCtx, ACTION_TODAY_MONTH);
         }
     }
 
-    private static PendingIntent createActionPendingIntent(Context ctx, String action, int requestCode) {
-        Intent intent = new Intent(ctx, ShiftMonthlyWidgetProvider.class);
+    private static PendingIntent createActionPendingIntent(
+        Context ctx,
+        Class<? extends ShiftMonthlyWidgetProvider> providerCls,
+        String action,
+        int requestCode
+    ) {
+        Intent intent = new Intent(ctx, providerCls);
         intent.setAction(action);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -198,8 +230,15 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getActivity(ctx, requestCode, intent, flags);
     }
 
-    private static void updateSingleWidget(Context context, AppWidgetManager manager, int appWidgetId) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_shift_monthly);
+    private static void updateSingleWidget(
+        Context context,
+        AppWidgetManager manager,
+        int appWidgetId,
+        Class<? extends ShiftMonthlyWidgetProvider> providerCls,
+        int layoutResId,
+        boolean isCompact
+    ) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutResId);
         boolean isDark = WidgetStorage.isEffectiveDarkTheme(context);
 
         int textPrimary = Color.parseColor(isDark ? "#F8FAFC" : "#0F172A");
@@ -226,15 +265,9 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         int btnBgRes = isDark ? R.drawable.widget_btn_bg_dark : R.drawable.widget_btn_bg_light;
         views.setInt(R.id.widget_btn_prev, "setBackgroundResource", btnBgRes);
         views.setInt(R.id.widget_btn_next, "setBackgroundResource", btnBgRes);
-        views.setInt(R.id.widget_btn_refresh, "setBackgroundResource", btnBgRes);
 
         views.setInt(R.id.widget_btn_prev, "setColorFilter", isAtMin ? btnTintDisabled : btnTintActive);
         views.setInt(R.id.widget_btn_next, "setColorFilter", isAtMax ? btnTintDisabled : btnTintActive);
-        views.setInt(
-            R.id.widget_btn_refresh,
-            "setColorFilter",
-            WidgetStorage.isSyncing(context) ? emeraldText : btnTintActive
-        );
 
         views.setTextViewText(R.id.widget_month_title, WidgetShiftParser.formatMonthHeaderLabel(year, monthIndex));
         views.setTextColor(R.id.widget_month_title, textPrimary);
@@ -247,25 +280,20 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
         views.setOnClickPendingIntent(
             R.id.widget_btn_prev,
-            createActionPendingIntent(context, ACTION_PREV_MONTH, 101)
+            createActionPendingIntent(context, providerCls, ACTION_PREV_MONTH, 101)
         );
         views.setOnClickPendingIntent(
             R.id.widget_btn_next,
-            createActionPendingIntent(context, ACTION_NEXT_MONTH, 102)
+            createActionPendingIntent(context, providerCls, ACTION_NEXT_MONTH, 102)
         );
         views.setOnClickPendingIntent(
             R.id.widget_month_title,
-            createActionPendingIntent(context, ACTION_TODAY_MONTH, 103)
-        );
-        views.setOnClickPendingIntent(
-            R.id.widget_btn_refresh,
-            createActionPendingIntent(context, ACTION_REFRESH, 104)
+            createActionPendingIntent(context, providerCls, ACTION_TODAY_MONTH, 103)
         );
 
         PendingIntent openAppPi = createOpenAppPendingIntent(context);
         views.setOnClickPendingIntent(R.id.widget_grid_container, openAppPi);
         views.setOnClickPendingIntent(R.id.widget_empty_state, openAppPi);
-        views.setOnClickPendingIntent(R.id.widget_footer_bar, openAppPi);
 
         String activeNik = WidgetStorage.getActiveNik(context);
         String periodKey = WidgetShiftParser.makeMonthKey(year, monthIndex);
@@ -287,7 +315,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 views.setTextViewText(R.id.widget_empty_title, "Jadwal " + shortLabel + " Belum Tersedia");
                 views.setTextViewText(
                     R.id.widget_empty_desc,
-                    "Ketuk judul bulan untuk kembali ke bulan ini atau ketuk ikon muat ulang."
+                    "Ketuk judul bulan untuk kembali ke bulan ini atau buka myShift."
                 );
             }
         } else {
@@ -314,6 +342,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
             int daysInMonth = WidgetShiftParser.getDaysInMonth(year, monthIndex);
             int[] wibNow = WidgetShiftParser.getWibToday();
             String todayDateKey = WidgetShiftParser.makeDateKey(wibNow[0], wibNow[1], wibNow[2]);
+            int defaultCellBg = isDark ? R.drawable.widget_cell_dark : R.drawable.widget_cell_light;
 
             for (int cellIdx = 0; cellIdx < 42; cellIdx++) {
                 int cellId = CELL_IDS[cellIdx];
@@ -324,12 +353,28 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
                 if (cellIdx < firstWeekday) {
                     if (!canShowPrev) {
-                        views.setViewVisibility(cellId, View.INVISIBLE);
+                        views.setViewVisibility(cellId, View.VISIBLE);
+                        views.setInt(cellId, "setBackgroundResource", defaultCellBg);
+                        views.setTextViewText(numId, "");
+                        views.setViewVisibility(dotId, View.GONE);
+                        views.setViewVisibility(pillId, View.INVISIBLE);
                         views.setOnClickPendingIntent(cellId, openAppPi);
                     } else {
                         int prevDay = prevDaysInMonth - firstWeekday + 1 + cellIdx;
                         DayEntry entry = prevDays.get(prevDay);
-                        bindAdjacentCell(views, cellId, numId, pillId, dotId, prevDay, entry, isDark, textAdjacent);
+                        bindAdjacentCell(
+                            views,
+                            cellId,
+                            numId,
+                            pillId,
+                            dotId,
+                            prevDay,
+                            entry,
+                            isDark,
+                            isCompact,
+                            defaultCellBg,
+                            textAdjacent
+                        );
                         String prevDateKey = WidgetShiftParser.makeDateKey(prevYear, prevMonth, prevDay);
                         views.setOnClickPendingIntent(
                             cellId,
@@ -351,6 +396,8 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         entry,
                         isToday,
                         isDark,
+                        isCompact,
+                        defaultCellBg,
                         textPrimary,
                         emeraldText
                     );
@@ -361,7 +408,19 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 } else {
                     int nextDay = cellIdx - (firstWeekday + daysInMonth) + 1;
                     DayEntry entry = nextDays.get(nextDay);
-                    bindAdjacentCell(views, cellId, numId, pillId, dotId, nextDay, entry, isDark, textAdjacent);
+                    bindAdjacentCell(
+                        views,
+                        cellId,
+                        numId,
+                        pillId,
+                        dotId,
+                        nextDay,
+                        entry,
+                        isDark,
+                        isCompact,
+                        defaultCellBg,
+                        textAdjacent
+                    );
                     if (nextYear <= WidgetStorage.MAX_YEAR) {
                         String nextDateKey = WidgetShiftParser.makeDateKey(nextYear, nextMonth, nextDay);
                         views.setOnClickPendingIntent(
@@ -374,40 +433,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 }
             }
         }
-
-        String group = snapshot != null && !snapshot.optString("group", "").isEmpty()
-            ? snapshot.optString("group", "")
-            : WidgetStorage.getActiveGroup(context);
-        String role = snapshot != null && !snapshot.optString("roleLabel", "").isEmpty()
-            ? snapshot.optString("roleLabel", "")
-            : WidgetStorage.getActiveRole(context);
-        String footerPerson;
-        if (activeNik.isEmpty()) {
-            footerPerson = "myShift";
-        } else if (!group.isEmpty() && !role.isEmpty()) {
-            footerPerson = "Grup " + group + "   \u00B7   " + role;
-        } else if (!group.isEmpty()) {
-            footerPerson = "Grup " + group;
-        } else {
-            footerPerson = WidgetStorage.getActiveName(context).isEmpty()
-                ? ("NIK " + activeNik)
-                : WidgetStorage.getActiveName(context);
-        }
-        views.setTextViewText(R.id.widget_footer_person, footerPerson);
-        views.setTextColor(R.id.widget_footer_person, textSecondary);
-
-        String syncStatus;
-        if (WidgetStorage.isSyncing(context)) {
-            syncStatus = "Memperbarui...";
-        } else {
-            String rawSync = snapshot != null && !snapshot.optString("updatedAt", "").isEmpty()
-                ? snapshot.optString("updatedAt", "")
-                : WidgetStorage.getLastSyncLabel(context);
-            String compactSync = WidgetShiftParser.formatCompactSync(rawSync);
-            syncStatus = compactSync.isEmpty() ? "" : ("Sync " + compactSync);
-        }
-        views.setTextViewText(R.id.widget_footer_sync, syncStatus);
-        views.setTextColor(R.id.widget_footer_sync, WidgetStorage.isSyncing(context) ? emeraldText : textMuted);
 
         manager.updateAppWidget(appWidgetId, views);
     }
@@ -443,22 +468,25 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         int dayNum,
         DayEntry entry,
         boolean isDark,
+        boolean isCompact,
+        int defaultCellBg,
         int textAdjacent
     ) {
         views.setViewVisibility(cellId, View.VISIBLE);
-        views.setInt(cellId, "setBackgroundResource", 0);
+        views.setInt(cellId, "setBackgroundResource", defaultCellBg);
         views.setTextViewText(numId, String.valueOf(dayNum));
         views.setTextColor(numId, textAdjacent);
         views.setViewVisibility(dotId, View.GONE);
+        views.setViewVisibility(pillId, View.VISIBLE);
 
         if (entry != null && entry.code != null && !"—".equals(entry.code)) {
             views.setTextViewText(pillId, entry.code);
-            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code));
+            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code, isCompact));
             views.setInt(pillId, "setBackgroundResource", resolvePillBg(entry.category, isDark));
             views.setTextColor(pillId, resolvePillTextColor(entry.category, isDark));
         } else {
             views.setTextViewText(pillId, "—");
-            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp("—", isCompact));
             views.setInt(pillId, "setBackgroundResource", resolvePillBg("NONE", isDark));
             views.setTextColor(pillId, textAdjacent);
         }
@@ -474,6 +502,8 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         DayEntry entry,
         boolean isToday,
         boolean isDark,
+        boolean isCompact,
+        int defaultCellBg,
         int textPrimary,
         int emeraldText
     ) {
@@ -485,7 +515,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                 isDark ? R.drawable.widget_cell_today_dark : R.drawable.widget_cell_today_light
             );
         } else {
-            views.setInt(cellId, "setBackgroundResource", 0);
+            views.setInt(cellId, "setBackgroundResource", defaultCellBg);
         }
 
         views.setTextViewText(numId, String.valueOf(dayNum));
@@ -493,21 +523,27 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
         boolean showUnread = entry != null && entry.unread;
         views.setViewVisibility(dotId, showUnread ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(pillId, View.VISIBLE);
 
         String code = entry != null && entry.code != null ? entry.code : "—";
         String cat = entry != null && entry.category != null ? entry.category : "NONE";
         views.setTextViewText(pillId, code);
-        views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code));
+        views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code, isCompact));
         views.setInt(pillId, "setBackgroundResource", resolvePillBg(cat, isDark));
         views.setTextColor(pillId, resolvePillTextColor(cat, isDark));
     }
 
-    private static float resolvePillFontSizeSp(String code) {
-        if (code == null) return 10.5f;
+    private static float resolvePillFontSizeSp(String code, boolean isCompact) {
+        if (code == null) return isCompact ? 10.0f : 11.0f;
         int len = code.length();
+        if (isCompact) {
+            if (len >= 6) return 8.0f;
+            if (len >= 4) return 9.0f;
+            return 10.0f;
+        }
         if (len >= 6) return 8.5f;
         if (len >= 4) return 9.5f;
-        return 10.5f;
+        return 11.0f;
     }
 
     private static int resolvePillBg(String category, boolean isDark) {

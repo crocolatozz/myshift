@@ -1,15 +1,15 @@
-# myShift Android APK (`com.urea1b.myshift` · `v0.8.3` · `versionCode: 16`)
+# myShift Android APK (`com.urea1b.myshift` · `v0.8.4` · `versionCode: 17`)
 
 Folder ini berisi proyek pembungkus Android berbasis Capacitor untuk membungkus aplikasi web statis **myShift** (`urea1b-project-database`) menjadi berkas APK Android dengan:
-- **Widget Kalender Shift Bulanan Native (`ShiftMonthlyWidgetProvider`)**: Widget home screen *full-size* dengan grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, dimensi `4×4` (`250dp × 250dp`) dilengkapi `previewLayout` statis Januari 2027 Grup C, pil shift seragam (`match_parent`) dengan `WidgetShiftParser` yang selaras penuh dengan `parseShiftCell()` aplikasi (`+`, `*`, `4J`, `P/S`, `M/II`), lebar judul bulan terkunci agar `<` / `>` konsisten, tanggal pudar bulan berikutnya, tap tanggal langsung ke `dayDetail`, serta tema **Carbon Dark** / **Soft Light**.
+- **Widget Kalender Shift Bulanan Native 2 Ukuran (`4×3` & `4×4`)**: Widget home screen grid **6×7** (`MIN`–`SAB`) berbasis `RemoteViews` + `WorkManager` tanpa `WebView` maupun tag non-`@RemoteView`, tersedia dalam ukuran padat **`4×3`** (`ShiftMonthlyCompactWidgetProvider`, `180dp`) dan **`4×4`** (`ShiftMonthlyWidgetProvider`, `250dp`, pil lebih kotak `24dp`), lengkap dengan `previewLayout` statis `JANUARI 2027`, pil `monospace` selaras `.shift-pill` aplikasi, border tipis sel `1dp`, bebas footer/tombol refresh manual, tap tanggal ke `dayDetail`, serta tema **Carbon Dark** / **Soft Light**.
 - **Splash Screen Carbon Dark Penuh & Ikon APK**: Menggunakan `Theme.SplashScreen` (`AppTheme.NoActionBarLaunch`) berlatar `#090A0B` dan vektor `splash_icon_dark.xml`, ikon launcher adaptif squircle (`Light Mode` `#F7F9FC` & `Dark Mode` `#090A0B`, `scale 0.54` aman zona One UI), serta ikon status bar notifikasi `ic_stat_myshift.xml` monokrom bersih tanpa bingkai squircle luar (selaras `/assets/icons/icon-dark.svg`) tanpa mengubah aset PWA.
 - **Remote Web + Fallback Offline**: `capacitor.config.json` diarahkan ke `https://crocolatozz.github.io/myshift/` (`errorPath: "app.html"`) dengan aset statis cadangan tetap disalin ke `www/`.
 - **Bridge Native (`MyShiftNativePlugin.java` & `MainActivity.java`)**:
   - Menangkap routing notifikasi dan deep-link widget dari `Intent.getData()` URI maupun `Intent.getExtras()` saat cold-start & `onNewIntent`.
-  - Menyediakan `syncWidgetState` (termasuk `readKeys` titik merah belum dibaca) dan `setNativeThemeMode` untuk menyinkronkan profil aktif, tema, titik perubahan belum dibaca, dan snapshot jadwal ke widget native Android.
+  - Menyediakan `syncWidgetState` (termasuk `readKeys` titik merah belum dibaca), `setNativeThemeMode`, serta `refreshWidget` (cooldown 450 ms) untuk menyinkronkan profil aktif, tema, titik perubahan belum dibaca, dan snapshot jadwal ke kedua varian widget native Android.
   - Menyediakan diagnostik & pintasan langsung ke **Info Aplikasi (Baterai)** (`ACTION_APPLICATION_DETAILS_SETTINGS`) dan setelan notifikasi sistem.
-  - Menyediakan `getAppVersionInfo` (tampil di `Tentang Aplikasi` format `v0.8.3 · build 16`), pemeriksaan update beranimasi via `./version.json`, serta pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`).
-- **Kanal Notifikasi & Pengingat**: Kanal `myshift_schedule_alerts` (`IMPORTANCE_HIGH`) untuk info perubahan jadwal real-time serta `myshift-shift-reminders` untuk pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`).
+  - Menyediakan `getAppVersionInfo` (tampil di `Tentang Aplikasi` format `v0.8.4 · build 17`), pemeriksaan update beranimasi prioritas `versionCode` numerik via GitHub Releases (`/repos/crocolatozz/myshift/releases/latest`) + `./version.json`, serta pengunduh + installer APK via `FileProvider` (`REQUEST_INSTALL_PACKAGES`).
+- **Kanal Notifikasi & Pengingat**: Kanal `myshift_schedule_alerts` (`IMPORTANCE_HIGH`) untuk info perubahan jadwal real-time (100% FCM push) serta `myshift-shift-reminders` untuk pengingat shift lokal (`H-12 jam` untuk `P`, `I`, `M`, `II` dan `H-8 jam` untuk Shift Sore `S`, anti-duplikat per perangkat).
 
 ## Kebijakan Siklus Rilis (Web/PWA vs APK)
 
@@ -57,15 +57,13 @@ Untuk mengaktifkan **Release Keystore Signing** agar pembaruan APK mendatang bis
 
 > **Catatan Migrasi Debug → Release:** Pengguna yang sebelumnya memasang APK `v0.7.4` bertanda tangan debug perlu melakukan **uninstall satu kali** pada APK debug lama sebelum memasang APK release `v0.8.0` pertama kali; setelah itu semua update berikutnya dapat dipasang langsung menimpa aplikasi lama.
 
-## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.3` / `versionCode: 16`)
+## Arsitektur Widget Kalender Shift Bulanan Android (`v0.8.4` / `versionCode: 17`)
 
-1. **1 Ukuran Full-Size (`AppWidgetProvider` + `RemoteViews`)**: Merender tata letak full-size `4×4` (`250dp × 250dp`) bebas `<View>` (`@RemoteView`-only), dilengkapi `previewLayout` statis Januari 2027 Grup C tanpa `WebView`.
-2. **Grid Kalender 6×7 Ringan & Hemat Baterai**: Tepat 6 baris × 7 kolom (`MIN`–`SAB`); `WorkManager` (`ShiftWidgetSyncWorker`) mendukung payload `schedules` berbentuk array GAS Hub (`myShift Hub v0.3.1`) maupun objek tiap 6 jam dengan constraint `NetworkType.CONNECTED`.
-3. **Ketuk Tanggal Langsung ke Detail (`dayDetail`)**: Setiap sel tanggal pada grid widget mengirim `PendingIntent` unik (`myshift://widget/open?openDate=YYYY-MM-DD` + extras) agar tap tanggal langsung membuka rincian shift tanggal terkait di aplikasi.
-4. **Tema Carbon Dark & Soft Light**: Membaca `themeMode` (`auto` / `dark` / `light`) dari `SharedPreferences` (`myshift_widget_store`) yang disinkronkan dari aplikasi utama (`MyShiftNative.syncWidgetState` / `setNativeThemeMode`), serta merespons perubahan mode malam sistem pada `MainActivity.onConfigurationChanged`.
-5. **Kontrol Interaktif Lengkap di Header Widget (XML `<vector>`)**:
-   - Tombol panah kiri/kanan (`<` / `>`) untuk berpindah bulan (terkunci mulai `Januari 2027` hingga `Desember 2030`).
-   - Tap pada **judul bulan** untuk melompat kembali ke **bulan berjalan WIB**.
-   - Tombol **refresh** untuk memicu `ShiftWidgetSyncWorker.enqueueImmediate()` mengambil data terbaru dari GAS Hub.
-   - Tap tanggal untuk membuka detail shift tanggal tersebut, atau tap footer untuk membuka aplikasi `myShift`.
-6. **Cache Lokal per Periode `YYYY-MM`**: Menyimpan hingga **12 periode** ter-parse (`YYYY-MM`) di `SharedPreferences` dengan prioritas mempertahankan bulan berjalan & bulan-bulan sebelumnya agar navigasi cepat dan tetap tersedia offline.
+1. **2 Varian Ukuran di Widget Picker (`4×3` & `4×4`)**:
+   - **Kalender Shift Bulanan (`4×3`)**: `ShiftMonthlyCompactWidgetProvider` + `widget_shift_monthly_4x3.xml` (`minHeight="180dp"`, `minHeight` pil `17dp`) untuk tata letak padat.
+   - **Kalender Shift Bulanan (`4×4`)**: `ShiftMonthlyWidgetProvider` + `widget_shift_monthly.xml` (`minHeight="250dp"`, `minHeight` pil `24dp` lebih kotak) dengan ruang vertikal ekstra.
+   - Keduanya bebas tag `<View>` (`@RemoteView`-only), tanpa `#ffffff`, dan dilengkapi `previewLayout` statis `JANUARI 2027`.
+2. **Border Sel 1dp & Pil Font Monospace**: Seluruh sel 6×7 (termasuk sel kosong awal bulan & tanggal bulan bersebelahan) memakai latar `<layer-list>` ber-stroke `1dp` (`widget_cell_dark` / `widget_cell_light`); pil kode shift memakai `android:fontFamily="monospace"`, tebal, `letterSpacing="-0.02"` agar `*` tampil sejajar bersih.
+3. **Auto-Sync Debounced Tanpa Footer & Tanpa Tombol Refresh Manual**: Menghapus footer teks dan ikon refresh manual agar grid kalender lebih lega dan header `< [BULAN] >` simetris di tengah; `ShiftWidgetSyncWorker.enqueueDebounced` (cooldown 60 detik) + `MyShiftNative.refreshWidget` menjaga data widget tetap mutakhir.
+4. **Ketuk Tanggal Langsung ke Detail (`dayDetail`)**: Setiap sel tanggal pada grid widget mengirim `PendingIntent` unik (`myshift://widget/open?openDate=YYYY-MM-DD` + extras) agar tap tanggal langsung membuka rincian shift tanggal terkait di aplikasi.
+5. **Tema Carbon Dark & Soft Light + Cache 12 Periode (`YYYY-MM`)**: Membaca `themeMode` (`auto` / `dark` / `light`) dari `SharedPreferences` (`myshift_widget_store`) serta menyimpan hingga 12 periode ter-parse untuk akses offline.

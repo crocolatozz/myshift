@@ -183,6 +183,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.release_tag }}
           REF_NAME: ${{ github.ref_name }}
+          GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
         run: |
           set -e
@@ -205,22 +206,24 @@ jobs:
             exit 1
           fi
 
+          RELEASE_BODY=$(printf 'Rilis APK Android myShift (%s) untuk Schedule Shift Urea 1B.\n\nversionCode: %s\nversionName: %s' "$RELEASE_TAG" "${GRADLE_CODE}" "${GRADLE_NAME#v}")
+
           echo "Mempublikasikan $APK_PATH ke GitHub Release tag $RELEASE_TAG..."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Release $RELEASE_TAG sudah ada; mengunggah ulang myShift.apk (--clobber)..."
             gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
-            gh release edit "$RELEASE_TAG" --draft=false --latest || true
+            gh release edit "$RELEASE_TAG" --notes "$RELEASE_BODY" --draft=false --latest || true
           elif git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Tag $RELEASE_TAG sudah ada di remote; membuat GitHub Release pada tag tersebut..."
             gh release create "$RELEASE_TAG" "$APK_PATH" \
               --title "myShift $RELEASE_TAG" \
-              --notes "Rilis APK Android myShift ($RELEASE_TAG) untuk Schedule Shift Urea 1B." \
+              --notes "$RELEASE_BODY" \
               --latest
           else
             echo "Membuat GitHub Release baru $RELEASE_TAG pada commit ${GITHUB_SHA}..."
             gh release create "$RELEASE_TAG" "$APK_PATH" \
               --title "myShift $RELEASE_TAG" \
-              --notes "Rilis APK Android myShift ($RELEASE_TAG) untuk Schedule Shift Urea 1B." \
+              --notes "$RELEASE_BODY" \
               --target "${GITHUB_SHA}" \
               --latest
           fi

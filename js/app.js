@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.3)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.4)
  */
 
 import {
@@ -43,6 +43,7 @@ import { getRoleIconName, iconSvg } from './icons.js';
 import {
   fetchChangelogReadStateFromFirestore,
   flushPendingChangelogReadSync,
+  getOrCreateDeviceKey,
   getWebPushSupportStatus,
   initFcmService,
   postActiveNikToServiceWorker,
@@ -55,8 +56,10 @@ import {
 } from './fcm-service.js';
 import {
   getNativeLocalNotificationPermissionStatus,
+  hasH1ReminderFired,
   initLocalShiftNotificationTapHandler,
   isNativeAndroidApp,
+  markH1ReminderFired,
   requestLocalNotificationPermissionIfNative,
   rescheduleLocalShiftNotifications,
   showNativeImmediateNotification,
@@ -78,6 +81,15 @@ import {
 
 const SYNC_TIMEOUT_MS = 15000;
 const SYNC_COOLDOWN_MS = 5000;
+const RESUME_GAS_REFRESH_MIN_MS = 60000;
+const WIDGET_REFRESH_DEBOUNCE_MS = 320;
+const WIDGET_REFRESH_MIN_INTERVAL_MS = 850;
+const GITHUB_RELEASES_LATEST_API_URL =
+  'https://api.github.com/repos/crocolatozz/myshift/releases/latest';
+const GITHUB_RELEASES_PAGE_URL =
+  'https://github.com/crocolatozz/myshift/releases';
+const GITHUB_LATEST_APK_URL =
+  'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
 
 let hubData = loadGasCache();
 let state = loadAppState(hubData);
@@ -85,6 +97,7 @@ let isSyncing = false;
 let isPtrSyncing = false;
 let isUsingCacheFallback = hubData.sourceMode !== 'live';
 let lastSyncCompletedAt = 0;
+let lastResumeSyncAttemptAt = 0;
 let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson' | 'apkUpdate', payload?: any }
 let setupStep = 1; // 1 | 2 | 3 | 4
 let onboardingSearch = '';
@@ -107,13 +120,15 @@ let isCheckingApkUpdate = false;
 let apkCheckDotTimer = null;
 let apkCheckDotCount = 1;
 let apkUpdateInfo = null;
-let apkUpdateDismissedVersionCode = 0;
+let apkUpdateDismissedVersionCode = '';
 let apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
 let lastApkCheckAt = 0;
 let nativePluginListenersBound = false;
 let isModalBackgroundSyncing = false;
 let notifTapSyncSeq = 0;
 let readStateSyncSeq = 0;
+let widgetRefreshDebounceTimer = null;
+let lastWidgetRefreshSentAt = 0;
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -185,6 +200,7 @@ function updateState(patch, shouldRender = true) {
       Object.prototype.hasOwnProperty.call(patch, 'readEditsByDate'))
   ) {
     syncNativeWidgetSnapshot();
+    scheduleNativeWidgetRefresh('state-update');
   }
   if (shouldRender) render();
 }
@@ -547,6 +563,39 @@ function syncNativeWidgetSnapshot(personOverride = null) {
   }
 }
 
+function scheduleNativeWidgetRefresh(reason = 'auto', { immediate = false } = {}) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin) return;
+    if (widgetRefreshDebounceTimer !== null) {
+      clearTimeout(widgetRefreshDebounceTimer);
+      widgetRefreshDebounceTimer = null;
+    }
+
+    const trigger = () => {
+      widgetRefreshDebounceTimer = null;
+      const now = Date.now();
+      if (!immediate && now - lastWidgetRefreshSentAt < WIDGET_REFRESH_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastWidgetRefreshSentAt = now;
+      if (typeof nativePlugin.refreshWidget === 'function') {
+        nativePlugin.refreshWidget({ reason: String(reason || 'auto') }).catch(() => {});
+      } else {
+        syncNativeWidgetSnapshot();
+      }
+    };
+
+    if (immediate) {
+      trigger();
+    } else {
+      widgetRefreshDebounceTimer = setTimeout(trigger, WIDGET_REFRESH_DEBOUNCE_MS);
+    }
+  } catch {
+    // Abaikan jika bridge refresh widget tidak tersedia
+  }
+}
+
 async function refreshNativeApkVersionInfo() {
   const nativePlugin = getMyShiftNativePlugin();
   if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
@@ -625,8 +674,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.8.3',
-    badge: './assets/icons/favicon-32.png?v=0.8.3',
+    icon: './assets/icons/icon-192.png?v=0.8.4',
+    badge: './assets/icons/favicon-32.png?v=0.8.4',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -940,16 +989,24 @@ function checkHMinus1Reminder() {
     return;
   }
 
+  if (hasH1ReminderFired(person.nik, tomorrowKey, detail.code, 24)) {
+    updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
+    return;
+  }
+
   const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
   const labelText = cleanDesc ? `${detail.code} (${cleanDesc})` : detail.code;
   const hoursSuffix = detail.hours && detail.hours !== '-' ? ` (${detail.hours})` : '';
   const body = `Besok ${formatDateDDMMYYYY(tomorrowKey)}: ${labelText}${hoursSuffix}`;
+  const dedupKey = `h1-${getOrCreateDeviceKey()}-${person.nik}-${tomorrowKey}-${String(detail.code || 'SHIFT').replace(/\s+/g, '_')}`;
 
+  markH1ReminderFired(person.nik, tomorrowKey, detail.code, 24);
   updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
   showToast('info', `Pengingat H-1: ${body}`);
   showSystemNotification('Pengingat Shift Besok', body, {
     dateKey: tomorrowKey,
     nik: person.nik,
+    dedupKey,
   });
 }
 
@@ -1449,17 +1506,6 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
               nik: activePerson.nik,
               actionLabel: 'Lihat',
             });
-            // Refresh manual & perubahan yang baru saja diketuk tidak memicu notifikasi OS berulang
-            if (state.notifyOnScheduleChange && !manual && !alreadyNotifiedOrTapped) {
-              showSystemNotification(notifCopy.title, notifCopy.body, {
-                dateKey: notifCopy.primaryDateKey,
-                dates: notifCopy.dates,
-                period: notifCopy.period,
-                count: notifCopy.count,
-                dedupKey: notifCopy.dedupKey,
-                nik: activePerson.nik,
-              });
-            }
           }
         }
       } else if (!silent) {
@@ -1489,6 +1535,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
       render();
       syncLocalShiftReminders();
       syncNativeWidgetSnapshot();
+      scheduleNativeWidgetRefresh('gas-sync');
       checkHMinus1Reminder();
     }
   })();
@@ -1559,6 +1606,135 @@ function stopApkUpdateCheckUi(syncDom = true) {
   }
 }
 
+function extractNumericVersionCode(rawInput) {
+  if (typeof rawInput === 'number') {
+    return Number.isFinite(rawInput) && rawInput > 0 ? Math.trunc(rawInput) : 0;
+  }
+  const text = String(rawInput || '');
+  if (!text) return 0;
+  const vcMatch = text.match(/version\s*code\s*[:=]\s*(\d+)/i);
+  if (vcMatch) {
+    const num = Number(vcMatch[1]);
+    if (Number.isFinite(num) && num > 0) return Math.trunc(num);
+  }
+  const buildMatch = text.match(/\bbuild\s*[:#-]?\s*(\d{2,6})\b/i);
+  if (buildMatch) {
+    const num = Number(buildMatch[1]);
+    if (Number.isFinite(num) && num > 0) return Math.trunc(num);
+  }
+  return 0;
+}
+
+function normalizeSemverLabel(rawVersion) {
+  const clean = String(rawVersion || '').trim().replace(/^v+/i, '');
+  const match = clean.match(/(\d+(?:\.\d+){1,3})/);
+  return match ? match[1] : clean;
+}
+
+function compareSemverVersion(aRaw, bRaw) {
+  const aParts = normalizeSemverLabel(aRaw)
+    .split('.')
+    .map((n) => Number(n));
+  const bParts = normalizeSemverLabel(bRaw)
+    .split('.')
+    .map((n) => Number(n));
+  const len = Math.max(aParts.length, bParts.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const av = Number.isFinite(aParts[i]) ? aParts[i] : 0;
+    const bv = Number.isFinite(bParts[i]) ? bParts[i] : 0;
+    if (av > bv) return 1;
+    if (av < bv) return -1;
+  }
+  return 0;
+}
+
+function parseReleaseNotesLines(rawBody) {
+  const text = String(rawBody || '').trim();
+  if (!text) return [];
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-*•]\s*/, '').trim())
+    .filter((line) => line && !/^#{1,4}\s*/.test(line) && !/^version\s*code\s*[:=]/i.test(line));
+  return lines.slice(0, 5);
+}
+
+async function fetchGitHubLatestReleaseCandidate() {
+  try {
+    const res = await fetch(GITHUB_RELEASES_LATEST_API_URL, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (res.status === 403 || res.status === 429) {
+      return { ok: false, rateLimited: true, error: `HTTP ${res.status}` };
+    }
+    if (!res.ok) {
+      return { ok: false, rateLimited: false, error: `HTTP ${res.status}` };
+    }
+    const release = await res.json();
+    if (!release || typeof release !== 'object' || release.draft) {
+      return { ok: false, rateLimited: false, error: 'invalid-release-payload' };
+    }
+    const versionName = normalizeSemverLabel(release.tag_name || release.name || '');
+    const versionCode =
+      extractNumericVersionCode(release.body) ||
+      extractNumericVersionCode(release.name) ||
+      extractNumericVersionCode(release.tag_name);
+    if (!versionName && versionCode <= 0) {
+      return { ok: false, rateLimited: false, error: 'missing-release-version' };
+    }
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const apkAsset =
+      assets.find((a) => String(a?.name || '').toLowerCase() === 'myshift.apk') ||
+      assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'));
+    const apkUrl = String(apkAsset?.browser_download_url || '').trim() || GITHUB_LATEST_APK_URL;
+    return {
+      ok: true,
+      source: 'github',
+      versionCode,
+      versionName: versionName || '',
+      apkUrl,
+      releasesUrl: String(release.html_url || '').trim() || GITHUB_RELEASES_PAGE_URL,
+      releaseNotes: parseReleaseNotesLines(release.body),
+      mandatory: false,
+    };
+  } catch (err) {
+    return { ok: false, rateLimited: false, error: err?.message || 'network-error' };
+  }
+}
+
+async function fetchVersionManifestCandidate(now) {
+  try {
+    const res = await fetch(`./version.json?t=${now}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    const remote = await res.json();
+    if (!remote || typeof remote !== 'object') {
+      return { ok: false, error: 'invalid-manifest-payload' };
+    }
+    const versionCode = extractNumericVersionCode(remote.versionCode);
+    const versionName = normalizeSemverLabel(remote.versionName || '');
+    if (versionCode <= 0 && !versionName) {
+      return { ok: false, error: 'missing-manifest-version' };
+    }
+    return {
+      ok: true,
+      source: 'manifest',
+      versionCode,
+      versionName,
+      apkUrl: String(remote.apkUrl || '').trim() || GITHUB_LATEST_APK_URL,
+      releasesUrl: String(remote.releasesUrl || '').trim() || GITHUB_RELEASES_PAGE_URL,
+      releaseNotes: Array.isArray(remote.releaseNotes) ? remote.releaseNotes : [],
+      mandatory: Boolean(remote.mandatory),
+    };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'network-error' };
+  }
+}
+
 async function checkForApkUpdate({ manual = false } = {}) {
   const nativePlugin = getMyShiftNativePlugin();
   if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
@@ -1576,59 +1752,110 @@ async function checkForApkUpdate({ manual = false } = {}) {
   if (!manual && lastApkCheckAt > 0 && now - lastApkCheckAt < 15 * 60 * 1000) {
     return false;
   }
-  lastApkCheckAt = now;
 
   if (manual) {
     startApkUpdateCheckUi();
   }
 
   try {
-    const [localInfo, versionRes] = await Promise.all([
+    const [localInfo, githubRes, manifestRes] = await Promise.all([
       nativePlugin.getAppVersionInfo(),
-      fetch(`./version.json?t=${now}`, {
-        method: 'GET',
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' },
-      }),
+      fetchGitHubLatestReleaseCandidate(),
+      fetchVersionManifestCandidate(now),
     ]);
 
     if (localInfo && typeof localInfo === 'object') {
       nativeApkInfo = localInfo;
     }
 
-    if (!versionRes.ok) {
-      if (manual) showToast('warning', 'Gagal memeriksa pembaruan aplikasi saat ini.');
+    const candidates = [githubRes, manifestRes].filter((c) => c && c.ok);
+    if (candidates.length === 0) {
+      if (manual) {
+        if (githubRes?.rateLimited) {
+          showToast('warning', 'Batas permintaan GitHub tercapai. Coba lagi beberapa menit lagi.');
+        } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          showToast('warning', 'Tidak dapat memeriksa pembaruan saat offline.');
+        } else {
+          showToast('warning', 'Gagal memeriksa pembaruan aplikasi saat ini.');
+        }
+      }
       return false;
     }
 
-    const remote = await versionRes.json();
-    if (!remote || typeof remote !== 'object') {
-      return false;
-    }
+    lastApkCheckAt = Date.now();
 
     const localCode = Number(localInfo?.versionCode || 0);
-    const remoteCode = Number(remote.versionCode || 0);
-    if (!Number.isFinite(remoteCode) || remoteCode <= localCode) {
+    const localName = normalizeSemverLabel(localInfo?.versionName || '');
+
+    // Gabungkan metadata bila GitHub Release cocok versi dengan version.json tetapi belum memuat tag versionCode
+    if (
+      githubRes?.ok &&
+      manifestRes?.ok &&
+      githubRes.versionCode <= 0 &&
+      manifestRes.versionCode > 0 &&
+      githubRes.versionName &&
+      manifestRes.versionName &&
+      compareSemverVersion(githubRes.versionName, manifestRes.versionName) === 0
+    ) {
+      githubRes.versionCode = manifestRes.versionCode;
+    }
+
+    candidates.sort((a, b) => {
+      const codeDiff = (Number(b.versionCode) || 0) - (Number(a.versionCode) || 0);
+      if (codeDiff !== 0) return codeDiff;
+      const semverDiff = compareSemverVersion(b.versionName, a.versionName);
+      if (semverDiff !== 0) return semverDiff;
+      return a.source === 'github' ? -1 : 1;
+    });
+
+    const bestRemote = candidates[0];
+    const remoteCode = Number(bestRemote.versionCode || 0);
+    const hasNumericUpdate = remoteCode > 0 && localCode > 0 ? remoteCode > localCode : false;
+    const hasSemverFallbackUpdate =
+      remoteCode <= 0 &&
+      Boolean(bestRemote.versionName) &&
+      compareSemverVersion(bestRemote.versionName, localName) > 0;
+
+    if (!hasNumericUpdate && !hasSemverFallbackUpdate) {
       if (manual) {
         showToast('success', 'Aplikasi Android myShift sudah versi terbaru.');
       }
       return false;
     }
 
-    apkUpdateInfo = remote;
+    if (
+      githubRes?.ok &&
+      manifestRes?.ok &&
+      bestRemote.source === 'manifest' &&
+      bestRemote.versionName &&
+      githubRes.versionName &&
+      compareSemverVersion(githubRes.versionName, bestRemote.versionName) === 0
+    ) {
+      if (githubRes.apkUrl) bestRemote.apkUrl = githubRes.apkUrl;
+      if (githubRes.releasesUrl) bestRemote.releasesUrl = githubRes.releasesUrl;
+      if ((!bestRemote.releaseNotes || bestRemote.releaseNotes.length === 0) && githubRes.releaseNotes.length > 0) {
+        bestRemote.releaseNotes = githubRes.releaseNotes;
+      }
+    }
+
+    const dismissKey =
+      remoteCode > 0 ? `code:${remoteCode}` : `name:${bestRemote.versionName || 'unknown'}`;
+    apkUpdateInfo = bestRemote;
+
     if (
       manual ||
       (state.setupCompleted &&
         !activeModal &&
         !pendingNotificationTarget &&
-        remoteCode !== apkUpdateDismissedVersionCode)
+        dismissKey !== apkUpdateDismissedVersionCode)
     ) {
       apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
       activeModal = {
         type: 'apkUpdate',
         payload: {
-          remote,
+          remote: bestRemote,
           local: localInfo,
+          dismissKey,
         },
       };
       pushNavEntry();
@@ -1779,7 +2006,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.8.3" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.8.4" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2929,11 +3156,11 @@ function renderModal(person) {
         <div class="apk-update-meta-card">
           <div class="about-version-row" style="font-size:13px;">
             <span>Versi Terpasang</span>
-            <span class="mono">v${escapeHtml(local.versionName || '0.7.4')}</span>
+            <span class="mono">v${escapeHtml(local.versionName || APP_VERSION.replace(/^v/i, ''))}</span>
           </div>
           <div class="about-version-row" style="font-size:13px;">
             <span>Versi Terbaru</span>
-            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '0.8.0')}</span>
+            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '-')}</span>
           </div>
           ${
             notes.length > 0
@@ -3205,6 +3432,10 @@ appEl.addEventListener('click', (e) => {
       const target = pendingNotificationTarget;
       pendingNotificationTarget = null;
       handleNotificationTargetInvocation(target);
+    } else if (isNativeAndroidApp()) {
+      setTimeout(() => {
+        checkForApkUpdate({ manual: false }).catch(() => {});
+      }, 600);
     }
     return;
   }
@@ -3459,8 +3690,12 @@ modalRootEl.addEventListener('click', (e) => {
   }
 
   if (target.closest('#btn-apk-update-later')) {
-    const code = Number(activeModal?.payload?.remote?.versionCode || apkUpdateInfo?.versionCode || 0);
-    if (code > 0) apkUpdateDismissedVersionCode = code;
+    const remote = activeModal?.payload?.remote || apkUpdateInfo || {};
+    const code = Number(remote.versionCode || 0);
+    const dismissKey =
+      activeModal?.payload?.dismissKey ||
+      (code > 0 ? `code:${code}` : remote.versionName ? `name:${remote.versionName}` : '');
+    if (dismissKey) apkUpdateDismissedVersionCode = dismissKey;
     navigateBackViaHistoryOrFallback(() => {
       activeModal = null;
       renderModal(getPersonnelByNik(state.lockedNik, hubData));
@@ -4016,6 +4251,27 @@ if (isNativeAndroidApp()) {
       refreshAndroidDiagnostics().catch(() => {});
       refreshNativeApkVersionInfo().catch(() => {});
       consumePendingNativeLaunchPayload().catch(() => {});
+      if (state.setupCompleted && state.lockedNik) {
+        syncNativeWidgetSnapshot();
+        scheduleNativeWidgetRefresh('resume', { immediate: true });
+        checkForApkUpdate({ manual: false }).catch(() => {});
+        const now = Date.now();
+        if (now - lastResumeSyncAttemptAt >= RESUME_GAS_REFRESH_MIN_MS) {
+          lastResumeSyncAttemptAt = now;
+          syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+        }
+      }
+    }
+  });
+} else {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
+      checkHMinus1Reminder();
+      const now = Date.now();
+      if (now - lastResumeSyncAttemptAt >= RESUME_GAS_REFRESH_MIN_MS) {
+        lastResumeSyncAttemptAt = now;
+        syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+      }
     }
   });
 }
@@ -4024,6 +4280,7 @@ if (state.setupCompleted && state.lockedNik) {
   activateProfileRealtimeAndPush(state.lockedNik, '');
   syncLocalShiftReminders();
   syncNativeWidgetSnapshot();
+  scheduleNativeWidgetRefresh('boot', { immediate: true });
   if (initialBootTarget) {
     handleNotificationTargetInvocation(initialBootTarget);
   }

@@ -34,12 +34,14 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "0.8.3";
-    private static final int FALLBACK_VERSION_CODE = 16;
+    private static final String FALLBACK_VERSION_NAME = "0.8.4";
+    private static final int FALLBACK_VERSION_CODE = 17;
     private static final int MAX_REDIRECTS = 5;
+    private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
 
     private static final Object PENDING_LOCK = new Object();
     private static JSONObject pendingNotificationPayload = null;
+    private static long lastWidgetRefreshAtMs = 0L;
     private static WeakReference<MyShiftNativePlugin> activeInstanceRef = new WeakReference<>(null);
 
     private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
@@ -394,5 +396,24 @@ public class MyShiftNativePlugin extends Plugin {
 
         ShiftMonthlyWidgetProvider.refreshAllWidgets(ctx);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void refreshWidget(PluginCall call) {
+        Context ctx = getContext();
+        long now = android.os.SystemClock.elapsedRealtime();
+        boolean shouldRefresh;
+        synchronized (PENDING_LOCK) {
+            shouldRefresh = (now - lastWidgetRefreshAtMs) >= WIDGET_REFRESH_COOLDOWN_MS;
+            if (shouldRefresh) {
+                lastWidgetRefreshAtMs = now;
+            }
+        }
+        if (shouldRefresh) {
+            ShiftMonthlyWidgetProvider.refreshAllWidgets(ctx);
+        }
+        JSObject res = new JSObject();
+        res.put("refreshed", shouldRefresh);
+        call.resolve(res);
     }
 }

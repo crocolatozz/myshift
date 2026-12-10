@@ -1,8 +1,8 @@
 /**
- * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v0.8.3)
+ * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v0.8.4)
  * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
  * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
- * pemutusan aman target NIK lama & legacy dev_* per deviceKey (enabled: false),
+ * pemutusan & pembersihan aman target NIK lama & legacy dev_* per deviceKey,
  * sinkronisasi realtime status baca changelog_read_states/{nik}, serta antrean ulang latar belakang.
  */
 
@@ -15,7 +15,8 @@ import {
   isFirebaseConfigured,
 } from './firebase-config.js';
 
-const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_8_3';
+const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_8_4';
+const LEGACY_DEVICE_KEY_STORAGE_V83 = 'myshift_urea1b_device_id_v0_8_3';
 const LEGACY_DEVICE_KEY_STORAGE_V82 = 'myshift_urea1b_device_id_v0_8_2';
 const LEGACY_DEVICE_KEY_STORAGE_V81 = 'myshift_urea1b_device_id_v0_8_1';
 const LEGACY_DEVICE_KEY_STORAGE_V80 = 'myshift_urea1b_device_id_v0_8_0';
@@ -32,11 +33,13 @@ const LEGACY_DEVICE_KEY_STORAGE_V71 = 'myshift_urea1b_device_id_v0_7_1';
 const LEGACY_DEVICE_KEY_STORAGE_V70 = 'myshift_urea1b_device_id_v0_7_0';
 const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
 const LEGACY_DEVICE_KEY_STORAGE_V5 = 'myshift_urea1b_device_id_v0_5_0';
-const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v0_8_3';
+const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v0_8_4';
+const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V83 = 'myshift_urea1b_migrated_device_id_v0_8_3';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V82 = 'myshift_urea1b_migrated_device_id_v0_8_2';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V81 = 'myshift_urea1b_migrated_device_id_v0_8_1';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V80 = 'myshift_urea1b_migrated_device_id_v0_8_0';
-const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_8_3';
+const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_8_4';
+const LEGACY_FCM_SYNC_STORAGE_V83 = 'myshift_urea1b_fcm_sync_v0_8_3';
 const LEGACY_FCM_SYNC_STORAGE_V82 = 'myshift_urea1b_fcm_sync_v0_8_2';
 const LEGACY_FCM_SYNC_STORAGE_V81 = 'myshift_urea1b_fcm_sync_v0_8_1';
 const LEGACY_FCM_SYNC_STORAGE_V80 = 'myshift_urea1b_fcm_sync_v0_8_0';
@@ -53,7 +56,8 @@ const LEGACY_FCM_SYNC_STORAGE_V71 = 'myshift_urea1b_fcm_sync_v0_7_1';
 const LEGACY_FCM_SYNC_STORAGE_V70 = 'myshift_urea1b_fcm_sync_v0_7_0';
 const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
 const LEGACY_FCM_SYNC_STORAGE_V5 = 'myshift_urea1b_fcm_sync_v0_5_0';
-const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_8_3';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_8_4';
+const LEGACY_NATIVE_TOKEN_STORAGE_V83 = 'myshift_urea1b_native_fcm_token_v0_8_3';
 const LEGACY_NATIVE_TOKEN_STORAGE_V82 = 'myshift_urea1b_native_fcm_token_v0_8_2';
 const LEGACY_NATIVE_TOKEN_STORAGE_V81 = 'myshift_urea1b_native_fcm_token_v0_8_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V80 = 'myshift_urea1b_native_fcm_token_v0_8_0';
@@ -69,7 +73,8 @@ const LEGACY_NATIVE_TOKEN_STORAGE_V72 = 'myshift_urea1b_native_fcm_token_v0_7_2'
 const LEGACY_NATIVE_TOKEN_STORAGE_V71 = 'myshift_urea1b_native_fcm_token_v0_7_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V70 = 'myshift_urea1b_native_fcm_token_v0_7_0';
 const LEGACY_NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
-const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v0_8_3';
+const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v0_8_4';
+const LEGACY_READ_SYNC_QUEUE_STORAGE_V83 = 'myshift_urea1b_read_sync_queue_v0_8_3';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V82 = 'myshift_urea1b_read_sync_queue_v0_8_2';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V81 = 'myshift_urea1b_read_sync_queue_v0_8_1';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V80 = 'myshift_urea1b_read_sync_queue_v0_8_0';
@@ -92,7 +97,7 @@ let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
-let latestAppVersion = 'v0.8.3';
+let latestAppVersion = 'v0.8.4';
 let latestStandaloneFlag = false;
 let cachedNativePermission = 'default';
 let pendingNativeTokenResolve = null;
@@ -202,6 +207,7 @@ function readLegacyMigratedDeviceKey() {
   try {
     return String(
       window.localStorage.getItem(MIGRATED_DEVICE_KEY_STORAGE) ||
+        window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V83) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V82) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V81) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V80) ||
@@ -216,6 +222,7 @@ function clearLegacyMigratedDeviceKey() {
   if (!hasStorage()) return;
   try {
     window.localStorage.removeItem(MIGRATED_DEVICE_KEY_STORAGE);
+    window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V83);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V82);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V81);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V80);
@@ -236,6 +243,7 @@ export function getOrCreateDeviceKey() {
 
     const legacy =
       current ||
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V83) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V82) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V81) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V80) ||
@@ -281,6 +289,7 @@ function getStoredNativeToken() {
   try {
     return String(
       window.localStorage.getItem(NATIVE_TOKEN_STORAGE) ||
+        window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V83) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V82) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V81) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V80) ||
@@ -354,6 +363,7 @@ function createDefaultSyncRecord() {
     desiredNik: '',
     syncedNik: '',
     syncedToken: '',
+    syncedAppVersion: '',
     deviceId: getOrCreateDeviceKey(),
     pendingDisableNiks: [],
     pendingDisablePairs: [],
@@ -368,6 +378,7 @@ export function loadFcmSyncRecord() {
   try {
     const raw =
       window.localStorage.getItem(FCM_SYNC_STORAGE) ||
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V83) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V82) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V81) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V80) ||
@@ -402,6 +413,7 @@ export function loadFcmSyncRecord() {
       desiredNik,
       syncedNik: storedDevId && storedDevId !== base.deviceId ? '' : syncedNik,
       syncedToken: storedDevId && storedDevId !== base.deviceId ? '' : String(parsed.syncedToken || '').trim(),
+      syncedAppVersion: storedDevId && storedDevId !== base.deviceId ? '' : String(parsed.syncedAppVersion || '').trim(),
       deviceId: base.deviceId,
       pendingDisableNiks: normalizePendingDisableNiks(parsed.pendingDisableNiks),
       pendingDisablePairs: pairs,
@@ -438,7 +450,11 @@ export function needsTargetReconcile(
   if (permission !== 'granted') {
     return Boolean(record.syncedNik && permission === 'denied');
   }
-  return record.syncedNik !== record.desiredNik || !record.syncedToken;
+  return (
+    record.syncedNik !== record.desiredNik ||
+    !record.syncedToken ||
+    record.syncedAppVersion !== latestAppVersion
+  );
 }
 
 export function getBackoffDelayMs(retryCount = 0) {
@@ -471,7 +487,7 @@ export function buildFcmTargetPayload({
   token,
   enabled = true,
   platform = 'pwa',
-  appVersion = 'v0.8.3',
+  appVersion = 'v0.8.4',
   now = new Date(),
 }) {
   const isEnabled = Boolean(enabled);
@@ -481,7 +497,7 @@ export function buildFcmTargetPayload({
     token: isEnabled ? String(token || '').trim() : '',
     enabled: isEnabled,
     platform: String(platform || 'pwa'),
-    appVersion: String(appVersion || 'v0.8.3'),
+    appVersion: String(appVersion || 'v0.8.4'),
     updatedAt: now.toISOString(),
     updatedAtWIB: formatUpdatedAtWib(now),
   };
@@ -659,6 +675,7 @@ function loadPendingReadSyncQueue() {
   try {
     const raw =
       window.localStorage.getItem(READ_SYNC_QUEUE_STORAGE) ||
+      window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V83) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V82) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V81) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V80) ||
@@ -895,7 +912,7 @@ export async function flushPendingChangelogReadSync() {
           }
           const mergedBounded = Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK);
           const nowIso = new Date().toISOString();
-          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v0.8.3');
+          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v0.8.4');
 
           await setDoc(
             docRef,
@@ -934,7 +951,7 @@ export async function flushPendingChangelogReadSync() {
 export function queueSyncChangelogReadState(
   nik,
   readChangeKeysMap,
-  appVersion = 'v0.8.3',
+  appVersion = 'v0.8.4',
   options = {}
 ) {
   const cleanNik = String(nik || '').trim();
@@ -954,7 +971,7 @@ export function queueSyncChangelogReadState(
   const mergedSet = new Set([...existingKeys, ...nikKeys]);
   queue[cleanNik] = {
     keys: Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK),
-    version: String(appVersion || latestAppVersion || 'v0.8.3'),
+    version: String(appVersion || latestAppVersion || 'v0.8.4'),
     queuedAt: Date.now(),
   };
   savePendingReadSyncQueue(queue);
@@ -1197,7 +1214,19 @@ export function postActiveNikToServiceWorker(nik = '') {
   }
 }
 
-async function discoverLegacyDevTargetsToDisable(db, firestoreMod, nikCandidates = []) {
+function isLegacyDevDocEntry(docId, data = {}) {
+  const idStr = String(docId || '').trim();
+  const devField = String(data?.deviceKey || '').trim();
+  if (/^\d+_(?:dev|ephemeral)(?:[_-].*)?$/i.test(idStr)) {
+    return true;
+  }
+  if (/^(?:dev|ephemeral)(?:[_-].*)?$/i.test(devField)) {
+    return true;
+  }
+  return false;
+}
+
+async function discoverLegacyDevTargetsToCleanup(db, firestoreMod, nikCandidates = []) {
   const found = [];
   const { collection, query, where, getDocs } = firestoreMod || {};
   if (typeof collection !== 'function' || typeof query !== 'function' || typeof where !== 'function' || typeof getDocs !== 'function') {
@@ -1219,13 +1248,19 @@ async function discoverLegacyDevTargetsToDisable(db, firestoreMod, nikCandidates
     if (snap && typeof snap.forEach === 'function') {
       snap.forEach((docSnap) => {
         const docId = String(docSnap?.id || '').trim();
-        if (!/^\d+_dev_/.test(docId)) return;
         const data = typeof docSnap.data === 'function' ? docSnap.data() || {} : {};
-        if (data.enabled === false && !String(data.token || '').trim()) return;
-        const nikPart = docId.split('_')[0];
-        const devPart = docId.slice(nikPart.length + 1);
+        if (!isLegacyDevDocEntry(docId, data)) return;
+        const firstSep = docId.indexOf('_');
+        const nikPart = firstSep > 0 ? docId.slice(0, firstSep) : String(data.nik || '').trim();
+        const devPart =
+          firstSep > 0 ? docId.slice(firstSep + 1) : String(data.deviceKey || '').trim();
         if (/^\d+$/.test(nikPart) && devPart) {
-          found.push({ docId, nik: nikPart, deviceKey: devPart });
+          found.push({
+            docId,
+            nik: nikPart,
+            deviceKey: devPart,
+            alreadyDisabled: data.enabled === false && !String(data.token || '').trim(),
+          });
         }
       });
     }
@@ -1233,6 +1268,52 @@ async function discoverLegacyDevTargetsToDisable(db, firestoreMod, nikCandidates
     console.warn('[myShift FCM] Pembersihan legacy dev_* dilewati:', err?.message || err);
   }
   return found;
+}
+
+async function cleanupLegacyDevTargetDocs(db, firestoreMod, legacyDocs = [], excludeDocId = '', buildDisablePayload) {
+  if (!Array.isArray(legacyDocs) || legacyDocs.length === 0) return;
+  const { doc, deleteDoc, setDoc } = firestoreMod || {};
+  if (typeof doc !== 'function') return;
+
+  for (const leg of legacyDocs) {
+    if (!leg?.docId || leg.docId === excludeDocId) continue;
+    const ref = doc(db, FCM_TARGETS_COLLECTION, leg.docId);
+    if (typeof deleteDoc === 'function') {
+      try {
+        await deleteDoc(ref);
+        continue;
+      } catch {
+        // Jika delete tidak diizinkan aturan Firestore, fallback ke nonaktifkan + kosongkan token
+      }
+    }
+    if (!leg.alreadyDisabled && typeof setDoc === 'function') {
+      try {
+        await setDoc(ref, buildDisablePayload(leg.nik, leg.deviceKey), { merge: true });
+      } catch (err) {
+        console.warn('[myShift FCM] Gagal menonaktifkan target legacy dev_*:', leg.docId, err?.message || err);
+      }
+    }
+  }
+}
+
+async function disableTargetDocsSafely(db, firestoreMod, disableTargets, buildDisablePayload) {
+  const { doc, setDoc } = firestoreMod || {};
+  const failedPairs = [];
+  if (typeof doc !== 'function' || typeof setDoc !== 'function') return failedPairs;
+
+  for (const [docId, entry] of disableTargets.entries()) {
+    try {
+      await setDoc(
+        doc(db, FCM_TARGETS_COLLECTION, docId),
+        buildDisablePayload(entry.nik, entry.deviceKey),
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn('[myShift FCM] Gagal menonaktifkan target lama:', docId, err?.message || err);
+      failedPairs.push({ nik: entry.nik, deviceKey: entry.deviceKey });
+    }
+  }
+  return failedPairs;
 }
 
 export async function reconcileFcmTarget() {
@@ -1292,7 +1373,7 @@ export async function reconcileFcmTarget() {
     }
 
     const { db, firestoreMod } = fsInst;
-    const { doc, writeBatch } = firestoreMod;
+    const { doc, setDoc } = firestoreMod;
     const platformLabel = detectPlatformLabel(latestStandaloneFlag);
     const now = new Date();
 
@@ -1336,22 +1417,9 @@ export async function reconcileFcmTarget() {
         if (record.desiredNik) registerDisable(record.desiredNik, migratedOldDeviceId);
       }
 
-      const legacyDevDocs = await discoverLegacyDevTargetsToDisable(db, firestoreMod, candidateNiksForDevCleanup);
-      for (const leg of legacyDevDocs) {
-        disableTargets.set(leg.docId, { nik: leg.nik, deviceKey: leg.deviceKey });
-      }
-
-      if (disableTargets.size > 0) {
-        const batch = writeBatch(db);
-        for (const [docId, entry] of disableTargets.entries()) {
-          batch.set(
-            doc(db, FCM_TARGETS_COLLECTION, docId),
-            buildDisablePayload(entry.nik, entry.deviceKey),
-            { merge: true }
-          );
-        }
-        await batch.commit();
-      }
+      const failedPairs = await disableTargetDocsSafely(db, firestoreMod, disableTargets, buildDisablePayload);
+      const legacyDevDocs = await discoverLegacyDevTargetsToCleanup(db, firestoreMod, candidateNiksForDevCleanup);
+      await cleanupLegacyDevTargetDocs(db, firestoreMod, legacyDevDocs, '', buildDisablePayload);
 
       clearLegacyMigratedDeviceKey();
       saveFcmSyncRecord({
@@ -1359,11 +1427,15 @@ export async function reconcileFcmTarget() {
         deviceId,
         syncedNik: '',
         syncedToken: '',
+        syncedAppVersion: '',
         pendingDisableNiks: [],
-        pendingDisablePairs: [],
-        retryCount: 0,
+        pendingDisablePairs: failedPairs,
+        retryCount: failedPairs.length > 0 ? Math.min(10, (record.retryCount || 0) + 1) : 0,
         lastAttemptAt: Date.now(),
       });
+      if (failedPairs.length > 0) {
+        scheduleBackgroundRetry();
+      }
       return { status: 'unbound' };
     }
 
@@ -1421,51 +1493,31 @@ export async function reconcileFcmTarget() {
       if (record.desiredNik) queueDisableIfDifferent(record.desiredNik, migratedOldDeviceId);
     }
 
-    const legacyDevDocs = await discoverLegacyDevTargetsToDisable(db, firestoreMod, candidateNiksForDevCleanup);
-    for (const leg of legacyDevDocs) {
-      if (leg.docId !== targetDocId) {
-        disableTargets.set(leg.docId, { nik: leg.nik, deviceKey: leg.deviceKey });
-      }
-    }
-
-    if (
+    const targetUpToDate =
       record.syncedNik === record.desiredNik &&
       record.syncedToken === token &&
-      disableTargets.size === 0
-    ) {
-      clearLegacyMigratedDeviceKey();
-      saveFcmSyncRecord({
-        ...record,
-        deviceId,
-        pendingDisableNiks: [],
-        pendingDisablePairs: [],
-        retryCount: 0,
-        lastAttemptAt: Date.now(),
+      record.syncedAppVersion === latestAppVersion;
+
+    if (!targetUpToDate) {
+      const targetPayload = buildFcmTargetPayload({
+        nik: record.desiredNik,
+        deviceKey: deviceId,
+        token,
+        enabled: true,
+        platform: platformLabel,
+        appVersion: latestAppVersion,
+        now,
       });
-      return { status: 'up-to-date', nik: record.desiredNik, docId: targetDocId };
+      await setDoc(doc(db, FCM_TARGETS_COLLECTION, targetDocId), targetPayload, { merge: true });
     }
 
-    const batch = writeBatch(db);
-    for (const [oldDocId, entry] of disableTargets.entries()) {
-      batch.set(
-        doc(db, FCM_TARGETS_COLLECTION, oldDocId),
-        buildDisablePayload(entry.nik, entry.deviceKey),
-        { merge: true }
-      );
-    }
-
-    const targetPayload = buildFcmTargetPayload({
-      nik: record.desiredNik,
-      deviceKey: deviceId,
-      token,
-      enabled: true,
-      platform: platformLabel,
-      appVersion: latestAppVersion,
-      now,
-    });
-
-    batch.set(doc(db, FCM_TARGETS_COLLECTION, targetDocId), targetPayload, { merge: true });
-    await batch.commit();
+    // Pembersihan target lama & entri Dev/ephemeral dijalankan terpisah agar rule Firestore tidak menggagalkan target aktif
+    const failedPairs =
+      disableTargets.size > 0
+        ? await disableTargetDocsSafely(db, firestoreMod, disableTargets, buildDisablePayload)
+        : [];
+    const legacyDevDocs = await discoverLegacyDevTargetsToCleanup(db, firestoreMod, candidateNiksForDevCleanup);
+    await cleanupLegacyDevTargetDocs(db, firestoreMod, legacyDevDocs, targetDocId, buildDisablePayload);
 
     clearLegacyMigratedDeviceKey();
     saveFcmSyncRecord({
@@ -1473,13 +1525,21 @@ export async function reconcileFcmTarget() {
       deviceId,
       syncedNik: record.desiredNik,
       syncedToken: token,
+      syncedAppVersion: latestAppVersion,
       pendingDisableNiks: [],
-      pendingDisablePairs: [],
-      retryCount: 0,
+      pendingDisablePairs: failedPairs,
+      retryCount: failedPairs.length > 0 ? Math.min(10, (record.retryCount || 0) + 1) : 0,
       lastAttemptAt: Date.now(),
     });
+    if (failedPairs.length > 0) {
+      scheduleBackgroundRetry();
+    }
 
-    return { status: 'bound', nik: record.desiredNik, docId: targetDocId };
+    return {
+      status: targetUpToDate && disableTargets.size === 0 ? 'up-to-date' : 'bound',
+      nik: record.desiredNik,
+      docId: targetDocId,
+    };
   } catch (err) {
     console.warn('[myShift FCM] Sinkronisasi target perangkat tertunda:', err?.message || err);
     const record = loadFcmSyncRecord();
@@ -1505,10 +1565,10 @@ export async function syncFcmTarget({
   enabled = false,
   nik = '',
   previousNik = '',
-  appVersion = 'v0.8.3',
+  appVersion = 'v0.8.4',
   isStandalone = false,
 } = {}) {
-  latestAppVersion = String(appVersion || 'v0.8.3');
+  latestAppVersion = String(appVersion || 'v0.8.4');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
@@ -1602,7 +1662,7 @@ export function initFcmService({
   onForegroundMessage = null,
   onNotificationAction = null,
   onReadStateResync = null,
-  appVersion = 'v0.8.3',
+  appVersion = 'v0.8.4',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
@@ -1611,7 +1671,7 @@ export function initFcmService({
   if (typeof onReadStateResync === 'function') {
     readStateResyncCallback = onReadStateResync;
   }
-  latestAppVersion = String(appVersion || 'v0.8.3');
+  latestAppVersion = String(appVersion || 'v0.8.4');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {

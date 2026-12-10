@@ -30,6 +30,7 @@ public final class WidgetStorage {
     private static final String KEY_SYNCING = "is_syncing";
     private static final String KEY_READ_KEYS = "read_keys";
     private static final String KEY_SNAPSHOTS = "period_snapshots";
+    private static final String KEY_LAST_AUTO_SYNC_AT = "last_auto_sync_at";
 
     private WidgetStorage() {}
 
@@ -104,6 +105,19 @@ public final class WidgetStorage {
 
     public static void setSyncing(Context ctx, boolean syncing) {
         prefs(ctx).edit().putBoolean(KEY_SYNCING, syncing).apply();
+    }
+
+    public static boolean shouldTriggerAutoSync(Context ctx, long cooldownMs) {
+        long now = System.currentTimeMillis();
+        long lastAt = prefs(ctx).getLong(KEY_LAST_AUTO_SYNC_AT, 0L);
+        if (lastAt <= 0L || now < lastAt) {
+            return true;
+        }
+        return (now - lastAt) >= Math.max(0L, cooldownMs);
+    }
+
+    public static void markAutoSyncTriggered(Context ctx) {
+        prefs(ctx).edit().putLong(KEY_LAST_AUTO_SYNC_AT, System.currentTimeMillis()).apply();
     }
 
     public static Set<String> getReadKeys(Context ctx) {

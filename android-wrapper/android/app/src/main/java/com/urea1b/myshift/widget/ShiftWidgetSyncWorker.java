@@ -22,10 +22,12 @@ import org.json.JSONObject;
 public class ShiftWidgetSyncWorker extends Worker {
     public static final String WORK_NAME_PERIODIC = "myshift_widget_periodic_sync";
     public static final String WORK_NAME_IMMEDIATE = "myshift_widget_immediate_sync";
+    public static final String WORK_NAME_DEBOUNCED = "myshift_widget_debounced_sync";
 
     private static final String GAS_ENDPOINT_URL =
         "https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec";
     private static final int MAX_REDIRECTS = 5;
+    private static final long AUTO_SYNC_COOLDOWN_MS = 60_000L;
 
     public ShiftWidgetSyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -65,6 +67,34 @@ public class ShiftWidgetSyncWorker extends Worker {
             WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
                 WORK_NAME_IMMEDIATE,
                 ExistingWorkPolicy.REPLACE,
+                request
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void enqueueDebounced(Context context, String reason) {
+        if (context == null) {
+            return;
+        }
+        try {
+            Context appCtx = context.getApplicationContext();
+            if (WidgetStorage.getActiveNik(appCtx).isEmpty()) {
+                return;
+            }
+            if (!WidgetStorage.shouldTriggerAutoSync(appCtx, AUTO_SYNC_COOLDOWN_MS)) {
+                return;
+            }
+            WidgetStorage.markAutoSyncTriggered(appCtx);
+            Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+            OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ShiftWidgetSyncWorker.class)
+                .setConstraints(constraints)
+                .build();
+            WorkManager.getInstance(appCtx).enqueueUniqueWork(
+                WORK_NAME_DEBOUNCED,
+                ExistingWorkPolicy.KEEP,
                 request
             );
         } catch (Exception ignored) {

@@ -42,12 +42,33 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & untouched widget footer spacing
+// 2. Test UI APK version spacing & v0.8.4 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
   /return\s+`v\$\{cleanName\} · build \$\{code\}`;/,
   'formatNativeApkVersionLabel must format with single normal spaces around middle dot: `v${cleanName} · build ${code}`'
+);
+assert.ok(
+  appJsSrc.includes('api.github.com/repos/crocolatozz/myshift/releases/latest') &&
+    appJsSrc.includes('extractNumericVersionCode') &&
+    appJsSrc.includes('scheduleNativeWidgetRefresh'),
+  'js/app.js must check GitHub Releases latest with numeric versionCode & scheduleNativeWidgetRefresh'
+);
+const syncWithGasMatch = appJsSrc.match(/async function syncWithGas\([\s\S]*?\n\}/);
+assert.ok(syncWithGasMatch, 'syncWithGas function must exist in js/app.js');
+assert.ok(
+  !syncWithGasMatch[0].includes('showSystemNotification('),
+  'syncWithGas must NOT trigger local OS showSystemNotification (keep toast only; FCM handles OS change alerts)'
+);
+
+const localNotifierSrc = fs.readFileSync(path.join(repoRoot, 'js', 'local-shift-notifier.js'), 'utf8');
+assert.ok(
+  localNotifierSrc.includes('buildStableNotificationId') &&
+    localNotifierSrc.includes('hasH1ReminderFired') &&
+    localNotifierSrc.includes('localNotificationReceived') &&
+    localNotifierSrc.includes('scheduleSignature'),
+  'js/local-shift-notifier.js must enforce per-device H-1 dedup, deterministic IDs, and signature guard'
 );
 
 const widgetProviderSrc = fs.readFileSync(
@@ -58,9 +79,42 @@ const widgetProviderSrc = fs.readFileSync(
   'utf8'
 );
 assert.ok(
-  widgetProviderSrc.includes('"Grup " + group + "   \\u00B7   " + role'),
-  'Widget footer spacing in ShiftMonthlyWidgetProvider.java must remain untouched as requested'
+  !widgetProviderSrc.includes('ACTION_REFRESH') &&
+    !widgetProviderSrc.includes('widget_btn_refresh') &&
+    !widgetProviderSrc.includes('widget_footer_'),
+  'v0.8.4 ShiftMonthlyWidgetProvider.java must remove manual refresh button & footer views'
 );
+assert.ok(
+  widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
+    widgetProviderSrc.includes('widget_cell_dark') &&
+    widgetProviderSrc.includes('enqueueDebounced'),
+  'v0.8.4 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, hairline cell borders, and debounced auto-sync'
+);
+
+const compactProviderPath = path.join(
+  repoRoot,
+  'android-wrapper/android/app/src/main/java/com/urea1b/myshift/widget/ShiftMonthlyCompactWidgetProvider.java'
+);
+assert.ok(fs.existsSync(compactProviderPath), 'ShiftMonthlyCompactWidgetProvider.java must exist');
+
+for (const layoutName of [
+  'widget_shift_monthly.xml',
+  'widget_shift_monthly_preview.xml',
+  'widget_shift_monthly_4x3.xml',
+  'widget_shift_monthly_4x3_preview.xml',
+]) {
+  const xmlSrc = fs.readFileSync(
+    path.join(repoRoot, 'android-wrapper/android/app/src/main/res/layout', layoutName),
+    'utf8'
+  );
+  assert.ok(
+    xmlSrc.includes('android:fontFamily="monospace"') &&
+      xmlSrc.includes('android:letterSpacing="-0.02"') &&
+      !xmlSrc.includes('widget_footer_') &&
+      !xmlSrc.includes('widget_btn_refresh'),
+    `${layoutName} must use monospace pill font without footer or refresh button`
+  );
+}
 
 // 3. Test Java WidgetShiftParser.java directly via javac + java when JDK is installed
 function hasJavaCompiler() {

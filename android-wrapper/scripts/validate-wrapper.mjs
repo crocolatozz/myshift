@@ -196,16 +196,35 @@ if (!customBlockMatch) {
   }
 }
 
-// 6. Validate previewLayout referenced by shift_monthly_widget_info.xml exists
-const widgetInfoPath = path.join(resDir, 'xml', 'shift_monthly_widget_info.xml');
-const widgetInfoXml = fs.readFileSync(widgetInfoPath, 'utf8');
-const previewMatch = widgetInfoXml.match(/android:previewLayout="@layout\/([^"]+)"/);
-if (!previewMatch) {
-  errors.push('shift_monthly_widget_info.xml is missing android:previewLayout');
-} else {
-  const previewXmlPath = path.join(resDir, 'layout', `${previewMatch[1]}.xml`);
-  if (!fs.existsSync(previewXmlPath)) {
-    errors.push(`Referenced previewLayout @layout/${previewMatch[1]} does not exist`);
+// 6. Validate initialLayout & previewLayout referenced by all *widget_info.xml files exist
+const widgetInfoFiles = [
+  'shift_monthly_widget_info.xml',
+  'shift_monthly_compact_widget_info.xml',
+];
+for (const infoFile of widgetInfoFiles) {
+  const widgetInfoPath = path.join(resDir, 'xml', infoFile);
+  if (!fs.existsSync(widgetInfoPath)) {
+    errors.push(`Missing widget provider info XML: res/xml/${infoFile}`);
+    continue;
+  }
+  const widgetInfoXml = fs.readFileSync(widgetInfoPath, 'utf8');
+  const initialMatch = widgetInfoXml.match(/android:initialLayout="@layout\/([^"]+)"/);
+  if (!initialMatch) {
+    errors.push(`${infoFile} is missing android:initialLayout`);
+  } else {
+    const initialXmlPath = path.join(resDir, 'layout', `${initialMatch[1]}.xml`);
+    if (!fs.existsSync(initialXmlPath)) {
+      errors.push(`${infoFile}: Referenced initialLayout @layout/${initialMatch[1]} does not exist`);
+    }
+  }
+  const previewMatch = widgetInfoXml.match(/android:previewLayout="@layout\/([^"]+)"/);
+  if (!previewMatch) {
+    errors.push(`${infoFile} is missing android:previewLayout`);
+  } else {
+    const previewXmlPath = path.join(resDir, 'layout', `${previewMatch[1]}.xml`);
+    if (!fs.existsSync(previewXmlPath)) {
+      errors.push(`${infoFile}: Referenced previewLayout @layout/${previewMatch[1]} does not exist`);
+    }
   }
 }
 
