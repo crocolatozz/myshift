@@ -47,8 +47,9 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v0.8.8', 'APP_VERSION must be v0.8.8');
+assert.equal(APP_VERSION, 'v1.0.0', 'APP_VERSION must be v1.0.0');
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
+assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
 assert.equal(SHIFT_META.ND?.hours, '07:00 – 16:00', 'ND hours must be 07:00 – 16:00');
 for (const code of ['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']) {
   assert.equal(SHIFT_META[code]?.hours, 'Tidak bertugas', `${code} hours must equal OFF (Tidak bertugas)`);
@@ -83,7 +84,7 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v0.8.8 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v1.0.0 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -96,11 +97,62 @@ assert.ok(
     appJsSrc.includes('scheduleNativeWidgetRefresh'),
   'js/app.js must check GitHub Releases latest with numeric versionCode & scheduleNativeWidgetRefresh'
 );
+assert.ok(
+  appJsSrc.includes('Pengingat H-1 sebelum jadwal shift dimulai.') &&
+    !appJsSrc.includes('Pengingat 12 jam sebelum') &&
+    !appJsSrc.includes('8 jam khusus shift sore'),
+  'js/app.js must use shortened H-1 reminder description without explicit 12/8 hour breakdown'
+);
+assert.ok(
+  appJsSrc.includes('clearScheduleNotificationsIfAllRead') &&
+    appJsSrc.includes('syncReadStateWithScheduleRefresh') &&
+    appJsSrc.includes('getRealWibNow().year < MIN_YEAR'),
+  'js/app.js must couple read-state sync, auto-clear schedule notifications, and conditional 2027 start note'
+);
 const syncWithGasMatch = appJsSrc.match(/async function syncWithGas\([\s\S]*?\n\}/);
 assert.ok(syncWithGasMatch, 'syncWithGas function must exist in js/app.js');
 assert.ok(
-  !syncWithGasMatch[0].includes('showSystemNotification('),
-  'syncWithGas must NOT trigger local OS showSystemNotification (keep toast only; FCM handles OS change alerts)'
+  !syncWithGasMatch[0].includes('showSystemNotification(') &&
+    syncWithGasMatch[0].includes('syncReadStateWithScheduleRefresh(') &&
+    syncWithGasMatch[0].includes('clearScheduleNotificationsIfAllRead('),
+  'syncWithGas must couple read-state sync + notification clear and NOT trigger local OS showSystemNotification'
+);
+
+const cssStylesSrc = fs.readFileSync(path.join(repoRoot, 'css', 'styles.css'), 'utf8');
+assert.ok(
+  cssStylesSrc.includes('--shift-s-bg: #fef3c7;') &&
+    cssStylesSrc.includes('--shift-s-text: #92400e;') &&
+    cssStylesSrc.includes('--shift-s-border: #fde68a;') &&
+    cssStylesSrc.includes('.about-active-note'),
+  'css/styles.css Light Mode S palette must be reverted to amber and define .about-active-note'
+);
+
+const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
+assert.ok(
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.0'") &&
+    swSrc.includes('clearScheduleChangeNotifications') &&
+    swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
+  'sw.js must use v1.0.0 cache and targeted clearScheduleChangeNotifications'
+);
+
+const nativePluginSrc = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/java/com/urea1b/myshift/MyShiftNativePlugin.java'),
+  'utf8'
+);
+assert.ok(
+  nativePluginSrc.includes('clearScheduleNotifications') &&
+    nativePluginSrc.includes('getActiveNotifications') &&
+    !nativePluginSrc.includes('cancelAll('),
+  'MyShiftNativePlugin.java must implement targeted clearScheduleNotifications without cancelAll()'
+);
+
+const pillSLightXml = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/widget_pill_s_light.xml'),
+  'utf8'
+);
+assert.ok(
+  pillSLightXml.includes('#FEF3C7') && pillSLightXml.includes('#FDE68A'),
+  'widget_pill_s_light.xml must be reverted to warm amber (#FEF3C7 / #FDE68A)'
 );
 
 const localNotifierSrc = fs.readFileSync(path.join(repoRoot, 'js', 'local-shift-notifier.js'), 'utf8');
@@ -125,7 +177,7 @@ assert.ok(
     !widgetProviderSrc.includes('widget_footer_') &&
     !widgetProviderSrc.includes('widget_cell_dark') &&
     !widgetProviderSrc.includes('widget_cell_light'),
-  'v0.8.8 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
+  'v1.0.0 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
@@ -134,10 +186,11 @@ assert.ok(
     widgetProviderSrc.includes('widget_pill_nd_light') &&
     widgetProviderSrc.includes('widget_pill_yellow_dark') &&
     widgetProviderSrc.includes('widget_pill_yellow_light') &&
+    widgetProviderSrc.includes('#92400E') &&
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v0.8.8 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, ND & YELLOW pill styles, debounced auto-sync, and right-edge text fade for long codes'
+  'v1.0.0 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, reverted Light S (#92400E), ND & YELLOW pill styles, debounced auto-sync, and right-edge text fade for long codes'
 );
 
 const compactProviderPath = path.join(

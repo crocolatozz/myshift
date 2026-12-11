@@ -1,13 +1,17 @@
 package com.urea1b.myshift;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
@@ -34,8 +38,9 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "0.8.8";
-    private static final int FALLBACK_VERSION_CODE = 21;
+    private static final String FALLBACK_VERSION_NAME = "1.0.0";
+    private static final int FALLBACK_VERSION_CODE = 22;
+    private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
 
@@ -414,6 +419,88 @@ public class MyShiftNativePlugin extends Plugin {
         }
         JSObject res = new JSObject();
         res.put("refreshed", shouldRefresh);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void clearScheduleNotifications(PluginCall call) {
+        int clearedCount = 0;
+        try {
+            Context ctx = getContext();
+            if (ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                NotificationManager manager =
+                    (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (manager != null) {
+                    StatusBarNotification[] active = manager.getActiveNotifications();
+                    if (active != null) {
+                        for (StatusBarNotification sbn : active) {
+                            if (sbn == null) continue;
+                            Notification notif = sbn.getNotification();
+                            if (notif == null) continue;
+
+                            String channelId = "";
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                String ch = notif.getChannelId();
+                                if (ch != null) channelId = ch;
+                            }
+
+                            Bundle extras = notif.extras;
+                            boolean hasLeadHours = extras != null && extras.containsKey("leadHours");
+                            if (SHIFT_REMINDER_CHANNEL_ID.equals(channelId) || hasLeadHours) {
+                                continue;
+                            }
+
+                            String tag = sbn.getTag() != null ? sbn.getTag().trim() : "";
+                            boolean hasScheduleTag =
+                                tag.startsWith("sync:") ||
+                                tag.startsWith("myshift-shift-") ||
+                                "myshift-schedule-alert".equals(tag) ||
+                                tag.matches("^\\d{4}-\\d{2}-\\d{2}$");
+
+                            boolean hasScheduleExtra = false;
+                            if (extras != null) {
+                                Object dkVal = extras.get("dateKey");
+                                String dkStr = dkVal != null ? String.valueOf(dkVal).trim() : "";
+                                hasScheduleExtra =
+                                    extras.containsKey("dedupKey") ||
+                                    extras.containsKey("notificationId") ||
+                                    extras.containsKey("dates") ||
+                                    extras.containsKey("openHistory") ||
+                                    !dkStr.isEmpty();
+                            }
+
+                            boolean shouldCancel;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                boolean isScheduleChannel = MainActivity.SCHEDULE_ALERT_CHANNEL_ID.equals(channelId);
+                                boolean isImmediateTestNotif =
+                                    sbn.getId() >= 699900 &&
+                                    sbn.getId() <= 699999 &&
+                                    !hasScheduleExtra &&
+                                    !hasScheduleTag;
+                                shouldCancel = isScheduleChannel && !isImmediateTestNotif;
+                            } else {
+                                boolean isH1IdRange = sbn.getId() >= 600000 && sbn.getId() <= 699989;
+                                boolean hasFcmMsg = extras != null && extras.containsKey("gcm.message_id");
+                                shouldCancel =
+                                    !isH1IdRange &&
+                                    (hasScheduleTag || hasScheduleExtra || hasFcmMsg || !tag.isEmpty());
+                            }
+
+                            if (shouldCancel) {
+                                try {
+                                    manager.cancel(sbn.getTag(), sbn.getId());
+                                    clearedCount++;
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        JSObject res = new JSObject();
+        res.put("clearedCount", clearedCount);
         call.resolve(res);
     }
 }

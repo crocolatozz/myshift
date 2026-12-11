@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.8.8)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.0)
    ========================================================================== */
 
 :root {
@@ -65,9 +65,9 @@
   --shift-i-text: #064e3b;
   --shift-i-border: #34d399;
 
-  --shift-s-bg: #fdba74;
-  --shift-s-text: #7c2d12;
-  --shift-s-border: #fb923c;
+  --shift-s-bg: #fef3c7;
+  --shift-s-text: #92400e;
+  --shift-s-border: #fde68a;
 
   --shift-m-bg: #e9d5ff;
   --shift-m-text: #581c87;
@@ -1513,6 +1513,13 @@ body.is-history-page .main-content {
   background: var(--toast-warning-bg);
   color: var(--toast-warning-text);
   border: 1px solid var(--toast-warning-border);
+}
+
+.about-active-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .about-credit {

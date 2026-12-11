@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.8)
+ * Main Application Controller (Pure Vanilla ES Module, v1.0.0)
  */
 
 import {
@@ -13,6 +13,7 @@ import {
   MONTH_UPPER_SHORT_ID,
   SHIFT_GROUPS,
   WEEKDAYS_SHORT_ID,
+  buildChangelogEntryDedupKey,
   detectPersonScheduleChanges,
   formatCleanShiftDescription,
   formatDateDDMMYYYY,
@@ -41,9 +42,11 @@ import {
 } from './data.js';
 import { getRoleIconName, iconSvg } from './icons.js';
 import {
+  clearWebScheduleNotifications,
   fetchChangelogReadStateFromFirestore,
   flushPendingChangelogReadSync,
   getOrCreateDeviceKey,
+  getPendingReadKeysForNik,
   getWebPushSupportStatus,
   initFcmService,
   postActiveNikToServiceWorker,
@@ -227,12 +230,51 @@ function hasUnreadChangesInMonth(person, year, monthIndex) {
   );
 }
 
+function hasAnyUnreadScheduleChanges(person) {
+  if (!person || !hubData) return true;
+  const periods = Array.isArray(hubData.publishedPeriods) ? hubData.publishedPeriods : [];
+  for (const period of periods) {
+    if (!/^\d{4}-\d{2}$/.test(period)) continue;
+    const [yStr, mStr] = period.split('-');
+    const year = Number(yStr);
+    const monthIndex = Number(mStr) - 1;
+    if (!Number.isFinite(year) || !Number.isFinite(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+      continue;
+    }
+    if (hasUnreadChangesInMonth(person, year, monthIndex)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function clearScheduleNotificationsIfAllRead(person, { allowBaseline = false, dateKey = '' } = {}) {
+  try {
+    if (!state.setupCompleted || !state.lockedNik || !person) return;
+    if (String(person.nik || '').trim() !== String(state.lockedNik || '').trim()) return;
+    if (!allowBaseline && (!hubData || hubData.sourceMode === 'baseline')) return;
+    if (hasAnyUnreadScheduleChanges(person)) return;
+
+    if (isNativeAndroidApp()) {
+      const nativePlugin = getMyShiftNativePlugin();
+      if (nativePlugin && typeof nativePlugin.clearScheduleNotifications === 'function') {
+        nativePlugin.clearScheduleNotifications().catch(() => {});
+      }
+      return;
+    }
+
+    clearWebScheduleNotifications({ nik: person.nik, dateKey }).catch(() => {});
+  } catch {
+    // Abaikan error pembersihan notifikasi latar belakang
+  }
+}
+
 function mergeRemoteReadKeys(targetNik, remoteKeys) {
   const cleanNik = String(targetNik || '').trim();
   if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
-    return;
+    return false;
   }
-  if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return;
+  if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return false;
 
   const currentMap =
     state.readChangeKeys && typeof state.readChangeKeys === 'object'
@@ -252,21 +294,29 @@ function mergeRemoteReadKeys(targetNik, remoteKeys) {
   }
   if (added) {
     updateState({ readChangeKeys: merged }, true);
+    const person = getPersonnelByNik(cleanNik, hubData);
+    clearScheduleNotificationsIfAllRead(person);
   }
+  return added;
 }
 
 function hydrateReadStateFromFirestore(nik) {
   const cleanNik = String(nik || '').trim();
   if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
-    return;
+    return Promise.resolve(false);
   }
   const mySeq = ++readStateSyncSeq;
-  fetchChangelogReadStateFromFirestore(cleanNik)
+  return fetchChangelogReadStateFromFirestore(cleanNik)
     .then((res) => {
-      if (mySeq !== readStateSyncSeq) return;
-      if (!state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) return;
+      if (mySeq !== readStateSyncSeq) return false;
+      if (!state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) return false;
       const remoteKeys = Array.isArray(res) ? res : res?.keys;
-      mergeRemoteReadKeys(cleanNik, remoteKeys);
+      const pendingLocalKeys = getPendingReadKeysForNik(cleanNik);
+      const unionKeys = [
+        ...(Array.isArray(remoteKeys) ? remoteKeys : []),
+        ...pendingLocalKeys,
+      ];
+      const mergedAdded = mergeRemoteReadKeys(cleanNik, unionKeys);
 
       // Pastikan key lokal yang belum tersinkron ke Firestore ikut terkirim ulang
       const remoteSet = new Set(Array.isArray(remoteKeys) ? remoteKeys : []);
@@ -275,12 +325,28 @@ function hydrateReadStateFromFirestore(nik) {
         ([k, v]) => Boolean(v) && (k.startsWith(nikPrefix) || !k.includes('|')) && !remoteSet.has(k)
       );
       if (hasUnsyncedLocalKeys) {
-        queueSyncChangelogReadState(cleanNik, state.readChangeKeys, APP_VERSION, { immediate: true });
+        queueSyncChangelogReadState(cleanNik, state.readChangeKeys, APP_VERSION, {
+          immediate: true,
+        }).catch(() => {});
       }
+
+      const person = getPersonnelByNik(cleanNik, hubData);
+      clearScheduleNotificationsIfAllRead(person);
+      return mergedAdded;
     })
     .catch((err) => {
       console.error('[myShift Sync] Gagal hidrasi status baca dari Firestore:', err?.message || err);
+      return false;
     });
+}
+
+async function syncReadStateWithScheduleRefresh(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return false;
+  }
+  await flushPendingChangelogReadSync().catch(() => {});
+  return hydrateReadStateFromFirestore(cleanNik);
 }
 
 /* ==========================================================================
@@ -674,8 +740,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.8.8',
-    badge: './assets/icons/favicon-32.png?v=0.8.8',
+    icon: './assets/icons/icon-192.png?v=1.0.0',
+    badge: './assets/icons/favicon-32.png?v=1.0.0',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -690,6 +756,7 @@ async function showSystemNotification(title, body, data = {}) {
       count,
       dedupKey,
       nik: targetNik,
+      isH1Reminder: Boolean(data?.isH1Reminder),
     },
   };
   try {
@@ -1009,6 +1076,7 @@ function checkHMinus1Reminder() {
     dateKey: tomorrowKey,
     nik: person.nik,
     dedupKey,
+    isH1Reminder: true,
   });
 }
 
@@ -1240,8 +1308,9 @@ function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = fals
     const updatedChangeKeys = { ...nextReadChangeKeys };
     let addedNewKey = false;
     for (const edit of detail.edits) {
-      if (edit?.dedupKey && !updatedChangeKeys[edit.dedupKey]) {
-        updatedChangeKeys[edit.dedupKey] = true;
+      const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+      if (entryKey && !updatedChangeKeys[entryKey]) {
+        updatedChangeKeys[entryKey] = true;
         addedNewKey = true;
       }
     }
@@ -1260,6 +1329,7 @@ function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = fals
       readEditsByDate: nextReadMap,
       readChangeKeys: nextReadChangeKeys,
     });
+    scheduleNativeWidgetRefresh('read-date', { immediate: true });
     queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
       immediate: true,
     }).catch((err) => {
@@ -1267,6 +1337,9 @@ function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = fals
     });
   } else {
     renderModal(person);
+  }
+  if (!isModalBackgroundSyncing) {
+    clearScheduleNotificationsIfAllRead(person, { allowBaseline: true, dateKey });
   }
 }
 
@@ -1294,13 +1367,15 @@ async function markAllMonthlyChangesRead(person) {
   }
 
   for (const edit of filtered) {
-    if (edit?.dedupKey && !nextReadChangeKeys[edit.dedupKey]) {
-      nextReadChangeKeys[edit.dedupKey] = true;
+    const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+    if (entryKey && !nextReadChangeKeys[entryKey]) {
+      nextReadChangeKeys[entryKey] = true;
       hasChanges = true;
     }
   }
 
   if (!hasChanges) {
+    clearScheduleNotificationsIfAllRead(person, { allowBaseline: true });
     showToast('info', 'Semua perubahan bulan ini sudah ditandai dibaca.');
     return;
   }
@@ -1309,6 +1384,8 @@ async function markAllMonthlyChangesRead(person) {
     readEditsByDate: nextReadMap,
     readChangeKeys: nextReadChangeKeys,
   });
+  scheduleNativeWidgetRefresh('mark-all-read', { immediate: true });
+  clearScheduleNotificationsIfAllRead(person, { allowBaseline: true });
 
   const synced = await queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
     immediate: true,
@@ -1517,6 +1594,9 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
           showToast('info', 'Jadwal sudah paling baru.');
         }
       }
+      if (state.setupCompleted && state.lockedNik) {
+        await syncReadStateWithScheduleRefresh(state.lockedNik).catch(() => {});
+      }
     } catch (err) {
       isUsingCacheFallback = true;
       if (!silent) {
@@ -1539,6 +1619,9 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
       syncNativeWidgetSnapshot();
       scheduleNativeWidgetRefresh('gas-sync');
       checkHMinus1Reminder();
+      clearScheduleNotificationsIfAllRead(
+        state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null
+      );
     }
   })();
 
@@ -2008,7 +2091,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.8.8" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=1.0.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2163,7 +2246,7 @@ function renderSetupWizard() {
       <div class="toggle-card">
         <div class="toggle-card-info">
           <div class="toggle-card-title">Pengingat Shift H-1</div>
-          <div class="toggle-card-desc">Pengingat 12 jam sebelum masuk shift (dan 8 jam khusus shift sore).</div>
+          <div class="toggle-card-desc">Pengingat H-1 sebelum jadwal shift dimulai.</div>
         </div>
         <button
           type="button"
@@ -2770,7 +2853,7 @@ function renderSettingsTab(person) {
           <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
             <div class="toggle-card-info">
               <div class="toggle-card-title" style="font-size:13.5px;">Pengingat Shift H-1</div>
-              <div class="toggle-card-desc">Pengingat 12 jam sebelum shift &amp; 8 jam untuk shift sore</div>
+              <div class="toggle-card-desc">Pengingat H-1 sebelum jadwal shift dimulai.</div>
             </div>
             <button
               type="button"
@@ -2880,7 +2963,11 @@ function renderSettingsTab(person) {
               <span>Buka Ulang Setup Awal</span>
             </button>
           </div>
-          <div style="margin-top:4px;">Jadwal aktif dimulai Januari 2027.</div>
+          ${
+            getRealWibNow().year < MIN_YEAR
+              ? `<div class="about-active-note">Jadwal aktif dimulai Januari 2027.</div>`
+              : ''
+          }
           <div class="about-credit">© 2026 — Developed by FIKRI</div>
         </div>
       </section>
@@ -4254,6 +4341,7 @@ if (isNativeAndroidApp()) {
       refreshNativeApkVersionInfo().catch(() => {});
       consumePendingNativeLaunchPayload().catch(() => {});
       if (state.setupCompleted && state.lockedNik) {
+        clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
         syncNativeWidgetSnapshot();
         scheduleNativeWidgetRefresh('resume', { immediate: true });
         checkForApkUpdate({ manual: false }).catch(() => {});
@@ -4269,6 +4357,7 @@ if (isNativeAndroidApp()) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
       checkHMinus1Reminder();
+      clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
       const now = Date.now();
       if (now - lastResumeSyncAttemptAt >= RESUME_GAS_REFRESH_MIN_MS) {
         lastResumeSyncAttemptAt = now;
@@ -4283,6 +4372,7 @@ if (state.setupCompleted && state.lockedNik) {
   syncLocalShiftReminders();
   syncNativeWidgetSnapshot();
   scheduleNativeWidgetRefresh('boot', { immediate: true });
+  clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
   if (initialBootTarget) {
     handleNotificationTargetInvocation(initialBootTarget);
   }

@@ -609,7 +609,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
     private static int resolvePillTextColor(String category, boolean isDark) {
         if ("P".equals(category)) return Color.parseColor(isDark ? "#A7F3D0" : "#065F46");
         if ("I".equals(category)) return Color.parseColor(isDark ? "#ECFDF5" : "#064E3B");
-        if ("S".equals(category)) return Color.parseColor(isDark ? "#FFEDD5" : "#7C2D12");
+        if ("S".equals(category)) return Color.parseColor(isDark ? "#FFEDD5" : "#92400E");
         if ("M".equals(category)) return Color.parseColor(isDark ? "#F3E8FF" : "#581C87");
         if ("II".equals(category)) return Color.parseColor(isDark ? "#F5F3FF" : "#3B0764");
         if ("OFF".equals(category)) return Color.parseColor(isDark ? "#FFE4E6" : "#9F1239");

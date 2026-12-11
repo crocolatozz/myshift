@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [1.0.0] (Web/PWA & Android APK `versionCode: 22`) - 2026-12-11
+
+### Changed
+- **Rilis Mayor Resmi `v1.0.0` (`versionCode: 22`) & Migrasi Penyimpanan Aman**:
+  - Menaikkan versi terpadu ke `1.0.0` / `v1.0.0` pada `APP_VERSION` (`./js/data.js`), cache Service Worker (`myshift-urea1b-v1.0.0`), query aset `?v=1.0.0`, `manifest.webmanifest`, `android-wrapper/package.json` (`1.0.0`), `build.gradle` (`versionCode 22`, `versionName "1.0.0"`), dan `MyShiftNativePlugin.java`.
+  - Menambahkan rantai fallback migrasi `v0_8_8` pada seluruh kunci `localStorage` `v1_0_0` (`state`, `gas_cache`, `notif_dedup`, `device_id`, `migrated_device_id`, `fcm_sync`, `native_fcm_token`, `read_sync_queue`, `local_reminders`, `h1_dedup`, dan theme loader `app.html`).
+- **Pemulihan Total Warna Shift Sore (`S`) Light Mode**:
+  - Mengembalikan warna Shift Sore (`S`) khusus **Light Mode** ke palet amber hangat (`#FEF3C7` latar, `#92400E` teks, `#FDE68A` border) di `./css/styles.css`, `widget_pill_s_light.xml`, dan `ShiftMonthlyWidgetProvider.java`, sambil tetap mempertahankan warna **Dark Mode** (`#58290F` / `#FFEDD5` / `#FB923C`) agar kontras dan berbeda dari `ND` maupun kelompok `YELLOW`.
+- **Sinkronisasi Titik Merah Riwayat (`changelog_read_states/{nik}`) Lebih Ketat Saat Refresh Jadwal**:
+  - Mengikat sinkronisasi status baca (`syncReadStateWithScheduleRefresh`: flush antrean tertunda + `fetchChangelogReadStateFromFirestore` dengan union-merge terhadap antrean lokal) ke setiap alur `syncWithGas()`, langsung menandai dibaca dan me-refresh widget saat membuka tanggal bertitik merah atau menekan `"Tandai Semua Dibaca"`, menambah cooldown resume `10 detik` pada `initFcmService()`, dan menjaga perpindahan tab maupun navigasi bulan/tahun 100% lokal tanpa request jaringan.
+- **Pembersihan Otomatis Notifikasi Perubahan Jadwal di Tray Saat 0 Perubahan Belum Dibaca**:
+  - Menambahkan `clearScheduleNotifications` di `MyShiftNativePlugin.java` (`NotificationManager.getActiveNotifications()`, Android M+) dan `clearScheduleChangeNotifications` di `./sw.js` + `clearWebScheduleNotifications` di `./js/fcm-service.js` yang secara selektif hanya menghapus notifikasi perubahan jadwal saat seluruh perubahan telah terbaca—tanpa menyentuh pengingat shift lokal H-1 (`myshift-shift-reminders` / `isH1Reminder`) atau menggunakan `cancelAll()`.
+- **Penyempurnaan Copy & Tata Letak Pengaturan / Detail**:
+  - Menyederhanakan label `ND` di detail hari (`./js/data.js`) menjadi **`Normal Day`**.
+  - Memusatkan teks **`Jadwal aktif dimulai Januari 2027.`** tepat di atas kredit footer via `.about-active-note` dan menyembunyikannya otomatis saat tahun kalender WIB mencapai `2027` ke atas.
+  - Mempersingkat deskripsi **`Pengingat Shift H-1`** di Setup Wizard Langkah 4 dan tab Pengaturan menjadi **`Pengingat H-1 sebelum jadwal shift dimulai.`** tanpa mengubah logika penjadwalan.
+
 ## [0.8.8] (Web/PWA & Android APK `versionCode: 21`) - 2026-12-11
 
 ### Changed

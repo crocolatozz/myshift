@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myshift-urea1b-v0.8.8';
+const CACHE_NAME = 'myshift-urea1b-v1.0.0';
 const MYSHIFT_META_CACHE = 'myshift-meta-v1';
 const ACTIVE_NIK_META_KEY = './__myshift_active_nik__';
 
@@ -7,8 +7,8 @@ const PRECACHE_URLS = [
   './index.html',
   './app.html',
   './manifest.webmanifest',
-  './css/styles.css?v=0.8.8',
-  './css/landing.css?v=0.8.8',
+  './css/styles.css?v=1.0.0',
+  './css/landing.css?v=1.0.0',
   './js/app.js',
   './js/data.js',
   './js/icons.js',
@@ -18,31 +18,31 @@ const PRECACHE_URLS = [
   './js/local-shift-notifier.js',
   './js/landing.js',
   './js/landing-view.js',
-  './assets/icons/icon.svg?v=0.8.8',
-  './assets/icons/icon-dark.svg?v=0.8.8',
-  './assets/icons/urea1b-logo.svg?v=0.8.8',
-  './assets/icons/favicon-32.png?v=0.8.8',
-  './assets/icons/favicon-32-dark.png?v=0.8.8',
-  './assets/icons/icon-192.png?v=0.8.8',
-  './assets/icons/icon-512.png?v=0.8.8',
-  './assets/icons/icon-maskable-512.png?v=0.8.8',
-  './assets/icons/apple-touch-icon.png?v=0.8.8',
-  './assets/previews/monthly-dark.webp?v=0.8.8',
-  './assets/previews/monthly-light.webp?v=0.8.8',
-  './assets/previews/detail-tanggal-dark.webp?v=0.8.8',
-  './assets/previews/detail-tanggal-light.webp?v=0.8.8',
-  './assets/previews/yearly-dark.webp?v=0.8.8',
-  './assets/previews/yearly-light.webp?v=0.8.8',
-  './assets/previews/settings-dark.webp?v=0.8.8',
-  './assets/previews/settings-light.webp?v=0.8.8',
-  './assets/splash/splash-light-1170x2532.png?v=0.8.8',
-  './assets/splash/splash-dark-1170x2532.png?v=0.8.8',
-  './assets/splash/splash-light-1179x2556.png?v=0.8.8',
-  './assets/splash/splash-dark-1179x2556.png?v=0.8.8',
-  './assets/splash/splash-light-1284x2778.png?v=0.8.8',
-  './assets/splash/splash-dark-1284x2778.png?v=0.8.8',
-  './assets/splash/splash-light-1290x2796.png?v=0.8.8',
-  './assets/splash/splash-dark-1290x2796.png?v=0.8.8',
+  './assets/icons/icon.svg?v=1.0.0',
+  './assets/icons/icon-dark.svg?v=1.0.0',
+  './assets/icons/urea1b-logo.svg?v=1.0.0',
+  './assets/icons/favicon-32.png?v=1.0.0',
+  './assets/icons/favicon-32-dark.png?v=1.0.0',
+  './assets/icons/icon-192.png?v=1.0.0',
+  './assets/icons/icon-512.png?v=1.0.0',
+  './assets/icons/icon-maskable-512.png?v=1.0.0',
+  './assets/icons/apple-touch-icon.png?v=1.0.0',
+  './assets/previews/monthly-dark.webp?v=1.0.0',
+  './assets/previews/monthly-light.webp?v=1.0.0',
+  './assets/previews/detail-tanggal-dark.webp?v=1.0.0',
+  './assets/previews/detail-tanggal-light.webp?v=1.0.0',
+  './assets/previews/yearly-dark.webp?v=1.0.0',
+  './assets/previews/yearly-light.webp?v=1.0.0',
+  './assets/previews/settings-dark.webp?v=1.0.0',
+  './assets/previews/settings-light.webp?v=1.0.0',
+  './assets/splash/splash-light-1170x2532.png?v=1.0.0',
+  './assets/splash/splash-dark-1170x2532.png?v=1.0.0',
+  './assets/splash/splash-light-1179x2556.png?v=1.0.0',
+  './assets/splash/splash-dark-1179x2556.png?v=1.0.0',
+  './assets/splash/splash-light-1284x2778.png?v=1.0.0',
+  './assets/splash/splash-dark-1284x2778.png?v=1.0.0',
+  './assets/splash/splash-light-1290x2796.png?v=1.0.0',
+  './assets/splash/splash-dark-1290x2796.png?v=1.0.0',
 ];
 
 const recentPushStamps = new Map();
@@ -248,11 +248,72 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function clearScheduleChangeNotifications() {
+  if (!self.registration || typeof self.registration.getNotifications !== 'function') {
+    return 0;
+  }
+  try {
+    const notifications = await self.registration.getNotifications();
+    let closedCount = 0;
+    for (const notif of notifications) {
+      try {
+        const tag = String(notif.tag || '').trim();
+        const data = notif.data && typeof notif.data === 'object' ? notif.data : {};
+        const fcmData =
+          data.FCM_MSG && typeof data.FCM_MSG === 'object' ? data.FCM_MSG.data || {} : {};
+        const dedupKey = String(data.dedupKey || fcmData.dedupKey || '').trim();
+
+        if (
+          tag.startsWith('myshift-h1-') ||
+          tag.startsWith('h1-') ||
+          dedupKey.startsWith('h1-') ||
+          data.isH1Reminder === true ||
+          fcmData.isH1Reminder === true
+        ) {
+          continue;
+        }
+
+        const isScheduleNotif =
+          tag.startsWith('sync:') ||
+          tag.startsWith('myshift-shift-') ||
+          tag === 'myshift-schedule-alert' ||
+          /^\d{4}-\d{2}-\d{2}$/.test(tag) ||
+          Boolean(
+            data.dedupKey ||
+              data.notificationId ||
+              data.dates ||
+              data.dateKey ||
+              fcmData.dedupKey ||
+              fcmData.notificationId ||
+              fcmData.dates ||
+              fcmData.dateKey
+          );
+
+        if (!isScheduleNotif) {
+          continue;
+        }
+        notif.close();
+        closedCount += 1;
+      } catch {
+        // Abaikan error per notifikasi
+      }
+    }
+    return closedCount;
+  } catch {
+    return 0;
+  }
+}
+
 self.addEventListener('message', (event) => {
   const data = event && event.data ? event.data : null;
   if (!data || typeof data !== 'object') return;
   if (data.type === 'MYSHIFT_SET_ACTIVE_NIK') {
     const task = writeStoredActiveNik(data.nik || '');
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(task);
+    }
+  } else if (data.type === 'MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS') {
+    const task = clearScheduleChangeNotifications();
     if (typeof event.waitUntil === 'function') {
       event.waitUntil(task);
     }
@@ -373,8 +434,8 @@ self.addEventListener('push', (event) => {
 
       await self.registration.showNotification(detail.title, {
         body: detail.body,
-        icon: './assets/icons/icon-192.png?v=0.8.8',
-        badge: './assets/icons/favicon-32.png?v=0.8.8',
+        icon: './assets/icons/icon-192.png?v=1.0.0',
+        badge: './assets/icons/favicon-32.png?v=1.0.0',
         tag,
         renotify: false,
         data: {

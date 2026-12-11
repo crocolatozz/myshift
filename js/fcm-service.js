@@ -1,5 +1,5 @@
 /**
- * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v0.8.8)
+ * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v1.0.0)
  * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
  * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
  * pemutusan & pembersihan aman target NIK lama & legacy dev_* per deviceKey,
@@ -15,7 +15,8 @@ import {
   isFirebaseConfigured,
 } from './firebase-config.js';
 
-const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_8_8';
+const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v1_0_0';
+const LEGACY_DEVICE_KEY_STORAGE_V88 = 'myshift_urea1b_device_id_v0_8_8';
 const LEGACY_DEVICE_KEY_STORAGE_V87 = 'myshift_urea1b_device_id_v0_8_7';
 const LEGACY_DEVICE_KEY_STORAGE_V86 = 'myshift_urea1b_device_id_v0_8_6';
 const LEGACY_DEVICE_KEY_STORAGE_V85 = 'myshift_urea1b_device_id_v0_8_5';
@@ -37,7 +38,8 @@ const LEGACY_DEVICE_KEY_STORAGE_V71 = 'myshift_urea1b_device_id_v0_7_1';
 const LEGACY_DEVICE_KEY_STORAGE_V70 = 'myshift_urea1b_device_id_v0_7_0';
 const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
 const LEGACY_DEVICE_KEY_STORAGE_V5 = 'myshift_urea1b_device_id_v0_5_0';
-const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v0_8_8';
+const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v1_0_0';
+const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88 = 'myshift_urea1b_migrated_device_id_v0_8_8';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V87 = 'myshift_urea1b_migrated_device_id_v0_8_7';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V86 = 'myshift_urea1b_migrated_device_id_v0_8_6';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V85 = 'myshift_urea1b_migrated_device_id_v0_8_5';
@@ -46,7 +48,8 @@ const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V83 = 'myshift_urea1b_migrated_device_i
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V82 = 'myshift_urea1b_migrated_device_id_v0_8_2';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V81 = 'myshift_urea1b_migrated_device_id_v0_8_1';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V80 = 'myshift_urea1b_migrated_device_id_v0_8_0';
-const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_8_8';
+const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v1_0_0';
+const LEGACY_FCM_SYNC_STORAGE_V88 = 'myshift_urea1b_fcm_sync_v0_8_8';
 const LEGACY_FCM_SYNC_STORAGE_V87 = 'myshift_urea1b_fcm_sync_v0_8_7';
 const LEGACY_FCM_SYNC_STORAGE_V86 = 'myshift_urea1b_fcm_sync_v0_8_6';
 const LEGACY_FCM_SYNC_STORAGE_V85 = 'myshift_urea1b_fcm_sync_v0_8_5';
@@ -68,7 +71,8 @@ const LEGACY_FCM_SYNC_STORAGE_V71 = 'myshift_urea1b_fcm_sync_v0_7_1';
 const LEGACY_FCM_SYNC_STORAGE_V70 = 'myshift_urea1b_fcm_sync_v0_7_0';
 const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
 const LEGACY_FCM_SYNC_STORAGE_V5 = 'myshift_urea1b_fcm_sync_v0_5_0';
-const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_8_8';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v1_0_0';
+const LEGACY_NATIVE_TOKEN_STORAGE_V88 = 'myshift_urea1b_native_fcm_token_v0_8_8';
 const LEGACY_NATIVE_TOKEN_STORAGE_V87 = 'myshift_urea1b_native_fcm_token_v0_8_7';
 const LEGACY_NATIVE_TOKEN_STORAGE_V86 = 'myshift_urea1b_native_fcm_token_v0_8_6';
 const LEGACY_NATIVE_TOKEN_STORAGE_V85 = 'myshift_urea1b_native_fcm_token_v0_8_5';
@@ -89,7 +93,8 @@ const LEGACY_NATIVE_TOKEN_STORAGE_V72 = 'myshift_urea1b_native_fcm_token_v0_7_2'
 const LEGACY_NATIVE_TOKEN_STORAGE_V71 = 'myshift_urea1b_native_fcm_token_v0_7_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V70 = 'myshift_urea1b_native_fcm_token_v0_7_0';
 const LEGACY_NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
-const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v0_8_8';
+const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v1_0_0';
+const LEGACY_READ_SYNC_QUEUE_STORAGE_V88 = 'myshift_urea1b_read_sync_queue_v0_8_8';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V87 = 'myshift_urea1b_read_sync_queue_v0_8_7';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V86 = 'myshift_urea1b_read_sync_queue_v0_8_6';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V85 = 'myshift_urea1b_read_sync_queue_v0_8_5';
@@ -103,6 +108,7 @@ const LEGACY_READ_SYNC_QUEUE_STORAGE_V79 = 'myshift_urea1b_read_sync_queue_v0_7_
 const BACKOFF_DELAYS_MS = [5000, 15000, 35000, 75000, 150000, 300000];
 const READ_SYNC_DEBOUNCE_MS = 1400;
 const READ_SYNC_MAX_KEYS_PER_NIK = 450;
+const RESUME_SYNC_COOLDOWN_MS = 10000;
 
 let coreSdkPromise = null;
 let messagingSdkPromise = null;
@@ -117,7 +123,7 @@ let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
-let latestAppVersion = 'v0.8.8';
+let latestAppVersion = 'v1.0.0';
 let latestStandaloneFlag = false;
 let cachedNativePermission = 'default';
 let pendingNativeTokenResolve = null;
@@ -129,6 +135,7 @@ let readStateUnsubscribe = null;
 let readStateSubscribeSeq = 0;
 let activeReadStateNik = '';
 let readStateResyncCallback = null;
+let lastResumeSyncAt = 0;
 
 function hasStorage() {
   try {
@@ -227,6 +234,7 @@ function readLegacyMigratedDeviceKey() {
   try {
     return String(
       window.localStorage.getItem(MIGRATED_DEVICE_KEY_STORAGE) ||
+        window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V87) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V86) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V85) ||
@@ -246,6 +254,7 @@ function clearLegacyMigratedDeviceKey() {
   if (!hasStorage()) return;
   try {
     window.localStorage.removeItem(MIGRATED_DEVICE_KEY_STORAGE);
+    window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V87);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V86);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V85);
@@ -271,6 +280,7 @@ export function getOrCreateDeviceKey() {
 
     const legacy =
       current ||
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V88) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V87) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V86) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V85) ||
@@ -321,6 +331,7 @@ function getStoredNativeToken() {
   try {
     return String(
       window.localStorage.getItem(NATIVE_TOKEN_STORAGE) ||
+        window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V88) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V87) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V86) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V85) ||
@@ -414,6 +425,7 @@ export function loadFcmSyncRecord() {
   try {
     const raw =
       window.localStorage.getItem(FCM_SYNC_STORAGE) ||
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V88) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V87) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V86) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V85) ||
@@ -527,7 +539,7 @@ export function buildFcmTargetPayload({
   token,
   enabled = true,
   platform = 'pwa',
-  appVersion = 'v0.8.8',
+  appVersion = 'v1.0.0',
   now = new Date(),
 }) {
   const isEnabled = Boolean(enabled);
@@ -537,7 +549,7 @@ export function buildFcmTargetPayload({
     token: isEnabled ? String(token || '').trim() : '',
     enabled: isEnabled,
     platform: String(platform || 'pwa'),
-    appVersion: String(appVersion || 'v0.8.8'),
+    appVersion: String(appVersion || 'v1.0.0'),
     updatedAt: now.toISOString(),
     updatedAtWIB: formatUpdatedAtWib(now),
   };
@@ -715,6 +727,7 @@ function loadPendingReadSyncQueue() {
   try {
     const raw =
       window.localStorage.getItem(READ_SYNC_QUEUE_STORAGE) ||
+      window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V88) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V87) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V86) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V85) ||
@@ -733,6 +746,15 @@ function loadPendingReadSyncQueue() {
   }
 }
 
+export function getPendingReadKeysForNik(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!/^\d+$/.test(cleanNik)) return [];
+  const queue = loadPendingReadSyncQueue();
+  const entry = queue[cleanNik];
+  if (!entry || !Array.isArray(entry.keys)) return [];
+  return entry.keys.map((k) => String(k || '').trim()).filter(Boolean);
+}
+
 function savePendingReadSyncQueue(queueObj) {
   if (!hasStorage()) return;
   try {
@@ -740,6 +762,21 @@ function savePendingReadSyncQueue(queueObj) {
       window.localStorage.removeItem(READ_SYNC_QUEUE_STORAGE);
     } else {
       window.localStorage.setItem(READ_SYNC_QUEUE_STORAGE, JSON.stringify(queueObj));
+    }
+    for (const legacyKey of [
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V88,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V87,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V86,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V85,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V84,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V83,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V82,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V81,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V80,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V710,
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V79,
+    ]) {
+      window.localStorage.removeItem(legacyKey);
     }
   } catch {
     // Abaikan jika storage terbatas
@@ -956,7 +993,7 @@ export async function flushPendingChangelogReadSync() {
           }
           const mergedBounded = Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK);
           const nowIso = new Date().toISOString();
-          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v0.8.8');
+          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v1.0.0');
 
           await setDoc(
             docRef,
@@ -995,7 +1032,7 @@ export async function flushPendingChangelogReadSync() {
 export function queueSyncChangelogReadState(
   nik,
   readChangeKeysMap,
-  appVersion = 'v0.8.8',
+  appVersion = 'v1.0.0',
   options = {}
 ) {
   const cleanNik = String(nik || '').trim();
@@ -1015,7 +1052,7 @@ export function queueSyncChangelogReadState(
   const mergedSet = new Set([...existingKeys, ...nikKeys]);
   queue[cleanNik] = {
     keys: Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK),
-    version: String(appVersion || latestAppVersion || 'v0.8.8'),
+    version: String(appVersion || latestAppVersion || 'v1.0.0'),
     queuedAt: Date.now(),
   };
   savePendingReadSyncQueue(queue);
@@ -1256,6 +1293,75 @@ export function postActiveNikToServiceWorker(nik = '') {
   } catch {
     // Abaikan jika SW belum siap
   }
+}
+
+export async function clearWebScheduleNotifications({ nik = '', dateKey = '' } = {}) {
+  if (isNativeCapacitorAndroid()) return false;
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  const payload = {
+    type: 'MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS',
+    nik: String(nik || '').trim(),
+    dateKey: String(dateKey || '').trim(),
+  };
+  let triggered = false;
+  try {
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage(payload);
+      triggered = true;
+    }
+    if (typeof navigator.serviceWorker.getRegistration === 'function') {
+      const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+      if (reg?.active) {
+        reg.active.postMessage(payload);
+        triggered = true;
+      }
+      if (reg && typeof reg.getNotifications === 'function') {
+        const list = await reg.getNotifications().catch(() => []);
+        for (const notif of list) {
+          try {
+            const tag = String(notif.tag || '').trim();
+            const data = notif.data && typeof notif.data === 'object' ? notif.data : {};
+            const fcmData =
+              data.FCM_MSG && typeof data.FCM_MSG === 'object' ? data.FCM_MSG.data || {} : {};
+            const dedupKey = String(data.dedupKey || fcmData.dedupKey || '').trim();
+            if (
+              tag.startsWith('myshift-h1-') ||
+              tag.startsWith('h1-') ||
+              dedupKey.startsWith('h1-') ||
+              data.isH1Reminder === true ||
+              fcmData.isH1Reminder === true
+            ) {
+              continue;
+            }
+            const isScheduleNotif =
+              tag.startsWith('sync:') ||
+              tag.startsWith('myshift-shift-') ||
+              tag === 'myshift-schedule-alert' ||
+              /^\d{4}-\d{2}-\d{2}$/.test(tag) ||
+              Boolean(
+                data.dedupKey ||
+                  data.notificationId ||
+                  data.dates ||
+                  data.dateKey ||
+                  fcmData.dedupKey ||
+                  fcmData.notificationId ||
+                  fcmData.dates ||
+                  fcmData.dateKey
+              );
+            if (isScheduleNotif) {
+              notif.close();
+              triggered = true;
+            }
+          } catch {
+            // Abaikan error per notifikasi
+          }
+        }
+      }
+    }
+  } catch {
+    return triggered;
+  }
+  return triggered;
 }
 
 function isLegacyDevDocEntry(docId, data = {}) {
@@ -1609,10 +1715,10 @@ export async function syncFcmTarget({
   enabled = false,
   nik = '',
   previousNik = '',
-  appVersion = 'v0.8.8',
+  appVersion = 'v1.0.0',
   isStandalone = false,
 } = {}) {
-  latestAppVersion = String(appVersion || 'v0.8.8');
+  latestAppVersion = String(appVersion || 'v1.0.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
@@ -1706,7 +1812,7 @@ export function initFcmService({
   onForegroundMessage = null,
   onNotificationAction = null,
   onReadStateResync = null,
-  appVersion = 'v0.8.8',
+  appVersion = 'v1.0.0',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
@@ -1715,14 +1821,19 @@ export function initFcmService({
   if (typeof onReadStateResync === 'function') {
     readStateResyncCallback = onReadStateResync;
   }
-  latestAppVersion = String(appVersion || 'v0.8.8');
+  latestAppVersion = String(appVersion || 'v1.0.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {
     lifecycleListenersBound = true;
     const handleResumeSync = () => {
-      reconcileFcmTarget().catch(() => {});
       flushPendingChangelogReadSync().catch(() => {});
+      const now = Date.now();
+      if (now - lastResumeSyncAt < RESUME_SYNC_COOLDOWN_MS) {
+        return;
+      }
+      lastResumeSyncAt = now;
+      reconcileFcmTarget().catch(() => {});
       if (typeof readStateResyncCallback === 'function') {
         readStateResyncCallback();
       }
