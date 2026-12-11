@@ -152,7 +152,7 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp"
@@ -170,8 +170,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
                     android:fontFamily="monospace"
@@ -179,7 +179,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -195,7 +195,7 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp"
@@ -213,8 +213,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
                     android:fontFamily="monospace"
@@ -222,7 +222,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -238,7 +238,7 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp"
@@ -256,8 +256,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
                     android:fontFamily="monospace"
@@ -265,7 +265,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -281,7 +281,7 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp"
@@ -299,8 +299,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
                     android:fontFamily="monospace"
@@ -308,7 +308,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -324,7 +324,7 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp"
@@ -342,8 +342,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
                     android:fontFamily="monospace"
@@ -351,7 +351,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -368,20 +368,21 @@
                 android:background="@drawable/widget_cell_today_dark"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_0"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="1"
@@ -392,17 +393,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_0"
+                        android:layout_toRightOf="@id/wp_num_0"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="visible" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -411,7 +416,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -428,20 +433,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="2"
@@ -452,17 +458,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_1"
+                        android:layout_toRightOf="@id/wp_num_1"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -471,7 +481,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -495,20 +505,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="3"
@@ -519,17 +530,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_2"
+                        android:layout_toRightOf="@id/wp_num_2"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -538,7 +553,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -555,20 +570,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="4"
@@ -579,17 +595,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_3"
+                        android:layout_toRightOf="@id/wp_num_3"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -598,7 +618,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -615,20 +635,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_4"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="5"
@@ -639,17 +660,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_4"
+                        android:layout_toRightOf="@id/wp_num_4"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -658,7 +683,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -675,20 +700,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_5"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="6"
@@ -699,17 +725,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_5"
+                        android:layout_toRightOf="@id/wp_num_5"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -718,7 +748,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -735,20 +765,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_6"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="7"
@@ -759,17 +790,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_6"
+                        android:layout_toRightOf="@id/wp_num_6"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -778,7 +813,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -795,20 +830,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_7"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="8"
@@ -819,17 +855,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_7"
+                        android:layout_toRightOf="@id/wp_num_7"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -838,7 +878,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -855,20 +895,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_8"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="9"
@@ -879,17 +920,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_8"
+                        android:layout_toRightOf="@id/wp_num_8"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -898,7 +943,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -922,20 +967,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_9"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="10"
@@ -946,17 +992,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_9"
+                        android:layout_toRightOf="@id/wp_num_9"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -965,7 +1015,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -982,20 +1032,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_10"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="11"
@@ -1006,17 +1057,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_10"
+                        android:layout_toRightOf="@id/wp_num_10"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1025,7 +1080,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1042,20 +1097,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_11"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="12"
@@ -1066,17 +1122,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_11"
+                        android:layout_toRightOf="@id/wp_num_11"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1085,7 +1145,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1102,20 +1162,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_12"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="13"
@@ -1126,17 +1187,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_12"
+                        android:layout_toRightOf="@id/wp_num_12"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1145,7 +1210,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1162,20 +1227,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_13"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="14"
@@ -1186,17 +1252,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_13"
+                        android:layout_toRightOf="@id/wp_num_13"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1205,7 +1275,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1222,20 +1292,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_14"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="15"
@@ -1246,17 +1317,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_14"
+                        android:layout_toRightOf="@id/wp_num_14"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1265,7 +1340,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1282,20 +1357,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_15"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="16"
@@ -1306,17 +1382,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_15"
+                        android:layout_toRightOf="@id/wp_num_15"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1325,7 +1405,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1349,20 +1429,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_16"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="17"
@@ -1373,17 +1454,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_16"
+                        android:layout_toRightOf="@id/wp_num_16"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1392,7 +1477,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1409,20 +1494,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_17"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="18"
@@ -1433,17 +1519,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_17"
+                        android:layout_toRightOf="@id/wp_num_17"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1452,7 +1542,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1469,20 +1559,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_18"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="19"
@@ -1493,17 +1584,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_18"
+                        android:layout_toRightOf="@id/wp_num_18"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1512,7 +1607,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1529,20 +1624,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_19"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="20"
@@ -1553,17 +1649,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_19"
+                        android:layout_toRightOf="@id/wp_num_19"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1572,7 +1672,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1589,20 +1689,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_20"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="21"
@@ -1613,17 +1714,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_20"
+                        android:layout_toRightOf="@id/wp_num_20"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1632,7 +1737,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1649,20 +1754,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_21"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="22"
@@ -1673,17 +1779,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_21"
+                        android:layout_toRightOf="@id/wp_num_21"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1692,7 +1802,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1709,20 +1819,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_22"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="23"
@@ -1733,17 +1844,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_22"
+                        android:layout_toRightOf="@id/wp_num_22"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1752,7 +1867,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1776,20 +1891,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_23"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="24"
@@ -1800,17 +1916,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_23"
+                        android:layout_toRightOf="@id/wp_num_23"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1819,7 +1939,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1836,20 +1956,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_24"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="25"
@@ -1860,17 +1981,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_24"
+                        android:layout_toRightOf="@id/wp_num_24"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1879,7 +2004,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1896,20 +2021,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_25"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="26"
@@ -1920,17 +2046,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_25"
+                        android:layout_toRightOf="@id/wp_num_25"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1939,7 +2069,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -1956,20 +2086,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_26"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="27"
@@ -1980,17 +2111,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_26"
+                        android:layout_toRightOf="@id/wp_num_26"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -1999,7 +2134,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2016,20 +2151,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_27"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="28"
@@ -2040,17 +2176,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_27"
+                        android:layout_toRightOf="@id/wp_num_27"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2059,7 +2199,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2076,20 +2216,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_28"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="29"
@@ -2100,17 +2241,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_28"
+                        android:layout_toRightOf="@id/wp_num_28"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2119,7 +2264,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2136,20 +2281,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_29"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="30"
@@ -2160,17 +2306,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_29"
+                        android:layout_toRightOf="@id/wp_num_29"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2179,7 +2329,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2203,20 +2353,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_30"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="31"
@@ -2227,17 +2378,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_30"
+                        android:layout_toRightOf="@id/wp_num_30"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2246,7 +2401,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2263,20 +2418,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_31"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="1"
@@ -2287,17 +2443,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_31"
+                        android:layout_toRightOf="@id/wp_num_31"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2306,7 +2466,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2323,20 +2483,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_32"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="2"
@@ -2347,17 +2508,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_32"
+                        android:layout_toRightOf="@id/wp_num_32"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_m_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2366,7 +2531,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2383,20 +2548,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_33"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="3"
@@ -2407,17 +2573,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_33"
+                        android:layout_toRightOf="@id/wp_num_33"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_off_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2426,7 +2596,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2443,20 +2613,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_34"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="4"
@@ -2467,17 +2638,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_34"
+                        android:layout_toRightOf="@id/wp_num_34"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2486,7 +2661,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2503,20 +2678,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_35"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="5"
@@ -2527,17 +2703,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_35"
+                        android:layout_toRightOf="@id/wp_num_35"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_p_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2546,7 +2726,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"
@@ -2563,20 +2743,21 @@
                 android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingBottom="1.5dp"
+                android:paddingBottom="1dp"
                 android:paddingLeft="2.5dp"
                 android:paddingRight="2.5dp"
                 android:paddingTop="0.5dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:paddingBottom="1dp">
 
                     <TextView
+                        android:id="@+id/wp_num_36"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="6"
@@ -2587,17 +2768,21 @@
                     <ImageView
                         android:layout_width="5dp"
                         android:layout_height="5dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_centerVertical="true"
+                        android:layout_marginLeft="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_toEndOf="@id/wp_num_36"
+                        android:layout_toRightOf="@id/wp_num_36"
                         android:contentDescription="@null"
                         android:src="@drawable/widget_dot_unread"
                         android:visibility="gone" />
-                </LinearLayout>
+                </RelativeLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="3dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:background="@drawable/widget_pill_s_dark"
                     android:ellipsize="none"
                     android:fadingEdgeLength="8dp"
@@ -2606,7 +2791,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:minHeight="25dp"
+                    android:minHeight="29dp"
                     android:paddingBottom="1dp"
                     android:paddingLeft="2dp"
                     android:paddingRight="2dp"

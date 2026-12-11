@@ -30,16 +30,13 @@ public final class WidgetShiftParser {
     private static final Pattern FOUR_HOUR_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
     private static final Pattern PLUS_BADGE_PATTERN = Pattern.compile("^(II|I|P|S|M)\\+$");
     private static final Pattern LEFT_SHIFT_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF)$");
-    private static final Pattern RIGHT_SHIFT_START_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING)\\b");
+    private static final Pattern RIGHT_SHIFT_START_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND)\\b");
     private static final Pattern TOKEN_II = Pattern.compile("\\bII\\b");
     private static final Pattern TOKEN_I = Pattern.compile("\\bI\\b");
-    private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\\b(.*)$");
+    private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\\b(.*)$");
     private static final Pattern REG_SHIFT_PATTERN = Pattern.compile("\\b(P|S|M)\\b");
     private static final Pattern ROLE_OVERRIDE_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:[\\s\\-()*]+)(.*)$");
-
-    private static final String[] LEAVE_KEYWORDS = {
-        "CUBES", "CUTI BESAR", "CUTI", "SAKIT", "IZIN", "DISPENSASI", "DISPEN", "SPPD", "TRAINING", "OFF"
-    };
+    private static final Pattern PELATIHAN_WORD_PATTERN = Pattern.compile("\\bPELATIHAN\\b");
 
     private WidgetShiftParser() {}
 
@@ -136,11 +133,13 @@ public final class WidgetShiftParser {
             return code;
         }
         if ("ND".equals(code)) {
-            return "NONE";
+            return "ND";
+        }
+        if ("TRAINING".equals(code) || "SERTIFIKASI".equals(code) || "SPPD".equals(code) || "SINERGI".equals(code)) {
+            return "YELLOW";
         }
         if ("OFF".equals(code) || "CUTI".equals(code) || "CUBES".equals(code) || "SAKIT".equals(code) ||
-            "IZIN".equals(code) || "DISPEN".equals(code) || "DISPENSASI".equals(code) ||
-            "SPPD".equals(code) || "TRAINING".equals(code)) {
+            "IZIN".equals(code) || "DISPEN".equals(code) || "DISPENSASI".equals(code)) {
             return "OFF";
         }
         return null;
@@ -188,7 +187,8 @@ public final class WidgetShiftParser {
         if (raw.isEmpty() || "-".equals(raw) || "—".equals(raw)) {
             return new ParsedShift("—", "NONE");
         }
-        String upper = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
+        String upperRaw = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
+        String upper = PELATIHAN_WORD_PATTERN.matcher(upperRaw).replaceAll("TRAINING");
 
         // 0. Jika sudah berupa kode + (mis. "P+", "M+"), pertahankan kategori warna shift asalnya
         Matcher plusMatcher = PLUS_BADGE_PATTERN.matcher(upper);
@@ -239,7 +239,8 @@ public final class WidgetShiftParser {
                         if (leaveMatcher.matches()) {
                             String rawLeave = leaveMatcher.group(1);
                             String leaveBadge = "CUTI BESAR".equals(rawLeave) ? "CUBES" : rawLeave;
-                            return new ParsedShift(leaveBadge, "OFF");
+                            String leaveCat = resolveStandardCategory(leaveBadge);
+                            return new ParsedShift(leaveBadge, leaveCat != null ? leaveCat : "OFF");
                         }
 
                         Matcher regMatcher = REG_SHIFT_PATTERN.matcher(rightScan);
@@ -269,7 +270,7 @@ public final class WidgetShiftParser {
             }
         }
 
-        // 3. Cek kode standar shift & kategori cuti/merah (termasuk CUBES = Cuti Besar)
+        // 3. Cek kode standar shift & kategori cuti/kuning/ND (termasuk CUBES = Cuti Besar)
         if ("CUTI BESAR".equals(upper) || "CUBES".equals(upper)) {
             return new ParsedShift("CUBES", "OFF");
         }
@@ -291,15 +292,16 @@ public final class WidgetShiftParser {
             return new ParsedShift(hasStar ? (baseCode + "*") : baseCode, baseCode);
         }
 
-        // 5. Cek kategori cuti/merah dengan keterangan tambahan
-        for (String kw : LEAVE_KEYWORDS) {
-            if (upper.startsWith(kw)) {
-                String badge = "CUTI BESAR".equals(kw) ? "CUBES" : kw;
-                return new ParsedShift(badge, "OFF");
-            }
+        // 5. Cek kategori cuti/merah, kelompok kuning, atau ND dengan keterangan tambahan
+        Matcher tailMatcher = LEAVE_RIGHT_PATTERN.matcher(upper);
+        if (tailMatcher.matches()) {
+            String kw = tailMatcher.group(1);
+            String badge = "CUTI BESAR".equals(kw) ? "CUBES" : kw;
+            String cat = resolveStandardCategory(badge);
+            return new ParsedShift(badge, cat != null ? cat : "OFF");
         }
 
-        // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI, SINERGI)
+        // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI)
         return new ParsedShift(upper, "NONE");
     }
 

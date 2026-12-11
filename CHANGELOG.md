@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.8.8] (Web/PWA & Android APK `versionCode: 21`) - 2026-12-11
+
+### Changed
+- **Penyesuaian Layout & Visual Widget Kalender (`4×3`, `4×4`, & Preview)**:
+  - Menaikkan `android:minHeight` ke-42 pil kode shift menjadi **`"22dp"`** pada varian **`4×3`** (`widget_shift_monthly_4x3.xml` & `widget_shift_monthly_4x3_preview.xml`) dan **`"29dp"`** pada varian **`4×4`** (`widget_shift_monthly.xml` & `widget_shift_monthly_preview.xml`), tetap memakai `match_parent` + `wrap_content` tanpa `layout_weight="1"`.
+  - Memindahkan indikator *red dot* (`w_dot_*`) ke sisi kanan angka tanggal melalui `<RelativeLayout>` agar angka tanggal (`w_num_*`) tetap terpusat sempurna dengan jarak spasi lega (`4dp` di `4×4`, `3.5dp` di `4×3`).
+- **Aturan Kode Shift, Jam Kerja, & Warna Terpadu (APK, Widget, & PWA)**:
+  - **Kode `ND` (Normal Day)**: Jam kerja `07:00 – 16:00` (mutasi temporer), mengecualikan `ND`/`NORMAL DAY` dari penambahan daftar personil inti (`isExcludedNormalDayRole` & `normalizeHubData`), mengecualikan `ND` dari pengingat lokal H-1, serta menambahkan palet 2 gaya biru terpisah untuk Light Mode & Dark Mode (`--shift-nd-*` & `widget_pill_nd_light/dark`).
+  - **Shift Sore (`S`)**: Menggeser warna Light Mode ke palet oranye (`--shift-s-*` & `widget_pill_s_light` `#FDBA74` / `#FB923C` / `#7C2D12`) agar konsisten dengan Dark Mode dan terpisah dari kelompok kuning.
+  - **Kelompok Kuning (`TRAINING`, `SERTIFIKASI`, `SPPD`, `SINERGI`)**: Memberi warna kuning khusus Light & Dark Mode (`--shift-yellow-*` & `widget_pill_yellow_light/dark`) dengan jam/status setara `OFF` (`Tidak bertugas`), dikecualikan dari pengingat H-1, dan tidak dihitung sebagai hari kerja shift.
+  - **Normalisasi `PELATIHAN` → `TRAINING`**: Menyeragamkan seluruh input `PELATIHAN` menjadi `TRAINING` di parser JS, `WidgetShiftParser.java`, `FcmNotifier.gs`, dan pengingat lokal tanpa menghapus pola tukar atau catatan tambahan (`P/S PELATIHAN` → `P/S*`).
+- **Sinkronisasi Hari Libur Nasional (`Hub v0.3.2` / Master v2)**:
+  - Menghapus `2027-12-26` (Cuti Bersama Natal) dari `NATIONAL_HOLIDAYS_BY_YEAR[2027]` menjadi 17 hari libur nasional resmi serta memfilter defensif entri `Cuti Bersama` pada `normalizeHolidaysList`, sembari mempertahankan penentuan hari libur bawaan 2028+ di frontend.
+- **Bump Versi Terpadu `v0.8.8` (`versionCode: 21`)**: Menaikkan `APP_VERSION` (`v0.8.8`), cache Service Worker (`myshift-urea1b-v0.8.8`), `manifest.webmanifest`, query aset `?v=0.8.8`, kunci `localStorage` (`v0_8_8` dengan fallback migrasi `v0_8_7`), `versionCode 21` / `versionName "0.8.8"` di wrapper Android, *parity tests*, dan dokumentasi.
+
 ## [0.8.7] (Web/PWA & Android APK `versionCode: 20`) - 2026-12-10
 
 ### Changed

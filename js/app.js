@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v0.8.7)
+ * Main Application Controller (Pure Vanilla ES Module, v0.8.8)
  */
 
 import {
@@ -674,8 +674,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=0.8.7',
-    badge: './assets/icons/favicon-32.png?v=0.8.7',
+    icon: './assets/icons/icon-192.png?v=0.8.8',
+    badge: './assets/icons/favicon-32.png?v=0.8.8',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -984,6 +984,8 @@ function checkHMinus1Reminder() {
     !detail.published ||
     !detail.code ||
     detail.category === 'OFF' ||
+    detail.category === 'YELLOW' ||
+    detail.category === 'ND' ||
     detail.category === 'NONE'
   ) {
     return;
@@ -2006,7 +2008,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=0.8.7" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=0.8.8" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>

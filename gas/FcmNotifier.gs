@@ -1,5 +1,5 @@
 /**
- * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.8.0)
+ * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v0.8.8)
  * Siap ditempelkan ke project Apps Script Hub / Master Jadwal Presensi.
  *
  * Prasyarat Script Properties (Project Settings -> Script Properties):
@@ -499,7 +499,7 @@ function expandSubstituteRoleForNotif_(rawRole) {
 function formatShiftReadableForNotif_(rawInput) {
   var raw = String(rawInput || '').trim();
   if (!raw || raw === '-') return '-';
-  var upper = raw.toUpperCase().replace(/\s+/g, ' ').trim();
+  var upper = raw.toUpperCase().replace(/\s+/g, ' ').trim().replace(/\bPELATIHAN\b/g, 'TRAINING');
 
   var fourHourPattern = /(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/i;
   if (fourHourPattern.test(upper)) {
@@ -517,6 +517,21 @@ function formatShiftReadableForNotif_(rawInput) {
     return roleText4 ? label4 + ' ' + roleText4 : label4;
   }
 
+  var leaveNames = {
+    OFF: 'Libur',
+    ND: 'Normal Day',
+    CUTI: 'Cuti',
+    CUBES: 'Cuti Besar',
+    SAKIT: 'Sakit',
+    IZIN: 'Izin',
+    DISPEN: 'Dispensasi',
+    DISPENSASI: 'Dispensasi',
+    SPPD: 'SPPD',
+    TRAINING: 'Training',
+    SERTIFIKASI: 'Sertifikasi',
+    SINERGI: 'Sinergi',
+  };
+
   if (upper.indexOf('/') !== -1) {
     var slashIdx = upper.indexOf('/');
     var leftRaw = upper.slice(0, slashIdx).trim();
@@ -532,20 +547,9 @@ function formatShiftReadableForNotif_(rawInput) {
       activeCode = 'I';
       restRaw = rightScan.replace(/\bI\b/, ' ').replace(/\s+/g, ' ').trim();
     } else {
-      var leaveMatch = rightScan.match(/^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\b(.*)$/);
+      var leaveMatch = rightScan.match(/^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\b(.*)$/);
       if (leaveMatch) {
         var leaveCode = leaveMatch[1] === 'CUTI BESAR' ? 'CUBES' : leaveMatch[1];
-        var leaveNames = {
-          OFF: 'Libur',
-          CUTI: 'Cuti',
-          CUBES: 'Cuti Besar',
-          SAKIT: 'Sakit',
-          IZIN: 'Izin',
-          DISPEN: 'Dispensasi',
-          DISPENSASI: 'Dispensasi',
-          SPPD: 'SPPD',
-          TRAINING: 'Training',
-        };
         var leaveRole = expandSubstituteRoleForNotif_(leaveMatch[2]);
         var leaveBase = leaveNames[leaveCode] || leaveCode;
         return leaveRole ? leaveBase + ' (' + leaveRole + ')' : leaveBase;
@@ -573,6 +577,16 @@ function formatShiftReadableForNotif_(rawInput) {
   if (upper === 'II') return 'Lembur Malam (II)';
   if (upper === 'I') return 'Lembur Pagi (I)';
   if (upper === 'CUBES' || upper === 'CUTI BESAR') return 'Cuti Besar';
+  var standaloneLeaveMatch = upper.match(/^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\b(.*)$/);
+  if (standaloneLeaveMatch) {
+    var sCode = standaloneLeaveMatch[1] === 'CUTI BESAR' ? 'CUBES' : standaloneLeaveMatch[1];
+    var sBase = leaveNames[sCode] || sCode;
+    var sTail = String(standaloneLeaveMatch[2] || '')
+      .replace(/^[\s\-–—:()\[\]]+|[\s()\[\]]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return sTail ? sBase + ' (' + sTail + ')' : sBase;
+  }
   var overrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()]+)(.+)$/);
   if (overrideMatch) {
     var oCode = overrideMatch[1];

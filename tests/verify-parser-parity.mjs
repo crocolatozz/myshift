@@ -5,7 +5,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { APP_VERSION, parseShiftCell, resolveRoleLabel } from '../js/data.js';
+import {
+  APP_VERSION,
+  SHIFT_META,
+  getHolidaysForYear,
+  isExcludedNormalDayRole,
+  normalizeHolidaysList,
+  normalizeHubData,
+  parseShiftCell,
+  resolveRoleLabel,
+} from '../js/data.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,11 +47,43 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
+assert.equal(APP_VERSION, 'v0.8.8', 'APP_VERSION must be v0.8.8');
+assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
+assert.equal(SHIFT_META.ND?.hours, '07:00 – 16:00', 'ND hours must be 07:00 – 16:00');
+for (const code of ['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']) {
+  assert.equal(SHIFT_META[code]?.hours, 'Tidak bertugas', `${code} hours must equal OFF (Tidak bertugas)`);
+}
+assert.ok(isExcludedNormalDayRole('ND') && isExcludedNormalDayRole('NORMAL DAY'), 'ND role must be excluded');
+const hubWithNdTest = normalizeHubData(
+  {
+    roles: [
+      { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role' },
+      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti' },
+    ],
+    schedules: [
+      { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role', days: ['ND', 'ND'] },
+      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990003', name: 'Person ND Only Cell', days: ['ND', '-'] },
+      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['P', 'ND'] },
+    ],
+    logs: [],
+    holidays: [
+      { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
+      { dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' },
+    ],
+  },
+  'test'
+);
+assert.equal(hubWithNdTest.personnel.length, 1, 'Only core shift personnel should be included');
+assert.equal(hubWithNdTest.personnel[0].nik, '9990002', 'Pure ND role or ND-only schedule must not enter core personnel');
+assert.equal(normalizeHolidaysList([{ dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' }]).length, 0, 'Cuti Bersama must be filtered out');
+assert.equal(getHolidaysForYear(2027).length, 17, 'Fallback 2027 holidays must have 17 official national holidays');
+assert.ok(!getHolidaysForYear(2027).some((h) => h.dateKey === '2027-12-26'), '2027-12-26 Cuti Bersama must not exist');
+
 console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v0.8.7 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v0.8.8 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -84,15 +125,19 @@ assert.ok(
     !widgetProviderSrc.includes('widget_footer_') &&
     !widgetProviderSrc.includes('widget_cell_dark') &&
     !widgetProviderSrc.includes('widget_cell_light'),
-  'v0.8.7 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
+  'v0.8.8 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
     widgetProviderSrc.includes('widget_cell_today_dark') &&
+    widgetProviderSrc.includes('widget_pill_nd_dark') &&
+    widgetProviderSrc.includes('widget_pill_nd_light') &&
+    widgetProviderSrc.includes('widget_pill_yellow_dark') &&
+    widgetProviderSrc.includes('widget_pill_yellow_light') &&
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v0.8.7 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, debounced auto-sync, and right-edge text fade for long codes'
+  'v0.8.8 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, ND & YELLOW pill styles, debounced auto-sync, and right-edge text fade for long codes'
 );
 
 const compactProviderPath = path.join(
@@ -115,7 +160,7 @@ for (const layoutName of [
   const pillTags = [...xmlSrc.matchAll(/<TextView\b[^>]*>/g)]
     .map((m) => m[0])
     .filter((tag) => tag.includes('android:minHeight='));
-  const expectedMinHeight = isCompactXml ? '19dp' : '25dp';
+  const expectedMinHeight = isCompactXml ? '22dp' : '29dp';
   assert.equal(pillTags.length, 42, `${layoutName} must contain exactly 42 shift pill TextViews`);
   assert.ok(
     pillTags.every(
@@ -132,8 +177,13 @@ for (const layoutName of [
       xmlSrc.includes('android:letterSpacing="-0.02"') &&
       xmlSrc.includes('android:requiresFadingEdge="horizontal"') &&
       xmlSrc.includes('android:ellipsize="none"') &&
-      xmlSrc.includes(isCompactXml ? 'android:minHeight="19dp"' : 'android:minHeight="25dp"') &&
+      xmlSrc.includes('<RelativeLayout') &&
+      xmlSrc.includes('android:layout_centerInParent="true"') &&
+      xmlSrc.includes('android:layout_toEndOf=') &&
+      xmlSrc.includes(isCompactXml ? 'android:minHeight="22dp"' : 'android:minHeight="29dp"') &&
       xmlSrc.includes(isCompactXml ? 'android:textSize="14.5sp"' : 'android:textSize="15.5sp"') &&
+      !xmlSrc.includes('minHeight="25dp"') &&
+      !xmlSrc.includes('minHeight="19dp"') &&
       !xmlSrc.includes('minHeight="27dp"') &&
       !xmlSrc.includes('minHeight="21dp"') &&
       !xmlSrc.includes('minHeight="17dp"') &&
@@ -142,7 +192,7 @@ for (const layoutName of [
       !xmlSrc.includes('widget_cell_light') &&
       !xmlSrc.includes('widget_footer_') &&
       !xmlSrc.includes('widget_btn_refresh'),
-    `${layoutName} must use borderless cells, larger fonts, tuned pill minHeight (${expectedMinHeight}), and right-edge text fading`
+    `${layoutName} must use borderless cells, centered date numbers with right-side dot RelativeLayout, tuned pill minHeight (${expectedMinHeight}), and right-edge text fading`
   );
 }
 

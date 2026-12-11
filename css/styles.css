@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.8.7)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v0.8.8)
    ========================================================================== */
 
 :root {
@@ -65,9 +65,9 @@
   --shift-i-text: #064e3b;
   --shift-i-border: #34d399;
 
-  --shift-s-bg: #fed7aa;
-  --shift-s-text: #9a3412;
-  --shift-s-border: #fdba74;
+  --shift-s-bg: #fdba74;
+  --shift-s-text: #7c2d12;
+  --shift-s-border: #fb923c;
 
   --shift-m-bg: #e9d5ff;
   --shift-m-text: #581c87;
@@ -80,6 +80,14 @@
   --shift-off-bg: #fecdd3;
   --shift-off-text: #9f1239;
   --shift-off-border: #fda4af;
+
+  --shift-nd-bg: #dbeafe;
+  --shift-nd-text: #1e40af;
+  --shift-nd-border: #93c5fd;
+
+  --shift-yellow-bg: #fef08a;
+  --shift-yellow-text: #854d0e;
+  --shift-yellow-border: #facc15;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-lg: 0 20px 44px -12px rgba(15, 23, 42, 0.18);
@@ -167,6 +175,14 @@
   --shift-off-bg: #5c162b;
   --shift-off-text: #ffe4e6;
   --shift-off-border: rgba(251, 113, 133, 0.6);
+
+  --shift-nd-bg: #172554;
+  --shift-nd-text: #bfdbfe;
+  --shift-nd-border: rgba(96, 165, 250, 0.62);
+
+  --shift-yellow-bg: #4a3508;
+  --shift-yellow-text: #fef08a;
+  --shift-yellow-border: rgba(250, 204, 21, 0.6);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
@@ -875,6 +891,18 @@ body.is-history-page .main-content {
   background: var(--pill-bg);
   color: var(--shift-off-text);
   border-color: var(--shift-off-border);
+}
+.shift-cat-ND {
+  --pill-bg: var(--shift-nd-bg);
+  background: var(--pill-bg);
+  color: var(--shift-nd-text);
+  border-color: var(--shift-nd-border);
+}
+.shift-cat-YELLOW {
+  --pill-bg: var(--shift-yellow-bg);
+  background: var(--pill-bg);
+  color: var(--shift-yellow-text);
+  border-color: var(--shift-yellow-border);
 }
 
 .shift-cat-NONE {

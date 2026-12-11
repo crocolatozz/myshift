@@ -531,8 +531,8 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
     /**
      * Terapkan efek fade-out di ujung kanan KHUSUS teks kode shift panjang (>= 6 karakter,
-     * mis. TRAINING, PATIGENI, DISPENSASI, atau custom kode panjang).
-     * Kode pendek (P, S, M, II*, I*, P/M, S/P, OFF, CUBES) tetap utuh & solid 100%.
+     * mis. TRAINING, SERTIFIKASI, SINERGI, PATIGENI, DISPENSASI, atau custom kode panjang).
+     * Kode pendek (P, S, M, ND, II*, I*, P/M, S/P, OFF, SPPD, CUBES) tetap utuh & solid 100%.
      * Menggunakan SpannableString + ForegroundColorSpan agar hanya warna teks yang memudar
      * sementara latar belakang pil tetap solid & kompatibel penuh dengan RemoteViews.
      */
@@ -601,16 +601,20 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if ("M".equals(category)) return isDark ? R.drawable.widget_pill_m_dark : R.drawable.widget_pill_m_light;
         if ("II".equals(category)) return isDark ? R.drawable.widget_pill_ii_dark : R.drawable.widget_pill_ii_light;
         if ("OFF".equals(category)) return isDark ? R.drawable.widget_pill_off_dark : R.drawable.widget_pill_off_light;
+        if ("ND".equals(category)) return isDark ? R.drawable.widget_pill_nd_dark : R.drawable.widget_pill_nd_light;
+        if ("YELLOW".equals(category)) return isDark ? R.drawable.widget_pill_yellow_dark : R.drawable.widget_pill_yellow_light;
         return isDark ? R.drawable.widget_pill_none_dark : R.drawable.widget_pill_none_light;
     }
 
     private static int resolvePillTextColor(String category, boolean isDark) {
         if ("P".equals(category)) return Color.parseColor(isDark ? "#A7F3D0" : "#065F46");
         if ("I".equals(category)) return Color.parseColor(isDark ? "#ECFDF5" : "#064E3B");
-        if ("S".equals(category)) return Color.parseColor(isDark ? "#FFEDD5" : "#9A3412");
+        if ("S".equals(category)) return Color.parseColor(isDark ? "#FFEDD5" : "#7C2D12");
         if ("M".equals(category)) return Color.parseColor(isDark ? "#F3E8FF" : "#581C87");
         if ("II".equals(category)) return Color.parseColor(isDark ? "#F5F3FF" : "#3B0764");
         if ("OFF".equals(category)) return Color.parseColor(isDark ? "#FFE4E6" : "#9F1239");
+        if ("ND".equals(category)) return Color.parseColor(isDark ? "#BFDBFE" : "#1E40AF");
+        if ("YELLOW".equals(category)) return Color.parseColor(isDark ? "#FEF08A" : "#854D0E");
         return Color.parseColor(isDark ? "#64748B" : "#738398");
     }
 }

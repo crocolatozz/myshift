@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.7)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v0.8.8)
  */
 
-export const APP_VERSION = 'v0.8.7';
+export const APP_VERSION = 'v0.8.8';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -82,15 +82,17 @@ export const SHIFT_META = {
   M: { label: 'Malam', shiftName: 'Malam', shortName: 'Malam (M)', hours: '23:00 – 07:00' },
   II: { label: 'Lembur Malam', shiftName: 'Lembur Malam', shortName: 'Lembur Malam (II)', hours: '19:00 – 07:00' },
   OFF: { label: 'Libur', shiftName: 'Libur', shortName: 'Libur', hours: 'Tidak bertugas' },
-  ND: { label: 'Normal Day', shiftName: 'Normal Day', shortName: 'Normal Day (ND)', hours: '07:00 – 16:00' },
+  ND: { label: 'Normal Day (Mutasi Temporer)', shiftName: 'Normal Day', shortName: 'Normal Day (ND)', hours: '07:00 – 16:00' },
   CUTI: { label: 'Cuti', shiftName: 'Cuti', shortName: 'Cuti', hours: 'Izin cuti resmi' },
   CUBES: { label: 'Cuti Besar', shiftName: 'Cuti Besar', shortName: 'Cuti Besar', hours: 'Cuti besar resmi' },
   SAKIT: { label: 'Sakit', shiftName: 'Sakit', shortName: 'Sakit', hours: 'Izin sakit' },
   IZIN: { label: 'Izin', shiftName: 'Izin', shortName: 'Izin', hours: 'Izin resmi' },
   DISPEN: { label: 'Dispensasi', shiftName: 'Dispensasi', shortName: 'Dispensasi', hours: 'Dispensasi dinas' },
   DISPENSASI: { label: 'Dispensasi', shiftName: 'Dispensasi', shortName: 'Dispensasi', hours: 'Dispensasi dinas' },
-  SPPD: { label: 'SPPD', shiftName: 'SPPD', shortName: 'SPPD', hours: 'Perjalanan dinas' },
-  TRAINING: { label: 'Training', shiftName: 'Training', shortName: 'Training', hours: '08:00 – 16:00' },
+  SPPD: { label: 'SPPD', shiftName: 'SPPD', shortName: 'SPPD', hours: 'Tidak bertugas' },
+  TRAINING: { label: 'Training', shiftName: 'Training', shortName: 'Training', hours: 'Tidak bertugas' },
+  SERTIFIKASI: { label: 'Sertifikasi', shiftName: 'Sertifikasi', shortName: 'Sertifikasi', hours: 'Tidak bertugas' },
+  SINERGI: { label: 'Sinergi', shiftName: 'Sinergi', shortName: 'Sinergi', hours: 'Tidak bertugas' },
 };
 
 export const ROLE_FULL_NAME = {
@@ -161,8 +163,16 @@ export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
    Parser & Standar Badge Cell Shift Non-Template
    ========================================================================== */
 
-const LEAVE_KEYWORDS = ['CUBES', 'CUTI BESAR', 'CUTI', 'SAKIT', 'IZIN', 'DISPENSASI', 'DISPEN', 'SPPD', 'TRAINING', 'OFF'];
+const YELLOW_CODES = new Set(['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']);
+const NON_SHIFT_TAIL_REGEX =
+  /^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\b(.*)$/;
 const SHIFT_CODES = ['II', 'I', 'P', 'S', 'M'];
+
+function resolveNonShiftCategory(code) {
+  if (code === 'ND') return 'ND';
+  if (YELLOW_CODES.has(code)) return 'YELLOW';
+  return 'OFF';
+}
 
 export function getShiftCategoryClass(category) {
   switch (category) {
@@ -178,6 +188,10 @@ export function getShiftCategoryClass(category) {
       return 'shift-cat-II';
     case 'OFF':
       return 'shift-cat-OFF';
+    case 'ND':
+      return 'shift-cat-ND';
+    case 'YELLOW':
+      return 'shift-cat-YELLOW';
     default:
       return 'shift-cat-NONE';
   }
@@ -278,7 +292,8 @@ export function parseShiftCell(rawInput) {
     });
   }
 
-  const upper = rawValue.toUpperCase().replace(/\s+/g, ' ').trim();
+  const upperRaw = rawValue.toUpperCase().replace(/\s+/g, ' ').trim();
+  const upper = upperRaw.replace(/\bPELATIHAN\b/g, 'TRAINING');
 
   // 0. Jika sudah berupa kode + (mis. "P+", "M+"), pertahankan kategori warna shift asalnya
   const plusMatch = upper.match(/^(II|I|P|S|M)\+$/);
@@ -360,7 +375,12 @@ export function parseShiftCell(rawInput) {
       .replace(/\s+/g, ' ')
       .trim();
 
-    if (leftCode || /^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING)\b/.test(rightScan)) {
+    if (
+      leftCode ||
+      /^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND)\b/.test(
+        rightScan
+      )
+    ) {
       let activeCode = leftCode || 'P';
       let overtimeType = null;
       let restRoleRaw = rightScan;
@@ -375,9 +395,7 @@ export function parseShiftCell(rawInput) {
         overtimeType = 'I';
         restRoleRaw = rightScan.replace(/\bI\b/, ' ').replace(/\s+/g, ' ').trim();
       } else {
-        const leaveMatch = rightScan.match(
-          /^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|OFF)\b(.*)$/
-        );
+        const leaveMatch = rightScan.match(NON_SHIFT_TAIL_REGEX);
         if (leaveMatch) {
           const leaveBadge = leaveMatch[1] === 'CUTI BESAR' ? 'CUBES' : leaveMatch[1];
           const leaveMeta = SHIFT_META[leaveBadge];
@@ -388,7 +406,7 @@ export function parseShiftCell(rawInput) {
             badge: leaveBadge,
             description: roleInfo.label ? `${desc ? `${desc} ` : ''}${roleInfo.label}` : desc,
             hours: leaveMeta?.hours || 'Tidak bertugas',
-            category: 'OFF',
+            category: resolveNonShiftCategory(leaveBadge),
             isCustom: true,
             baseCode: leftCode,
             activeCode: leaveBadge,
@@ -472,7 +490,7 @@ export function parseShiftCell(rawInput) {
     }
   }
 
-  // 3. Cek kode standar shift & kategori cuti/merah (termasuk CUBES = Cuti Besar)
+  // 3. Cek kode standar shift & kategori cuti/kuning/ND (termasuk CUBES = Cuti Besar)
   if (upper === 'CUTI BESAR' || upper === 'CUBES') {
     return makeParsedShiftResult({
       rawValue,
@@ -480,7 +498,7 @@ export function parseShiftCell(rawInput) {
       description: 'Cuti Besar',
       hours: SHIFT_META.CUBES.hours,
       category: 'OFF',
-      isCustom: upper !== 'CUBES',
+      isCustom: upperRaw !== 'CUBES',
       activeCode: 'CUBES',
       readableLabel: 'Cuti Besar',
     });
@@ -495,8 +513,8 @@ export function parseShiftCell(rawInput) {
       badge: upper,
       description: formatCleanShiftDescription(upper, meta.label),
       hours: meta.hours,
-      category: isShift ? upper : upper === 'ND' ? 'NONE' : 'OFF',
-      isCustom: false,
+      category: isShift ? upper : resolveNonShiftCategory(upper),
+      isCustom: upperRaw !== upper,
       baseCode: upper,
       activeCode: upper,
       overtimeType: isOt ? upper : null,
@@ -536,26 +554,32 @@ export function parseShiftCell(rawInput) {
     });
   }
 
-  // 5. Cek kategori cuti/merah dengan keterangan tambahan
-  for (const kw of LEAVE_KEYWORDS) {
-    if (upper.startsWith(kw)) {
-      const badge = kw === 'CUTI BESAR' ? 'CUBES' : kw;
-      const meta = SHIFT_META[badge];
-      const rawDesc = meta ? meta.label : '';
-      return makeParsedShiftResult({
-        rawValue,
-        badge,
-        description: formatCleanShiftDescription(badge, rawDesc),
-        hours: meta?.hours || 'Tidak bertugas',
-        category: 'OFF',
-        isCustom: true,
-        activeCode: badge,
-        readableLabel: meta?.label || badge,
-      });
-    }
+  // 5. Cek kategori cuti/merah, kelompok kuning, atau ND dengan keterangan tambahan
+  const tailMatch = upper.match(NON_SHIFT_TAIL_REGEX);
+  if (tailMatch) {
+    const rawKw = tailMatch[1];
+    const badge = rawKw === 'CUTI BESAR' ? 'CUBES' : rawKw;
+    const meta = SHIFT_META[badge];
+    const tailText = String(tailMatch[2] || '')
+      .replace(/^[\s\-–—:()\[\]]+|[\s()\[\]]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const rawDesc = meta ? (tailText ? `${meta.label} ${tailText}` : meta.label) : tailText;
+    return makeParsedShiftResult({
+      rawValue,
+      badge,
+      description: formatCleanShiftDescription(badge, rawDesc),
+      hours: meta?.hours || 'Tidak bertugas',
+      category: resolveNonShiftCategory(badge),
+      isCustom: true,
+      activeCode: badge,
+      readableLabel: tailText
+        ? `${meta?.label || badge} (${tailText})`
+        : meta?.label || badge,
+    });
   }
 
-  // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI, SINERGI) tanpa keterangan tambahan
+  // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI) tanpa keterangan tambahan
   return makeParsedShiftResult({
     rawValue,
     badge: upper,
@@ -963,6 +987,19 @@ export const DEFAULT_RAW_HUB_PAYLOAD = {
    GAS Hub Normalizer & Strict TKO Shift Filtering
    ========================================================================== */
 
+export function isExcludedNormalDayRole(roleCodeInput) {
+  const roleCode = normalizeRoleCode(roleCodeInput);
+  return (
+    roleCode === 'AVP' ||
+    roleCode === 'JAVP' ||
+    roleCode === 'ND' ||
+    roleCode === 'NORMAL DAY' ||
+    roleCode.startsWith('ND ') ||
+    roleCode.startsWith('ND/') ||
+    roleCode.startsWith('ND-')
+  );
+}
+
 export function isEligibleTkoRoleEntry(entry) {
   if (!entry || typeof entry !== 'object') return false;
   const nik = String(entry.nik ?? '').trim();
@@ -971,8 +1008,7 @@ export function isEligibleTkoRoleEntry(entry) {
     .trim()
     .toUpperCase();
   if (!SHIFT_GROUPS.includes(group)) return false;
-  const roleCode = normalizeRoleCode(entry.roleCode || entry.jabatan);
-  if (roleCode === 'AVP' || roleCode === 'JAVP') return false;
+  if (isExcludedNormalDayRole(entry.roleCode || entry.jabatan)) return false;
   return true;
 }
 
@@ -985,7 +1021,7 @@ export function normalizeHolidaysList(rawHolidays) {
       if (!item || typeof item !== 'object') continue;
       const dateKey = normalizeDateKeyWib(item.dateKey || item.date || item.tanggal);
       const name = String(item.name || item.title || item.label || item.keterangan || '').trim();
-      if (!dateKey || !name || seen.has(dateKey)) continue;
+      if (!dateKey || !name || /\bcuti\s+bersama\b/i.test(name) || seen.has(dateKey)) continue;
       seen.add(dateKey);
       result.push({ dateKey, name });
     }
@@ -993,7 +1029,7 @@ export function normalizeHolidaysList(rawHolidays) {
     for (const [k, v] of Object.entries(rawHolidays)) {
       const dateKey = normalizeDateKeyWib(k);
       const name = String(v ?? '').trim();
-      if (!dateKey || !name || seen.has(dateKey)) continue;
+      if (!dateKey || !name || /\bcuti\s+bersama\b/i.test(name) || seen.has(dateKey)) continue;
       seen.add(dateKey);
       result.push({ dateKey, name });
     }
@@ -1121,6 +1157,14 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
   }
   for (const s of schedules) {
     if (!personMap.has(s.nik)) {
+      if (isExcludedNormalDayRole(s.roleCode)) continue;
+      const hasCoreShiftOrLeave = s.days.some((rawCell) => {
+        const trimmed = String(rawCell ?? '').trim();
+        if (!trimmed || trimmed === '-' || trimmed === '—') return false;
+        const parsed = parseShiftCell(trimmed);
+        return Boolean(parsed.badge && parsed.badge !== 'ND' && parsed.category !== 'ND');
+      });
+      if (!hasCoreShiftOrLeave) continue;
       personMap.set(s.nik, {
         nik: s.nik,
         nama: s.name,
@@ -1217,7 +1261,6 @@ const NATIONAL_HOLIDAYS_BY_YEAR = {
     { dateKey: '2027-08-15', name: 'Maulid Nabi Muhammad SAW' },
     { dateKey: '2027-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
     { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
-    { dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' },
   ],
   2028: [
     { dateKey: '2028-01-01', name: 'Tahun Baru 2028 Masehi' },
@@ -1701,7 +1744,7 @@ export function getMonthlyShiftRecap(person, year, monthIndex, hubData) {
     if (cat === 'P' || cat === 'S' || cat === 'M' || cat === 'I' || cat === 'II') {
       stats[cat] += 1;
       stats.totalWorkingDays += 1;
-    } else if (cat === 'OFF') {
+    } else if (cat === 'OFF' || cat === 'YELLOW') {
       if (parsed.badge === 'OFF') {
         stats.OFF += 1;
       } else {
