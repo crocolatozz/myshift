@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.0)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.1)
    ========================================================================== */
 
 :root {
@@ -85,9 +85,9 @@
   --shift-nd-text: #1e40af;
   --shift-nd-border: #93c5fd;
 
-  --shift-yellow-bg: #fef08a;
-  --shift-yellow-text: #854d0e;
-  --shift-yellow-border: #facc15;
+  --shift-cyan-bg: #cffafe;
+  --shift-cyan-text: #155e75;
+  --shift-cyan-border: #a5f3fc;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-lg: 0 20px 44px -12px rgba(15, 23, 42, 0.18);
@@ -180,9 +180,9 @@
   --shift-nd-text: #bfdbfe;
   --shift-nd-border: rgba(96, 165, 250, 0.62);
 
-  --shift-yellow-bg: #4a3508;
-  --shift-yellow-text: #fef08a;
-  --shift-yellow-border: rgba(250, 204, 21, 0.6);
+  --shift-cyan-bg: #083344;
+  --shift-cyan-text: #a5f3fc;
+  --shift-cyan-border: rgba(34, 211, 238, 0.58);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
@@ -898,11 +898,11 @@ body.is-history-page .main-content {
   color: var(--shift-nd-text);
   border-color: var(--shift-nd-border);
 }
-.shift-cat-YELLOW {
-  --pill-bg: var(--shift-yellow-bg);
+.shift-cat-CYAN {
+  --pill-bg: var(--shift-cyan-bg);
   background: var(--pill-bg);
-  color: var(--shift-yellow-text);
-  border-color: var(--shift-yellow-border);
+  color: var(--shift-cyan-text);
+  border-color: var(--shift-cyan-border);
 }
 
 .shift-cat-NONE {
@@ -2398,13 +2398,20 @@ body.no-top-header .toast-root {
 }
 
 .apk-notes-list {
-  margin: 0;
+  margin: 2px 0 0;
   padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 1.5;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.apk-notes-fallback {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 

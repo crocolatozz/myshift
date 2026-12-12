@@ -1,5 +1,5 @@
 /**
- * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v1.0.0)
+ * myShift — Google Apps Script FCM HTTP v1 Notifier per NIK (v1.0.1)
  * Siap ditempelkan ke project Apps Script Hub / Master Jadwal Presensi.
  *
  * Prasyarat Script Properties (Project Settings -> Script Properties):
@@ -538,6 +538,12 @@ function formatShiftReadableForNotif_(rawInput) {
     var rightRaw = upper.slice(slashIdx + 1).trim();
     var rightScan = rightRaw.replace(/[()\[\]\-–—_]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+    var cyanSlashMatch = rightScan.match(/\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\b(.*)$/);
+    if (cyanSlashMatch) {
+      var cCode = cyanSlashMatch[1];
+      return leaveNames[cCode] || cCode;
+    }
+
     var activeCode = leftRaw;
     var restRaw = rightScan;
     if (/\bII\b/.test(rightScan)) {
@@ -590,7 +596,13 @@ function formatShiftReadableForNotif_(rawInput) {
   var overrideMatch = upper.match(/^(II|I|P|S|M)(?:[\s\-()]+)(.+)$/);
   if (overrideMatch) {
     var oCode = overrideMatch[1];
-    var oRole = expandSubstituteRoleForNotif_(overrideMatch[2].replace(/[()\[\]\-–—_]+/g, ' '));
+    var cleanOverrideTail = overrideMatch[2].replace(/[()\[\]\-–—_*]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var cyanOverrideMatch = cleanOverrideTail.match(/\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\b(.*)$/);
+    if (cyanOverrideMatch) {
+      var coCode = cyanOverrideMatch[1];
+      return leaveNames[coCode] || coCode;
+    }
+    var oRole = expandSubstituteRoleForNotif_(cleanOverrideTail);
     if (oCode === 'II') return oRole ? 'Lembur Malam (II) ' + oRole : 'Lembur Malam (II)';
     if (oCode === 'I') return oRole ? 'Lembur Pagi (I) ' + oRole : 'Lembur Pagi (I)';
     return oRole ? oCode + ' (' + oRole + ')' : oCode;

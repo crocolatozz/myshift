@@ -1,5 +1,5 @@
 /**
- * myShift — Centralized Firebase Web & Push Configuration (v1.0.0)
+ * myShift — Centralized Firebase Web & Push Configuration (v1.0.1)
  * Konfigurasi terpusat Firebase Web, Firestore (urea1b-project-database),
  * dan Web Push VAPID agar aman dipakai di browser, PWA, maupun WebView Android.
  */

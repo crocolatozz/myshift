@@ -1,6 +1,11 @@
 name: Validate Android Wrapper (myShift)
 
 on:
+  workflow_run:
+    workflows:
+      - "Deploy myShift to GitHub Pages"
+    types:
+      - completed
   pull_request:
     paths:
       - 'android-wrapper/**'
@@ -15,20 +20,25 @@ on:
       - 'assets/**'
       - '.github/workflows/validate-android-wrapper.yml'
       - '.github/workflows/build-android-apk.yml'
-  push:
-    branches:
-      - main
-    paths:
-      - 'android-wrapper/**'
-      - 'tests/**'
-      - '.github/workflows/validate-android-wrapper.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: validate-android-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-android:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.event != 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,6 +47,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4

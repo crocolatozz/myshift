@@ -29,6 +29,8 @@ public final class WidgetStorage {
     private static final String KEY_VIEW_MONTH = "view_month";
     private static final String KEY_SYNCING = "is_syncing";
     private static final String KEY_READ_KEYS = "read_keys";
+    private static final String KEY_UNREAD_DATES = "unread_dates";
+    private static final String KEY_HAS_APK_UNREAD_STATE = "has_apk_unread_state";
     private static final String KEY_SNAPSHOTS = "period_snapshots";
     private static final String KEY_LAST_AUTO_SYNC_AT = "last_auto_sync_at";
 
@@ -67,6 +69,8 @@ public final class WidgetStorage {
 
         if (nextNik.isEmpty() || !nextNik.equals(prevNik)) {
             editor.putString(KEY_READ_KEYS, "[]");
+            editor.putString(KEY_UNREAD_DATES, "[]");
+            editor.putBoolean(KEY_HAS_APK_UNREAD_STATE, false);
             if (nextNik.isEmpty()) {
                 editor.putString(KEY_SNAPSHOTS, "{}");
             }
@@ -146,6 +150,82 @@ public final class WidgetStorage {
             }
         }
         prefs(ctx).edit().putString(KEY_READ_KEYS, arr.toString()).apply();
+    }
+
+    public static boolean hasApkUnreadState(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_HAS_APK_UNREAD_STATE, false);
+    }
+
+    public static Set<String> getUnreadDates(Context ctx) {
+        Set<String> set = new HashSet<>();
+        String raw = prefs(ctx).getString(KEY_UNREAD_DATES, "[]");
+        if (raw == null || raw.trim().isEmpty()) {
+            return set;
+        }
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String dateKey = arr.optString(i, "").trim();
+                if (dateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                    set.add(dateKey);
+                }
+            }
+        } catch (Exception ignored) {
+            return new HashSet<>();
+        }
+        return set;
+    }
+
+    public static void setUnreadDates(Context ctx, Set<String> unreadDates) {
+        Set<String> cleanDates = new HashSet<>();
+        JSONArray arr = new JSONArray();
+        if (unreadDates != null) {
+            for (String d : unreadDates) {
+                if (d != null) {
+                    String trimmed = d.trim();
+                    if (trimmed.matches("^\\d{4}-\\d{2}-\\d{2}$") && cleanDates.add(trimmed)) {
+                        arr.put(trimmed);
+                    }
+                }
+            }
+        }
+
+        SharedPreferences sp = prefs(ctx);
+        SharedPreferences.Editor editor = sp.edit()
+            .putString(KEY_UNREAD_DATES, arr.toString())
+            .putBoolean(KEY_HAS_APK_UNREAD_STATE, true);
+
+        try {
+            JSONObject all = new JSONObject(sp.getString(KEY_SNAPSHOTS, "{}"));
+            Iterator<String> periodIt = all.keys();
+            boolean modified = false;
+            while (periodIt.hasNext()) {
+                String period = periodIt.next();
+                if (period == null || !period.matches("^\\d{4}-\\d{2}$")) continue;
+                JSONObject snap = all.optJSONObject(period);
+                if (snap == null) continue;
+                JSONArray days = snap.optJSONArray("days");
+                if (days == null) continue;
+                for (int i = 0; i < days.length(); i++) {
+                    JSONObject dayObj = days.optJSONObject(i);
+                    if (dayObj == null) continue;
+                    int dayNum = dayObj.optInt("d", 0);
+                    if (dayNum < 1 || dayNum > 31) continue;
+                    String dateKey = period + "-" + (dayNum < 10 ? "0" + dayNum : String.valueOf(dayNum));
+                    boolean shouldUnread = cleanDates.contains(dateKey);
+                    if (dayObj.optBoolean("unread", false) != shouldUnread) {
+                        dayObj.put("unread", shouldUnread);
+                        modified = true;
+                    }
+                }
+            }
+            if (modified) {
+                editor.putString(KEY_SNAPSHOTS, all.toString());
+            }
+        } catch (Exception ignored) {
+        }
+
+        editor.apply();
     }
 
     public static int[] getViewPeriod(Context ctx) {
@@ -242,11 +322,44 @@ public final class WidgetStorage {
                 }
             }
             saveSnapshots(ctx, incoming);
+            syncUnreadDatesFromSnapshots(ctx);
         }
         String syncStr = payload.optString("lastSync", payload.optString("lastSyncFormatted", ""));
         if (!syncStr.trim().isEmpty()) {
             setLastSyncLabel(ctx, syncStr);
         }
+    }
+
+    private static void syncUnreadDatesFromSnapshots(Context ctx) {
+        Set<String> unread = new HashSet<>();
+        JSONArray arr = new JSONArray();
+        try {
+            JSONObject all = new JSONObject(prefs(ctx).getString(KEY_SNAPSHOTS, "{}"));
+            Iterator<String> periodIt = all.keys();
+            while (periodIt.hasNext()) {
+                String period = periodIt.next();
+                if (period == null || !period.matches("^\\d{4}-\\d{2}$")) continue;
+                JSONObject snap = all.optJSONObject(period);
+                if (snap == null) continue;
+                JSONArray days = snap.optJSONArray("days");
+                if (days == null) continue;
+                for (int i = 0; i < days.length(); i++) {
+                    JSONObject dayObj = days.optJSONObject(i);
+                    if (dayObj == null || !dayObj.optBoolean("unread", false)) continue;
+                    int dayNum = dayObj.optInt("d", 0);
+                    if (dayNum < 1 || dayNum > 31) continue;
+                    String dateKey = period + "-" + (dayNum < 10 ? "0" + dayNum : String.valueOf(dayNum));
+                    if (unread.add(dateKey)) {
+                        arr.put(dateKey);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        prefs(ctx).edit()
+            .putString(KEY_UNREAD_DATES, arr.toString())
+            .putBoolean(KEY_HAS_APK_UNREAD_STATE, true)
+            .apply();
     }
 
     private static JSONObject trimSnapshotsToLimit(JSONObject all) {

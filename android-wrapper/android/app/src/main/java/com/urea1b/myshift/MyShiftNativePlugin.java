@@ -38,8 +38,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.0.0";
-    private static final int FALLBACK_VERSION_CODE = 22;
+    private static final String FALLBACK_VERSION_NAME = "1.0.1";
+    private static final int FALLBACK_VERSION_CODE = 23;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -394,11 +394,31 @@ public class MyShiftNativePlugin extends Plugin {
         }
         WidgetStorage.setReadKeys(ctx, readKeys);
 
+        Set<String> unreadDates = new HashSet<>();
+        JSArray unreadDatesArray = call.getArray("unreadDates");
+        if (unreadDatesArray != null) {
+            for (int i = 0; i < unreadDatesArray.length(); i++) {
+                try {
+                    String d = unreadDatesArray.getString(i);
+                    if (d != null && !d.trim().isEmpty()) {
+                        unreadDates.add(d.trim());
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
         JSObject snapshots = call.getObject("snapshots");
         if (snapshots != null) {
             WidgetStorage.saveSnapshots(ctx, snapshots);
         }
+        if (unreadDatesArray != null) {
+            WidgetStorage.setUnreadDates(ctx, unreadDates);
+        }
 
+        synchronized (PENDING_LOCK) {
+            lastWidgetRefreshAtMs = android.os.SystemClock.elapsedRealtime();
+        }
         ShiftMonthlyWidgetProvider.refreshAllWidgets(ctx);
         call.resolve();
     }

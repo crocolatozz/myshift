@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v1.0.0)
+ * Main Application Controller (Pure Vanilla ES Module, v1.0.1)
  */
 
 import {
@@ -538,6 +538,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
           themeMode,
           lastSyncLabel: '',
           readKeys: [],
+          unreadDates: [],
           snapshots: {},
         })
         .catch(() => {});
@@ -548,9 +549,12 @@ function syncNativeWidgetSnapshot(personOverride = null) {
     if (!person) return;
 
     const nikPrefix = `${person.nik}|`;
-    const readKeys = Object.entries(state.readChangeKeys || {})
-      .filter(([k, v]) => Boolean(v) && (!k.includes('|') || k.startsWith(nikPrefix)))
-      .map(([k]) => k);
+    const readKeySet = new Set(
+      Object.entries(state.readChangeKeys || {})
+        .filter(([k, v]) => Boolean(v) && (!k.includes('|') || k.startsWith(nikPrefix)))
+        .map(([k]) => k)
+    );
+    const unreadDateSet = new Set();
 
     const { currentRealYearMonth } = getRealCurrentContext();
     const viewPeriod = makeMonthKey(state.viewYear, state.viewMonth);
@@ -589,6 +593,14 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         const unread = Boolean(
           detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
         );
+        if (unread) {
+          unreadDateSet.add(dateKey);
+        } else if (detail && Array.isArray(detail.edits) && detail.edits.length > 0) {
+          for (const edit of detail.edits) {
+            const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+            if (entryKey) readKeySet.add(entryKey);
+          }
+        }
         days.push({
           d,
           code: detail?.code || '—',
@@ -620,7 +632,8 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         roleLabel: String(activeAssign?.roleLabel || ''),
         themeMode,
         lastSyncLabel,
-        readKeys,
+        readKeys: Array.from(readKeySet),
+        unreadDates: Array.from(unreadDateSet).sort(),
         snapshots,
       })
       .catch(() => {});
@@ -740,8 +753,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=1.0.0',
-    badge: './assets/icons/favicon-32.png?v=1.0.0',
+    icon: './assets/icons/icon-192.png?v=1.0.1',
+    badge: './assets/icons/favicon-32.png?v=1.0.1',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -1051,7 +1064,7 @@ function checkHMinus1Reminder() {
     !detail.published ||
     !detail.code ||
     detail.category === 'OFF' ||
-    detail.category === 'YELLOW' ||
+    detail.category === 'CYAN' ||
     detail.category === 'ND' ||
     detail.category === 'NONE'
   ) {
@@ -1733,14 +1746,45 @@ function compareSemverVersion(aRaw, bRaw) {
   return 0;
 }
 
-function parseReleaseNotesLines(rawBody) {
-  const text = String(rawBody || '').trim();
-  if (!text) return [];
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^[-*•]\s*/, '').trim())
-    .filter((line) => line && !/^#{1,4}\s*/.test(line) && !/^version\s*code\s*[:=]/i.test(line));
-  return lines.slice(0, 5);
+function parseReleaseNotesLines(rawInput) {
+  const rawList = Array.isArray(rawInput) ? rawInput : String(rawInput || '').split(/\r?\n/);
+  const seen = new Set();
+  const result = [];
+
+  for (const rawLine of rawList) {
+    const trimmed = String(rawLine || '').trim();
+    if (!trimmed || /^#{1,6}\s*/.test(trimmed)) continue;
+
+    const cleaned = trimmed
+      .replace(/^[-*•\u2022]+\s*/, '')
+      .replace(/^\d+[.)]\s*/, '')
+      .replace(/\*\*|`/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) continue;
+
+    if (
+      /^version\s*(?:code|name)\s*[:=]/i.test(cleaned) ||
+      /^web\s*version\s*[:=]/i.test(cleaned) ||
+      /^rilis\s+apk\s+android\s+myshift\b/i.test(cleaned) ||
+      /^myshift(?:\s+android)?(?:\s+v?\d+\.\d+\.\d+)?(?:\s*[-–—:]\s*schedule\s+shift\s+urea\s*1b)?$/i.test(
+        cleaned
+      ) ||
+      /^v?\d+\.\d+\.\d+(?:\s*\(\s*build\s*\d+\s*\))?$/i.test(cleaned) ||
+      /^(?:changelog|catatan\s+rilis|release\s+notes|apa\s+yang\s+baru)\s*:?$/i.test(cleaned)
+    ) {
+      continue;
+    }
+
+    const concise = cleaned.length > 110 ? `${cleaned.slice(0, 107).trimEnd()}...` : cleaned;
+    const dedupKey = concise.toLowerCase();
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    result.push(concise);
+    if (result.length >= 4) break;
+  }
+
+  return result;
 }
 
 async function fetchGitHubLatestReleaseCandidate() {
@@ -1812,7 +1856,7 @@ async function fetchVersionManifestCandidate(now) {
       versionName,
       apkUrl: String(remote.apkUrl || '').trim() || GITHUB_LATEST_APK_URL,
       releasesUrl: String(remote.releasesUrl || '').trim() || GITHUB_RELEASES_PAGE_URL,
-      releaseNotes: Array.isArray(remote.releaseNotes) ? remote.releaseNotes : [],
+      releaseNotes: parseReleaseNotesLines(remote.releaseNotes),
       mandatory: Boolean(remote.mandatory),
     };
   } catch (err) {
@@ -2091,7 +2135,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=1.0.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=1.0.1" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -3258,7 +3302,7 @@ function renderModal(person) {
                   ${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
                 </ul>
               `
-              : ''
+              : `<p class="apk-notes-fallback">Pembaruan stabilitas, performa, dan sinkronisasi jadwal terbaru.</p>`
           }
         </div>
 

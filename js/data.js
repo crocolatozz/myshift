@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.0.0)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.0.1)
  */
 
-export const APP_VERSION = 'v1.0.0';
+export const APP_VERSION = 'v1.0.1';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -163,14 +163,14 @@ export function resolveRoleLabel(roleCode, rawRoleLabel = '') {
    Parser & Standar Badge Cell Shift Non-Template
    ========================================================================== */
 
-const YELLOW_CODES = new Set(['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']);
+const CYAN_CODES = new Set(['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']);
 const NON_SHIFT_TAIL_REGEX =
   /^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\b(.*)$/;
 const SHIFT_CODES = ['II', 'I', 'P', 'S', 'M'];
 
 function resolveNonShiftCategory(code) {
   if (code === 'ND') return 'ND';
-  if (YELLOW_CODES.has(code)) return 'YELLOW';
+  if (CYAN_CODES.has(code)) return 'CYAN';
   return 'OFF';
 }
 
@@ -190,8 +190,8 @@ export function getShiftCategoryClass(category) {
       return 'shift-cat-OFF';
     case 'ND':
       return 'shift-cat-ND';
-    case 'YELLOW':
-      return 'shift-cat-YELLOW';
+    case 'CYAN':
+      return 'shift-cat-CYAN';
     default:
       return 'shift-cat-NONE';
   }
@@ -379,8 +379,36 @@ export function parseShiftCell(rawInput) {
       leftCode ||
       /^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND)\b/.test(
         rightScan
-      )
+      ) ||
+      /\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\b/.test(rightScan)
     ) {
+      const cyanRightMatch = rightScan.match(/\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\b(.*)$/);
+      if (cyanRightMatch) {
+        const cyanBadge = cyanRightMatch[1];
+        const cyanMeta = SHIFT_META[cyanBadge];
+        const cyanTail = cleanPositionLabel(cyanRightMatch[2]);
+        const rawDesc = cyanMeta
+          ? cyanTail
+            ? `${cyanMeta.label} ${cyanTail}`
+            : cyanMeta.label
+          : cyanTail;
+        return makeParsedShiftResult({
+          rawValue,
+          badge: cyanBadge,
+          description: formatCleanShiftDescription(cyanBadge, rawDesc),
+          hours: cyanMeta?.hours || 'Tidak bertugas',
+          category: 'CYAN',
+          isCustom: true,
+          baseCode: leftCode,
+          activeCode: cyanBadge,
+          overtimeType: null,
+          isOvertime: false,
+          readableLabel: cyanTail
+            ? `${cyanMeta?.label || cyanBadge} (${cyanTail})`
+            : cyanMeta?.label || cyanBadge,
+        });
+      }
+
       let activeCode = leftCode || 'P';
       let overtimeType = null;
       let restRoleRaw = rightScan;
@@ -531,6 +559,32 @@ export function parseShiftCell(rawInput) {
       .replace(/[*()\[\]\-–—_]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    const cyanTailMatch = cleanTail.match(/\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\b(.*)$/);
+    if (cyanTailMatch) {
+      const cyanBadge = cyanTailMatch[1];
+      const cyanMeta = SHIFT_META[cyanBadge];
+      const cyanRest = cleanPositionLabel(cyanTailMatch[2]);
+      const rawDesc = cyanMeta
+        ? cyanRest
+          ? `${cyanMeta.label} ${cyanRest}`
+          : cyanMeta.label
+        : cyanRest;
+      return makeParsedShiftResult({
+        rawValue,
+        badge: cyanBadge,
+        description: formatCleanShiftDescription(cyanBadge, rawDesc),
+        hours: cyanMeta?.hours || 'Tidak bertugas',
+        category: 'CYAN',
+        isCustom: true,
+        baseCode,
+        activeCode: cyanBadge,
+        overtimeType: null,
+        isOvertime: false,
+        readableLabel: cyanRest
+          ? `${cyanMeta?.label || cyanBadge} (${cyanRest})`
+          : cyanMeta?.label || cyanBadge,
+      });
+    }
     const roleInfo = extractSubstituteRole(cleanTail);
     const hasStar = Boolean(roleInfo.label) || upper.includes('*');
     const baseMeta = SHIFT_META[baseCode];
@@ -1744,7 +1798,7 @@ export function getMonthlyShiftRecap(person, year, monthIndex, hubData) {
     if (cat === 'P' || cat === 'S' || cat === 'M' || cat === 'I' || cat === 'II') {
       stats[cat] += 1;
       stats.totalWorkingDays += 1;
-    } else if (cat === 'OFF' || cat === 'YELLOW') {
+    } else if (cat === 'OFF' || cat === 'CYAN') {
       if (parsed.badge === 'OFF') {
         stats.OFF += 1;
       } else {

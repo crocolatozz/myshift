@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [1.0.1] (Web/PWA & Android APK `versionCode: 23`) - 2026-12-11
+
+### Changed & Fixed
+- **Rilis Patch `v1.0.1` (`versionCode: 23`) & Migrasi Penyimpanan Aman**:
+  - Menaikkan identitas versi terpadu ke `1.0.1` / `v1.0.1` pada `APP_VERSION` (`./js/data.js`), cache Service Worker (`myshift-urea1b-v1.0.1`), query aset `?v=1.0.1`, `manifest.webmanifest`, `android-wrapper/package.json` (`1.0.1`), `build.gradle` (`versionCode 23`, `versionName "1.0.1"`), dan `MyShiftNativePlugin.java` (mempertahankan `/version.json` di `versionCode: 21` untuk gerbang CI/CD).
+  - Menambahkan rantai fallback migrasi `v1_0_0` pada seluruh kunci `localStorage` `v1_0_1` (`state`, `gas_cache`, `notif_dedup`, `device_id`, `migrated_device_id`, `fcm_sync`, `native_fcm_token`, `read_sync_queue`, `local_reminders`, `h1_dedup`, dan theme loader `app.html`).
+- **Eksekusi Berantai 3 Workflow GitHub Actions (`deploy` → `validate` → `build-apk`)**:
+  - Menambahkan verifikasi sintaks JS (`node --check`) & kelengkapan berkas di `.github/workflows/deploy.yml`, lalu mengikat `.github/workflows/validate-android-wrapper.yml` via `workflow_run` setelah `Deploy myShift to GitHub Pages` sukses dan `.github/workflows/build-android-apk.yml` via `workflow_run` setelah `Validate Android Wrapper (myShift)` sukses dengan `concurrency` dan penjagaan `head_sha` / `head_branch == 'main'` / `[skip ci]` anti-tabrakan.
+- **Pergantian Palet Warna Kuning → Cyan (`TRAINING`, `SERTIFIKASI`, `SPPD`, `SINERGI`)**:
+  - Mengganti kategori `YELLOW` menjadi `CYAN` beserta drawable `widget_pill_cyan_light.xml` (`#CFFAFE` / `#155E75` / `#A5F3FC`) & `widget_pill_cyan_dark.xml` (`#083344` / `#A5F3FC` / `#22D3EE`), CSS `--shift-cyan-*` & `.shift-cat-CYAN`, `ShiftMonthlyWidgetProvider.java`, `prepare-android.mjs`, dan fixture parity; menghapus drawable `widget_pill_yellow_*`.
+- **Perbaikan Parser Bintang (`*`) vs Event Cyan**:
+  - Memastikan tanda bintang `*` (`P/S*`, `S/P*`, `P*`) hanya muncul pada pergantian posisi jabatan (misal `P / S KORLAP` → `P/S*`) dan **tidak pernah** muncul pada kombinasi event Cyan (`S/P TRAINING` → `TRAINING`, `P/S PELATIHAN` → `TRAINING`, `M/II SERTIFIKASI` → `SERTIFIKASI`, `P TRAINING` → `TRAINING`) di `./js/data.js`, `WidgetShiftParser.java`, dan `./gas/FcmNotifier.gs`.
+- **Sinkronisasi *Red Dot* Widget Langsung dari State Unread Lokal APK**:
+  - Menyimpan daftar `unreadDates` & flag `has_apk_unread_state` di `WidgetStorage.java` dari `syncNativeWidgetSnapshot` (`./js/app.js` → `MyShiftNativePlugin.java`) serta memperbaruinya saat `applyGasHubPayload`, menghapus self-broadcast `ACTION_APPWIDGET_UPDATE` di `ShiftMonthlyWidgetProvider.java` (mencegah loop update), menambahkan penjagaan `ids != null && ids.length > 0` + `try-catch`, dan fallback aman jika JSON rusak.
+- **Penyederhanaan Bottom Sheet Update APK (`apkUpdate`)**:
+  - Menghapus pengulangan nama aplikasi & versi di dalam kartu meta, membersihkan *boilerplate* markdown/rilis (`Rilis APK Android myShift...`, `versionName:`, `versionCode:`, heading) via `parseReleaseNotesLines()`, membatasi maksimal 4 poin ringkas, serta menyediakan fallback copy `.apk-notes-fallback` saat catatan rilis kosong.
+
 ## [1.0.0] (Web/PWA & Android APK `versionCode: 22`) - 2026-12-11
 
 ### Changed

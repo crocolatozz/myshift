@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page Controller (v1.0.0)
+ * myShift — Landing Page Controller (v1.0.1)
  * Pure Vanilla JS: renders landing page directly into index.html with OS-aware CTA & guide modals.
  */
 
@@ -24,8 +24,8 @@ if (isViteDev && typeof navigator !== 'undefined' && 'serviceWorker' in navigato
         }
       }).finally(() => {
         try {
-          if (!window.sessionStorage.getItem('myshift_sw_purged_v086')) {
-            window.sessionStorage.setItem('myshift_sw_purged_v086', '1');
+          if (!window.sessionStorage.getItem('myshift_sw_purged_v101')) {
+            window.sessionStorage.setItem('myshift_sw_purged_v101', '1');
             window.location.reload();
           }
         } catch {

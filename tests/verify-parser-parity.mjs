@@ -47,7 +47,7 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.0.0', 'APP_VERSION must be v1.0.0');
+assert.equal(APP_VERSION, 'v1.0.1', 'APP_VERSION must be v1.0.1');
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
 assert.equal(SHIFT_META.ND?.hours, '07:00 – 16:00', 'ND hours must be 07:00 – 16:00');
@@ -84,7 +84,7 @@ console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v1.0.0 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v1.0.1 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -94,8 +94,15 @@ assert.match(
 assert.ok(
   appJsSrc.includes('api.github.com/repos/crocolatozz/myshift/releases/latest') &&
     appJsSrc.includes('extractNumericVersionCode') &&
-    appJsSrc.includes('scheduleNativeWidgetRefresh'),
-  'js/app.js must check GitHub Releases latest with numeric versionCode & scheduleNativeWidgetRefresh'
+    appJsSrc.includes('scheduleNativeWidgetRefresh') &&
+    appJsSrc.includes('parseReleaseNotesLines') &&
+    appJsSrc.includes('apk-notes-fallback'),
+  'js/app.js must check GitHub Releases latest with numeric versionCode, scheduleNativeWidgetRefresh, filtered APK release notes, and fallback copy'
+);
+assert.ok(
+  appJsSrc.includes('unreadDates: Array.from(unreadDateSet).sort()') &&
+    appJsSrc.includes('buildChangelogEntryDedupKey'),
+  'js/app.js must send sorted unreadDates and dedupKeys in syncNativeWidgetSnapshot'
 );
 assert.ok(
   appJsSrc.includes('Pengingat H-1 sebelum jadwal shift dimulai.') &&
@@ -123,16 +130,21 @@ assert.ok(
   cssStylesSrc.includes('--shift-s-bg: #fef3c7;') &&
     cssStylesSrc.includes('--shift-s-text: #92400e;') &&
     cssStylesSrc.includes('--shift-s-border: #fde68a;') &&
+    cssStylesSrc.includes('--shift-cyan-bg: #cffafe;') &&
+    cssStylesSrc.includes('--shift-cyan-text: #155e75;') &&
+    cssStylesSrc.includes('.shift-cat-CYAN') &&
+    !cssStylesSrc.includes('.shift-cat-YELLOW') &&
+    cssStylesSrc.includes('.apk-notes-fallback') &&
     cssStylesSrc.includes('.about-active-note'),
-  'css/styles.css Light Mode S palette must be reverted to amber and define .about-active-note'
+  'css/styles.css must define Light S amber, CYAN palette (replacing YELLOW), .apk-notes-fallback, and .about-active-note'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.0'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.1'") &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.0.0 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.0.1 cache and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -176,21 +188,57 @@ assert.ok(
     !widgetProviderSrc.includes('widget_btn_refresh') &&
     !widgetProviderSrc.includes('widget_footer_') &&
     !widgetProviderSrc.includes('widget_cell_dark') &&
-    !widgetProviderSrc.includes('widget_cell_light'),
-  'v1.0.0 ShiftMonthlyWidgetProvider.java must stay borderless and free of manual refresh/footer views'
+    !widgetProviderSrc.includes('widget_cell_light') &&
+    !widgetProviderSrc.includes('ACTION_APPWIDGET_UPDATE') &&
+    !widgetProviderSrc.includes('widget_pill_yellow'),
+  'v1.0.1 ShiftMonthlyWidgetProvider.java must stay borderless, avoid ACTION_APPWIDGET_UPDATE self-broadcasts, and avoid deprecated YELLOW pill styles'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
     widgetProviderSrc.includes('widget_cell_today_dark') &&
     widgetProviderSrc.includes('widget_pill_nd_dark') &&
     widgetProviderSrc.includes('widget_pill_nd_light') &&
-    widgetProviderSrc.includes('widget_pill_yellow_dark') &&
-    widgetProviderSrc.includes('widget_pill_yellow_light') &&
+    widgetProviderSrc.includes('widget_pill_cyan_dark') &&
+    widgetProviderSrc.includes('widget_pill_cyan_light') &&
+    widgetProviderSrc.includes('WidgetStorage.hasApkUnreadState') &&
+    widgetProviderSrc.includes('WidgetStorage.getUnreadDates') &&
     widgetProviderSrc.includes('#92400E') &&
+    widgetProviderSrc.includes('#155E75') &&
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v1.0.0 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, reverted Light S (#92400E), ND & YELLOW pill styles, debounced auto-sync, and right-edge text fade for long codes'
+  'v1.0.1 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, Light S (#92400E), ND & CYAN (#155E75) pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade for long codes'
+);
+
+const widgetStorageSrc = fs.readFileSync(
+  path.join(
+    repoRoot,
+    'android-wrapper/android/app/src/main/java/com/urea1b/myshift/widget/WidgetStorage.java'
+  ),
+  'utf8'
+);
+assert.ok(
+  widgetStorageSrc.includes('KEY_UNREAD_DATES') &&
+    widgetStorageSrc.includes('KEY_HAS_APK_UNREAD_STATE') &&
+    widgetStorageSrc.includes('getUnreadDates') &&
+    widgetStorageSrc.includes('setUnreadDates'),
+  'WidgetStorage.java must persist unread_dates with corrupt-JSON-safe empty fallback'
+);
+
+const validateWorkflowSrc = fs.readFileSync(
+  path.join(repoRoot, '.github/workflows/validate-android-wrapper.yml'),
+  'utf8'
+);
+const buildApkWorkflowSrc = fs.readFileSync(
+  path.join(repoRoot, '.github/workflows/build-android-apk.yml'),
+  'utf8'
+);
+assert.ok(
+  validateWorkflowSrc.includes('workflow_run:') &&
+    validateWorkflowSrc.includes('Deploy myShift to GitHub Pages') &&
+    buildApkWorkflowSrc.includes('workflow_run:') &&
+    buildApkWorkflowSrc.includes('Validate Android Wrapper (myShift)'),
+  'GitHub Actions workflows must chain sequentially via workflow_run (deploy -> validate -> build APK)'
 );
 
 const compactProviderPath = path.join(
@@ -395,8 +443,11 @@ ${roleAssertions}
   assert.ok(
     parserJavaSrc.includes('ASSISTANT SUPERVISOR') &&
       parserJavaSrc.includes('KOORDINATOR LAPANGAN') &&
-      parserJavaSrc.includes('OPERATOR 1'),
-    'WidgetShiftParser.java must include full Hub v0.3.1 role mappings'
+      parserJavaSrc.includes('OPERATOR 1') &&
+      parserJavaSrc.includes('CYAN_EVENT_PATTERN') &&
+      parserJavaSrc.includes('"CYAN"') &&
+      !parserJavaSrc.includes('"YELLOW"'),
+    'WidgetShiftParser.java must include full Hub v0.3.1 role mappings and CYAN_EVENT_PATTERN before star override'
   );
   console.log(
     'JDK (javac/java) not present in environment; skipped JVM bytecode parity run (structural check OK).'

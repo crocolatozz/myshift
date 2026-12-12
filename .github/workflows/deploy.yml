@@ -43,8 +43,23 @@ jobs:
             fi
           done
 
-          test -f _site/index.html
+          for req in index.html app.html manifest.webmanifest sw.js version.json css/styles.css js/app.js js/data.js js/state.js; do
+            test -f "_site/$req"
+          done
           ls -la _site
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate static JS syntax
+        run: |
+          set -euo pipefail
+          node --check _site/sw.js
+          for js_file in _site/js/*.js; do
+            node --check "$js_file"
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

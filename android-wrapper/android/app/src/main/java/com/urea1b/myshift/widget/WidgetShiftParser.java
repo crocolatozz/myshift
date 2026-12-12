@@ -36,6 +36,7 @@ public final class WidgetShiftParser {
     private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\\b(.*)$");
     private static final Pattern REG_SHIFT_PATTERN = Pattern.compile("\\b(P|S|M)\\b");
     private static final Pattern ROLE_OVERRIDE_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:[\\s\\-()*]+)(.*)$");
+    private static final Pattern CYAN_EVENT_PATTERN = Pattern.compile("\\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\\b");
     private static final Pattern PELATIHAN_WORD_PATTERN = Pattern.compile("\\bPELATIHAN\\b");
 
     private WidgetShiftParser() {}
@@ -136,7 +137,7 @@ public final class WidgetShiftParser {
             return "ND";
         }
         if ("TRAINING".equals(code) || "SERTIFIKASI".equals(code) || "SPPD".equals(code) || "SINERGI".equals(code)) {
-            return "YELLOW";
+            return "CYAN";
         }
         if ("OFF".equals(code) || "CUTI".equals(code) || "CUBES".equals(code) || "SAKIT".equals(code) ||
             "IZIN".equals(code) || "DISPEN".equals(code) || "DISPENSASI".equals(code)) {
@@ -218,7 +219,13 @@ public final class WidgetShiftParser {
                 .replaceAll("\\s+", " ")
                 .trim();
 
-            if (!leftCode.isEmpty() || RIGHT_SHIFT_START_PATTERN.matcher(rightScan).find()) {
+            if (!leftCode.isEmpty() || RIGHT_SHIFT_START_PATTERN.matcher(rightScan).find() || CYAN_EVENT_PATTERN.matcher(rightScan).find()) {
+                Matcher cyanRight = CYAN_EVENT_PATTERN.matcher(rightScan);
+                if (cyanRight.find()) {
+                    String cyanBadge = cyanRight.group(1);
+                    return new ParsedShift(cyanBadge, "CYAN");
+                }
+
                 String activeCode = !leftCode.isEmpty() ? leftCode : "P";
                 boolean isOvertime = false;
                 String restRoleRaw = rightScan;
@@ -288,6 +295,11 @@ public final class WidgetShiftParser {
             String cleanTail = cleanPositionLabel(
                 rawTail.replaceAll("[*()\\[\\]\\-–—_]+", " ").replaceAll("\\s+", " ").trim()
             );
+            Matcher cyanTail = CYAN_EVENT_PATTERN.matcher(cleanTail);
+            if (cyanTail.find()) {
+                String cyanBadge = cyanTail.group(1);
+                return new ParsedShift(cyanBadge, "CYAN");
+            }
             boolean hasStar = !cleanTail.isEmpty() || upper.contains("*");
             return new ParsedShift(hasStar ? (baseCode + "*") : baseCode, baseCode);
         }

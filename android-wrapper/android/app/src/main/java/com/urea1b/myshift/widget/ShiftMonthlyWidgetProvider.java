@@ -17,8 +17,10 @@ import android.view.View;
 import android.widget.RemoteViews;
 import com.urea1b.myshift.MainActivity;
 import com.urea1b.myshift.R;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -105,20 +107,19 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         int layoutResId,
         boolean isCompact
     ) {
+        if (appCtx == null || manager == null) {
+            return;
+        }
         ComponentName component = new ComponentName(appCtx, providerCls);
         int[] ids = manager.getAppWidgetIds(component);
         if (ids == null || ids.length == 0) {
             return;
         }
         for (int widgetId : ids) {
-            updateSingleWidget(appCtx, manager, widgetId, providerCls, layoutResId, isCompact);
-        }
-        try {
-            Intent updateIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-            updateIntent.setComponent(component);
-            updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-            appCtx.sendBroadcast(updateIntent);
-        } catch (Exception ignored) {
+            try {
+                updateSingleWidget(appCtx, manager, widgetId, providerCls, layoutResId, isCompact);
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -144,9 +145,15 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        if (context == null || appWidgetManager == null || appWidgetIds == null || appWidgetIds.length == 0) {
+            return;
+        }
         Context appCtx = context.getApplicationContext();
         for (int widgetId : appWidgetIds) {
-            updateSingleWidget(appCtx, appWidgetManager, widgetId, getClass(), getWidgetLayoutResId(), isCompactVariant());
+            try {
+                updateSingleWidget(appCtx, appWidgetManager, widgetId, getClass(), getWidgetLayoutResId(), isCompactVariant());
+            } catch (Exception ignored) {
+            }
         }
         ShiftWidgetSyncWorker.schedulePeriodic(appCtx);
         ShiftWidgetSyncWorker.enqueueDebounced(appCtx, "onUpdate");
@@ -345,6 +352,10 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
             int daysInMonth = WidgetShiftParser.getDaysInMonth(year, monthIndex);
             int[] wibNow = WidgetShiftParser.getWibToday();
             String todayDateKey = WidgetShiftParser.makeDateKey(wibNow[0], wibNow[1], wibNow[2]);
+            boolean useLocalUnreadDates = WidgetStorage.hasApkUnreadState(context);
+            Set<String> localUnreadDates = useLocalUnreadDates
+                ? WidgetStorage.getUnreadDates(context)
+                : Collections.emptySet();
 
             for (int cellIdx = 0; cellIdx < 42; cellIdx++) {
                 int cellId = CELL_IDS[cellIdx];
@@ -384,6 +395,9 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                     DayEntry entry = currentDays.get(dayNum);
                     String cellDateKey = WidgetShiftParser.makeDateKey(year, monthIndex, dayNum);
                     boolean isToday = todayDateKey.equals(cellDateKey);
+                    boolean showUnread = entry != null && (useLocalUnreadDates
+                        ? localUnreadDates.contains(cellDateKey)
+                        : entry.unread);
                     bindActiveCell(
                         views,
                         cellId,
@@ -392,6 +406,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         dotId,
                         dayNum,
                         entry,
+                        showUnread,
                         isToday,
                         isDark,
                         isCompact,
@@ -496,6 +511,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         int dotId,
         int dayNum,
         DayEntry entry,
+        boolean showUnread,
         boolean isToday,
         boolean isDark,
         boolean isCompact,
@@ -516,7 +532,6 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(numId, String.valueOf(dayNum));
         views.setTextColor(numId, isToday ? emeraldText : textPrimary);
 
-        boolean showUnread = entry != null && entry.unread;
         views.setViewVisibility(dotId, showUnread ? View.VISIBLE : View.GONE);
         views.setViewVisibility(pillId, View.VISIBLE);
 
@@ -602,7 +617,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if ("II".equals(category)) return isDark ? R.drawable.widget_pill_ii_dark : R.drawable.widget_pill_ii_light;
         if ("OFF".equals(category)) return isDark ? R.drawable.widget_pill_off_dark : R.drawable.widget_pill_off_light;
         if ("ND".equals(category)) return isDark ? R.drawable.widget_pill_nd_dark : R.drawable.widget_pill_nd_light;
-        if ("YELLOW".equals(category)) return isDark ? R.drawable.widget_pill_yellow_dark : R.drawable.widget_pill_yellow_light;
+        if ("CYAN".equals(category)) return isDark ? R.drawable.widget_pill_cyan_dark : R.drawable.widget_pill_cyan_light;
         return isDark ? R.drawable.widget_pill_none_dark : R.drawable.widget_pill_none_light;
     }
 
@@ -614,7 +629,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if ("II".equals(category)) return Color.parseColor(isDark ? "#F5F3FF" : "#3B0764");
         if ("OFF".equals(category)) return Color.parseColor(isDark ? "#FFE4E6" : "#9F1239");
         if ("ND".equals(category)) return Color.parseColor(isDark ? "#BFDBFE" : "#1E40AF");
-        if ("YELLOW".equals(category)) return Color.parseColor(isDark ? "#FEF08A" : "#854D0E");
+        if ("CYAN".equals(category)) return Color.parseColor(isDark ? "#A5F3FC" : "#155E75");
         return Color.parseColor(isDark ? "#64748B" : "#738398");
     }
 }
