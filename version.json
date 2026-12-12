@@ -1,16 +1,16 @@
 {
-  "versionCode": 23,
-  "versionName": "1.0.1",
-  "webVersion": "v1.0.1",
+  "versionCode": 24,
+  "versionName": "1.0.2",
+  "webVersion": "v1.0.2",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Perbaikan sinkronisasi status baca riwayat (changelog_read_states/{nik}) & tombol Tandai Semua Dibaca",
-    "Fix crash widget Android 6x7 ('Couldn't add widget'), preview statis 4x4, tap tanggal langsung ke detail, & parser array GAS Hub",
-    "Pencegahan notifikasi ganda saat tap notifikasi riwayat & pembersihan target fcm_targets perangkat lama",
-    "Penyelarasan kode jabatan myShift Hub v0.3.1, hari libur 2027, & pembersihan teks shift"
+    "Normalisasi 8 kunci posisi jabatan kanonik per NIK dan periode bulan/tahun",
+    "Pembaruan parser shift terpusat (CUTI/CUBES, SAKIT/OPNAM kategori merah, OM, prefix O, WORKSHOP/DISPEN/SPKG/PUK/PATIGENI cyan, pola 4 jam, dan perbandingan role bulanan)",
+    "Penyesuaian palet merah SAKIT pada PWA dan widget Android",
+    "Penambahan JUnit test WidgetStorageTest dan ekspansi parity test parser"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-12T05:23:52.970Z"
+  "updatedAt": "2026-12-12T07:25:23.893Z"
 }
