@@ -616,6 +616,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if ("M".equals(category)) return isDark ? R.drawable.widget_pill_m_dark : R.drawable.widget_pill_m_light;
         if ("II".equals(category)) return isDark ? R.drawable.widget_pill_ii_dark : R.drawable.widget_pill_ii_light;
         if ("OFF".equals(category)) return isDark ? R.drawable.widget_pill_off_dark : R.drawable.widget_pill_off_light;
+        if ("SAKIT".equals(category)) return isDark ? R.drawable.widget_pill_sakit_dark : R.drawable.widget_pill_sakit_light;
         if ("ND".equals(category)) return isDark ? R.drawable.widget_pill_nd_dark : R.drawable.widget_pill_nd_light;
         if ("CYAN".equals(category)) return isDark ? R.drawable.widget_pill_cyan_dark : R.drawable.widget_pill_cyan_light;
         return isDark ? R.drawable.widget_pill_none_dark : R.drawable.widget_pill_none_light;
@@ -628,6 +629,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         if ("M".equals(category)) return Color.parseColor(isDark ? "#F3E8FF" : "#581C87");
         if ("II".equals(category)) return Color.parseColor(isDark ? "#F5F3FF" : "#3B0764");
         if ("OFF".equals(category)) return Color.parseColor(isDark ? "#FFE4E6" : "#9F1239");
+        if ("SAKIT".equals(category)) return Color.parseColor(isDark ? "#FECACA" : "#991B1B");
         if ("ND".equals(category)) return Color.parseColor(isDark ? "#BFDBFE" : "#1E40AF");
         if ("CYAN".equals(category)) return Color.parseColor(isDark ? "#A5F3FC" : "#155E75");
         return Color.parseColor(isDark ? "#64748B" : "#738398");

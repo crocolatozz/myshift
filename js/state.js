@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v1.0.1)
+ * State & LocalStorage Persistence Manager (v1.0.2)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -14,8 +14,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_0_1';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_0_2';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v1_0_1',
   'myshift_urea1b_state_v1_0_0',
   'myshift_urea1b_state_v0_8_8',
   'myshift_urea1b_state_v0_8_7',
@@ -52,8 +53,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_0_1';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_0_2';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v1_0_1',
   'myshift_urea1b_gas_cache_v1_0_0',
   'myshift_urea1b_gas_cache_v0_8_8',
   'myshift_urea1b_gas_cache_v0_8_7',
@@ -89,8 +91,9 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_0_1';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_0_2';
 const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v1_0_1',
   'myshift_urea1b_notif_dedup_v1_0_0',
   'myshift_urea1b_notif_dedup_v0_8_8',
   'myshift_urea1b_notif_dedup_v0_8_7',

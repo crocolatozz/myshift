@@ -7,12 +7,16 @@ import { fileURLToPath } from 'node:url';
 
 import {
   APP_VERSION,
+  CANONICAL_ROLE_KEYS,
   SHIFT_META,
+  canonicalizeRoleKey,
+  getDayScheduleDetail,
   getHolidaysForYear,
   isExcludedNormalDayRole,
   normalizeHolidaysList,
   normalizeHubData,
   parseShiftCell,
+  resolvePersonCanonicalRoleForPeriod,
   resolveRoleLabel,
 } from '../js/data.js';
 
@@ -24,6 +28,7 @@ const fixturesPath = path.join(__dirname, 'shift-parser-fixtures.json');
 const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
 
 // 1. Test JS parser (js/data.js)
+assert.equal(CANONICAL_ROLE_KEYS.length, 8, 'Must define exactly 8 canonical role keys');
 for (const tc of fixtures.shiftCases) {
   const actual = parseShiftCell(tc.input);
   assert.equal(
@@ -38,6 +43,32 @@ for (const tc of fixtures.shiftCases) {
   );
 }
 
+for (const tc of fixtures.contextualShiftCases) {
+  const actual = parseShiftCell(tc.input, {
+    baselineRaw: tc.baselineRaw,
+    personRoleCode: tc.personRoleCode,
+  });
+  assert.equal(
+    actual.badge,
+    tc.expectedJsBadge,
+    `JS contextual parseShiftCell(${JSON.stringify(tc.input)}, role=${tc.personRoleCode}) badge mismatch: got ${JSON.stringify(actual.badge)}, expected ${JSON.stringify(tc.expectedJsBadge)}`
+  );
+  assert.equal(
+    actual.category,
+    tc.expectedCategory,
+    `JS contextual parseShiftCell(${JSON.stringify(tc.input)}, role=${tc.personRoleCode}) category mismatch: got ${actual.category}, expected ${tc.expectedCategory}`
+  );
+}
+
+for (const crc of fixtures.canonicalRoleCases) {
+  const actualKey = canonicalizeRoleKey(crc.input);
+  assert.equal(
+    actualKey,
+    crc.expected,
+    `JS canonicalizeRoleKey(${JSON.stringify(crc.input)}) mismatch: got ${JSON.stringify(actualKey)}, expected ${JSON.stringify(crc.expected)}`
+  );
+}
+
 for (const rc of fixtures.roleCases) {
   const actualRole = resolveRoleLabel(rc.code, rc.label);
   assert.equal(
@@ -47,11 +78,11 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.0.1', 'APP_VERSION must be v1.0.1');
+assert.equal(APP_VERSION, 'v1.0.2', 'APP_VERSION must be v1.0.2');
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
 assert.equal(SHIFT_META.ND?.hours, '07:00 – 16:00', 'ND hours must be 07:00 – 16:00');
-for (const code of ['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI']) {
+for (const code of ['TRAINING', 'SERTIFIKASI', 'SPPD', 'SINERGI', 'WORKSHOP', 'DISPEN', 'SPKG', 'PUK', 'PATIGENI']) {
   assert.equal(SHIFT_META[code]?.hours, 'Tidak bertugas', `${code} hours must equal OFF (Tidak bertugas)`);
 }
 assert.ok(isExcludedNormalDayRole('ND') && isExcludedNormalDayRole('NORMAL DAY'), 'ND role must be excluded');
@@ -60,11 +91,13 @@ const hubWithNdTest = normalizeHubData(
     roles: [
       { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role' },
       { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti' },
+      { period: '2027-02', group: 'A', roleCode: 'KORLAP', nik: '9990002', name: 'Person Shift Inti' },
     ],
     schedules: [
       { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role', days: ['ND', 'ND'] },
       { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990003', name: 'Person ND Only Cell', days: ['ND', '-'] },
-      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['P', 'ND'] },
+      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['I(KORLAP)', 'I(DCS 1)'] },
+      { period: '2027-02', group: 'A', roleCode: 'KORLAP', nik: '9990002', name: 'Person Shift Inti', days: ['I(KORLAP)', 'I(DCS 1)'] },
     ],
     logs: [],
     holidays: [
@@ -76,15 +109,26 @@ const hubWithNdTest = normalizeHubData(
 );
 assert.equal(hubWithNdTest.personnel.length, 1, 'Only core shift personnel should be included');
 assert.equal(hubWithNdTest.personnel[0].nik, '9990002', 'Pure ND role or ND-only schedule must not enter core personnel');
+
+// Per-NIK + Bulan/Tahun role scoping must not leak across months
+const personTest = hubWithNdTest.personnel[0];
+assert.equal(resolvePersonCanonicalRoleForPeriod(personTest, '2027-01', hubWithNdTest)?.canonicalKey, 'DCS 1');
+assert.equal(resolvePersonCanonicalRoleForPeriod(personTest, '2027-02', hubWithNdTest)?.canonicalKey, 'KORLAP');
+assert.equal(resolvePersonCanonicalRoleForPeriod(personTest, '2027-03', hubWithNdTest), null, 'Missing period must return null');
+assert.equal(getDayScheduleDetail(personTest, 2027, 0, 1, hubWithNdTest).code, 'I*');
+assert.equal(getDayScheduleDetail(personTest, 2027, 0, 2, hubWithNdTest).code, 'I');
+assert.equal(getDayScheduleDetail(personTest, 2027, 1, 1, hubWithNdTest).code, 'I');
+assert.equal(getDayScheduleDetail(personTest, 2027, 1, 2, hubWithNdTest).code, 'I*');
+
 assert.equal(normalizeHolidaysList([{ dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' }]).length, 0, 'Cuti Bersama must be filtered out');
 assert.equal(getHolidaysForYear(2027).length, 17, 'Fallback 2027 holidays must have 17 official national holidays');
 assert.ok(!getHolidaysForYear(2027).some((h) => h.dateKey === '2027-12-26'), '2027-12-26 Cuti Bersama must not exist');
 
 console.log(
-  `JS parser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
+  `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
-// 2. Test UI APK version spacing & v1.0.1 architecture invariants (PWA + Android Widget)
+// 2. Test UI APK version spacing & v1.0.2 architecture invariants (PWA + Android Widget)
 const appJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'app.js'), 'utf8');
 assert.match(
   appJsSrc,
@@ -113,8 +157,9 @@ assert.ok(
 assert.ok(
   appJsSrc.includes('clearScheduleNotificationsIfAllRead') &&
     appJsSrc.includes('syncReadStateWithScheduleRefresh') &&
-    appJsSrc.includes('getRealWibNow().year < MIN_YEAR'),
-  'js/app.js must couple read-state sync, auto-clear schedule notifications, and conditional 2027 start note'
+    appJsSrc.includes('getRealWibNow().year < MIN_YEAR') &&
+    appJsSrc.includes("detail.category === 'SAKIT'"),
+  'js/app.js must couple read-state sync, auto-clear schedule notifications, conditional 2027 note, and SAKIT H-1 exclusion'
 );
 const syncWithGasMatch = appJsSrc.match(/async function syncWithGas\([\s\S]*?\n\}/);
 assert.ok(syncWithGasMatch, 'syncWithGas function must exist in js/app.js');
@@ -130,21 +175,25 @@ assert.ok(
   cssStylesSrc.includes('--shift-s-bg: #fef3c7;') &&
     cssStylesSrc.includes('--shift-s-text: #92400e;') &&
     cssStylesSrc.includes('--shift-s-border: #fde68a;') &&
+    cssStylesSrc.includes('--shift-sakit-bg: #fee2e2;') &&
+    cssStylesSrc.includes('--shift-sakit-text: #991b1b;') &&
+    cssStylesSrc.includes('--shift-sakit-border: #f87171;') &&
+    cssStylesSrc.includes('.shift-cat-SAKIT') &&
     cssStylesSrc.includes('--shift-cyan-bg: #cffafe;') &&
     cssStylesSrc.includes('--shift-cyan-text: #155e75;') &&
     cssStylesSrc.includes('.shift-cat-CYAN') &&
     !cssStylesSrc.includes('.shift-cat-YELLOW') &&
     cssStylesSrc.includes('.apk-notes-fallback') &&
     cssStylesSrc.includes('.about-active-note'),
-  'css/styles.css must define Light S amber, CYAN palette (replacing YELLOW), .apk-notes-fallback, and .about-active-note'
+  'css/styles.css must define Light S amber, SAKIT red palette, CYAN palette, .apk-notes-fallback, and .about-active-note'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.1'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.2'") &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.0.1 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.0.2 cache and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -164,7 +213,21 @@ const pillSLightXml = fs.readFileSync(
 );
 assert.ok(
   pillSLightXml.includes('#FEF3C7') && pillSLightXml.includes('#FDE68A'),
-  'widget_pill_s_light.xml must be reverted to warm amber (#FEF3C7 / #FDE68A)'
+  'widget_pill_s_light.xml must stay warm amber (#FEF3C7 / #FDE68A)'
+);
+
+const pillSakitLightXml = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/widget_pill_sakit_light.xml'),
+  'utf8'
+);
+const pillSakitDarkXml = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/widget_pill_sakit_dark.xml'),
+  'utf8'
+);
+assert.ok(
+  pillSakitLightXml.includes('#FEE2E2') && pillSakitLightXml.includes('#F87171') &&
+    pillSakitDarkXml.includes('#7F1D1D') && pillSakitDarkXml.includes('#F87171'),
+  'widget_pill_sakit_*.xml drawables must define red light (#FEE2E2/#F87171) and dark (#7F1D1D/#F87171) palettes'
 );
 
 const localNotifierSrc = fs.readFileSync(path.join(repoRoot, 'js', 'local-shift-notifier.js'), 'utf8');
@@ -172,8 +235,9 @@ assert.ok(
   localNotifierSrc.includes('buildStableNotificationId') &&
     localNotifierSrc.includes('hasH1ReminderFired') &&
     localNotifierSrc.includes('localNotificationReceived') &&
-    localNotifierSrc.includes('scheduleSignature'),
-  'js/local-shift-notifier.js must enforce per-device H-1 dedup, deterministic IDs, and signature guard'
+    localNotifierSrc.includes('scheduleSignature') &&
+    localNotifierSrc.includes("category === 'SAKIT'"),
+  'js/local-shift-notifier.js must enforce per-device H-1 dedup, deterministic IDs, signature guard, and SAKIT exclusion'
 );
 
 const widgetProviderSrc = fs.readFileSync(
@@ -191,23 +255,26 @@ assert.ok(
     !widgetProviderSrc.includes('widget_cell_light') &&
     !widgetProviderSrc.includes('ACTION_APPWIDGET_UPDATE') &&
     !widgetProviderSrc.includes('widget_pill_yellow'),
-  'v1.0.1 ShiftMonthlyWidgetProvider.java must stay borderless, avoid ACTION_APPWIDGET_UPDATE self-broadcasts, and avoid deprecated YELLOW pill styles'
+  'v1.0.2 ShiftMonthlyWidgetProvider.java must stay borderless, avoid ACTION_APPWIDGET_UPDATE self-broadcasts, and avoid deprecated YELLOW pill styles'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
     widgetProviderSrc.includes('widget_cell_today_dark') &&
+    widgetProviderSrc.includes('widget_pill_sakit_dark') &&
+    widgetProviderSrc.includes('widget_pill_sakit_light') &&
     widgetProviderSrc.includes('widget_pill_nd_dark') &&
     widgetProviderSrc.includes('widget_pill_nd_light') &&
     widgetProviderSrc.includes('widget_pill_cyan_dark') &&
     widgetProviderSrc.includes('widget_pill_cyan_light') &&
     widgetProviderSrc.includes('WidgetStorage.hasApkUnreadState') &&
     widgetProviderSrc.includes('WidgetStorage.getUnreadDates') &&
+    widgetProviderSrc.includes('#991B1B') &&
     widgetProviderSrc.includes('#92400E') &&
     widgetProviderSrc.includes('#155E75') &&
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v1.0.1 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, Light S (#92400E), ND & CYAN (#155E75) pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade for long codes'
+  'v1.0.2 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, SAKIT (#991B1B), Light S (#92400E), ND & CYAN (#155E75) pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade for long codes'
 );
 
 const widgetStorageSrc = fs.readFileSync(
@@ -225,6 +292,12 @@ assert.ok(
   'WidgetStorage.java must persist unread_dates with corrupt-JSON-safe empty fallback'
 );
 
+const widgetStorageTestPath = path.join(
+  repoRoot,
+  'android-wrapper/android/app/src/test/java/com/urea1b/myshift/widget/WidgetStorageTest.java'
+);
+assert.ok(fs.existsSync(widgetStorageTestPath), 'WidgetStorageTest.java must exist');
+
 const validateWorkflowSrc = fs.readFileSync(
   path.join(repoRoot, '.github/workflows/validate-android-wrapper.yml'),
   'utf8'
@@ -236,9 +309,12 @@ const buildApkWorkflowSrc = fs.readFileSync(
 assert.ok(
   validateWorkflowSrc.includes('workflow_run:') &&
     validateWorkflowSrc.includes('Deploy myShift to GitHub Pages') &&
+    validateWorkflowSrc.includes('testDebugUnitTest') &&
     buildApkWorkflowSrc.includes('workflow_run:') &&
-    buildApkWorkflowSrc.includes('Validate Android Wrapper (myShift)'),
-  'GitHub Actions workflows must chain sequentially via workflow_run (deploy -> validate -> build APK)'
+    buildApkWorkflowSrc.includes('Validate Android Wrapper (myShift)') &&
+    buildApkWorkflowSrc.includes('release_notes') &&
+    buildApkWorkflowSrc.includes('releaseNotes'),
+  'GitHub Actions workflows must chain sequentially via workflow_run, run testDebugUnitTest, and inject releaseNotes into /version.json'
 );
 
 const compactProviderPath = path.join(
@@ -380,6 +456,21 @@ public final class WidgetStorage {
       )
       .join('\n');
 
+    const contextualAssertions = fixtures.contextualShiftCases
+      .map(
+        (tc) =>
+          `    assertContextualShift("${escapeJavaStr(tc.input)}", "${escapeJavaStr(tc.baselineRaw)}", "${escapeJavaStr(tc.personRoleCode)}", "${escapeJavaStr(tc.expectedWidgetCode)}", "${escapeJavaStr(tc.expectedCategory)}");`
+      )
+      .join('\n');
+
+    const canonicalAssertions = fixtures.canonicalRoleCases
+      .map((crc) =>
+        crc.expected === null
+          ? `    assertCanonicalRoleNull("${escapeJavaStr(crc.input)}");`
+          : `    assertCanonicalRole("${escapeJavaStr(crc.input)}", "${escapeJavaStr(crc.expected)}");`
+      )
+      .join('\n');
+
     const roleAssertions = fixtures.roleCases
       .map(
         (rc) =>
@@ -397,6 +488,24 @@ public class ParityHarness {
       throw new AssertionError("Java parseCell(\\"" + input + "\\") mismatch: got (" + parsed.code + ", " + parsed.category + "), expected (" + expCode + ", " + expCat + ")");
     }
   }
+  private static void assertContextualShift(String input, String baselineRaw, String personRoleCode, String expCode, String expCat) {
+    WidgetShiftParser.ParsedShift parsed = WidgetShiftParser.parseCell(input, baselineRaw, personRoleCode);
+    if (!expCode.equals(parsed.code) || !expCat.equals(parsed.category)) {
+      throw new AssertionError("Java parseCell(\\"" + input + "\\", \\"" + personRoleCode + "\\") mismatch: got (" + parsed.code + ", " + parsed.category + "), expected (" + expCode + ", " + expCat + ")");
+    }
+  }
+  private static void assertCanonicalRole(String input, String expKey) {
+    String actual = WidgetShiftParser.canonicalizeRoleKey(input);
+    if (!expKey.equals(actual)) {
+      throw new AssertionError("Java canonicalizeRoleKey(\\"" + input + "\\") mismatch: got \\"" + actual + "\\", expected \\"" + expKey + "\\"");
+    }
+  }
+  private static void assertCanonicalRoleNull(String input) {
+    String actual = WidgetShiftParser.canonicalizeRoleKey(input);
+    if (actual != null) {
+      throw new AssertionError("Java canonicalizeRoleKey(\\"" + input + "\\") expected null, got \\"" + actual + "\\"");
+    }
+  }
   private static void assertRole(String label, String code, String expRole) {
     String actual = WidgetShiftParser.resolveRoleDisplay(label, code);
     if (!expRole.equals(actual)) {
@@ -405,8 +514,10 @@ public class ParityHarness {
   }
   public static void main(String[] args) {
 ${shiftAssertions}
+${contextualAssertions}
+${canonicalAssertions}
 ${roleAssertions}
-    System.out.println("Java WidgetShiftParser parity OK (${fixtures.shiftCases.length} shift cases, ${fixtures.roleCases.length} role cases)");
+    System.out.println("Java WidgetShiftParser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases)");
   }
 }
 `,
@@ -441,13 +552,16 @@ ${roleAssertions}
     'utf8'
   );
   assert.ok(
-    parserJavaSrc.includes('ASSISTANT SUPERVISOR') &&
-      parserJavaSrc.includes('KOORDINATOR LAPANGAN') &&
-      parserJavaSrc.includes('OPERATOR 1') &&
+    parserJavaSrc.includes('ASSISTANT') &&
+      parserJavaSrc.includes('CANONICAL_ROLE_KEYS') &&
+      parserJavaSrc.includes('canonicalizeRoleKey') &&
+      parserJavaSrc.includes('SAKIT') &&
+      parserJavaSrc.includes('WORKSHOP') &&
+      parserJavaSrc.includes('PATIGENI') &&
       parserJavaSrc.includes('CYAN_EVENT_PATTERN') &&
       parserJavaSrc.includes('"CYAN"') &&
       !parserJavaSrc.includes('"YELLOW"'),
-    'WidgetShiftParser.java must include full Hub v0.3.1 role mappings and CYAN_EVENT_PATTERN before star override'
+    'WidgetShiftParser.java must include canonical role keys, SAKIT/CYAN mappings, and CYAN_EVENT_PATTERN'
   );
   console.log(
     'JDK (javac/java) not present in environment; skipped JVM bytecode parity run (structural check OK).'

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.1)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.2)
    ========================================================================== */
 
 :root {
@@ -80,6 +80,10 @@
   --shift-off-bg: #fecdd3;
   --shift-off-text: #9f1239;
   --shift-off-border: #fda4af;
+
+  --shift-sakit-bg: #fee2e2;
+  --shift-sakit-text: #991b1b;
+  --shift-sakit-border: #f87171;
 
   --shift-nd-bg: #dbeafe;
   --shift-nd-text: #1e40af;
@@ -175,6 +179,10 @@
   --shift-off-bg: #5c162b;
   --shift-off-text: #ffe4e6;
   --shift-off-border: rgba(251, 113, 133, 0.6);
+
+  --shift-sakit-bg: #7f1d1d;
+  --shift-sakit-text: #fecaca;
+  --shift-sakit-border: rgba(248, 113, 113, 0.68);
 
   --shift-nd-bg: #172554;
   --shift-nd-text: #bfdbfe;
@@ -891,6 +899,12 @@ body.is-history-page .main-content {
   background: var(--pill-bg);
   color: var(--shift-off-text);
   border-color: var(--shift-off-border);
+}
+.shift-cat-SAKIT {
+  --pill-bg: var(--shift-sakit-bg);
+  background: var(--pill-bg);
+  color: var(--shift-sakit-text);
+  border-color: var(--shift-sakit-border);
 }
 .shift-cat-ND {
   --pill-bg: var(--shift-nd-bg);

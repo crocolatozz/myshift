@@ -1,0 +1,263 @@
+package com.urea1b.myshift.widget;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import org.junit.Before;
+import org.junit.Test;
+
+public class WidgetStorageTest {
+
+    private FakeSharedPreferences fakePrefs;
+    private Context testContext;
+
+    @Before
+    public void setUp() {
+        fakePrefs = new FakeSharedPreferences();
+        testContext = new ContextWrapper(null) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                return fakePrefs;
+            }
+        };
+    }
+
+    @Test
+    public void getUnreadDates_returnsEmptySet_whenCorruptJsonStored() {
+        fakePrefs.edit().putString("unread_dates", "{corrupt-json").apply();
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+
+        fakePrefs.edit().putString("unread_dates", "12345").apply();
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+
+        fakePrefs.edit().putString("unread_dates", "null").apply();
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+    }
+
+    @Test
+    public void getUnreadDates_returnsEmptySet_whenMissingOrEmpty() {
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+
+        fakePrefs.edit().putString("unread_dates", "").apply();
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+
+        fakePrefs.edit().putString("unread_dates", "[]").apply();
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+    }
+
+    @Test
+    public void getUnreadDates_filtersInvalidDatesAndRetainsValidIsoDates() {
+        fakePrefs.edit()
+            .putString("unread_dates", "[\"2027-01-05\", \"invalid\", \"2027-02\", \" 2027-03-11 \"]")
+            .apply();
+
+        Set<String> result = WidgetStorage.getUnreadDates(testContext);
+        assertEquals(2, result.size());
+        assertTrue(result.contains("2027-01-05"));
+        assertTrue(result.contains("2027-03-11"));
+    }
+
+    @Test
+    public void setActiveProfile_resetsUnreadDatesAndReadKeys_whenNikChanges() {
+        WidgetStorage.setActiveProfile(testContext, "2170057", "M. Aulia Fikri", "C", "Op. Lap. 1");
+        WidgetStorage.setReadKeys(testContext, new HashSet<>(Arrays.asList("2170057|2027-01-05|P|S|01/01/2027 08:00")));
+        WidgetStorage.setUnreadDates(testContext, new HashSet<>(Arrays.asList("2027-01-05", "2027-01-09")));
+
+        assertTrue(WidgetStorage.hasApkUnreadState(testContext));
+        assertEquals(2, WidgetStorage.getUnreadDates(testContext).size());
+        assertEquals(1, WidgetStorage.getReadKeys(testContext).size());
+
+        // Ganti ke NIK berbeda -> state unread dan readKeys milik NIK sebelumnya harus direset
+        WidgetStorage.setActiveProfile(testContext, "2170071", "Achmad Ubaidillah", "A", "Op. Lap. 2");
+
+        assertFalse(WidgetStorage.hasApkUnreadState(testContext));
+        assertTrue(WidgetStorage.getUnreadDates(testContext).isEmpty());
+        assertTrue(WidgetStorage.getReadKeys(testContext).isEmpty());
+    }
+
+    @Test
+    public void parserAndCanonicalRoles_handleV102Rules() {
+        assertEquals("AST. SPV", WidgetShiftParser.canonicalizeRoleKey("FMDCS"));
+        assertEquals("KORLAP", WidgetShiftParser.canonicalizeRoleKey("FL"));
+        assertNull(WidgetShiftParser.canonicalizeRoleKey("FORKLIFT"));
+
+        WidgetShiftParser.ParsedShift sakit = WidgetShiftParser.parseCell("IZIN SAKIT");
+        assertEquals("SAKIT", sakit.code);
+        assertEquals("SAKIT", sakit.category);
+
+        WidgetShiftParser.ParsedShift cutiAnak = WidgetShiftParser.parseCell("cuti/anak sakit");
+        assertEquals("CUTI", cutiAnak.code);
+        assertEquals("OFF", cutiAnak.category);
+
+        WidgetShiftParser.ParsedShift sameRole = WidgetShiftParser.parseCell("I(KORLAP)", "OFF", "KL");
+        assertEquals("I", sameRole.code);
+        assertEquals("I", sameRole.category);
+
+        WidgetShiftParser.ParsedShift diffRole = WidgetShiftParser.parseCell("I(KORLAP)", "OFF", "DCS 1");
+        assertEquals("I*", diffRole.code);
+        assertEquals("I", diffRole.category);
+    }
+
+    private static final class FakeSharedPreferences implements SharedPreferences {
+        private final Map<String, Object> data = new HashMap<>();
+
+        @Override
+        public Map<String, ?> getAll() {
+            return new HashMap<>(data);
+        }
+
+        @Override
+        public String getString(String key, String defValue) {
+            Object v = data.get(key);
+            return v instanceof String ? (String) v : defValue;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Set<String> getStringSet(String key, Set<String> defValues) {
+            Object v = data.get(key);
+            return v instanceof Set<?> ? new HashSet<>((Set<String>) v) : defValues;
+        }
+
+        @Override
+        public int getInt(String key, int defValue) {
+            Object v = data.get(key);
+            return v instanceof Integer ? (Integer) v : defValue;
+        }
+
+        @Override
+        public long getLong(String key, long defValue) {
+            Object v = data.get(key);
+            return v instanceof Long ? (Long) v : defValue;
+        }
+
+        @Override
+        public float getFloat(String key, float defValue) {
+            Object v = data.get(key);
+            return v instanceof Float ? (Float) v : defValue;
+        }
+
+        @Override
+        public boolean getBoolean(String key, boolean defValue) {
+            Object v = data.get(key);
+            return v instanceof Boolean ? (Boolean) v : defValue;
+        }
+
+        @Override
+        public boolean contains(String key) {
+            return data.containsKey(key);
+        }
+
+        @Override
+        public Editor edit() {
+            return new FakeEditor();
+        }
+
+        @Override
+        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {}
+
+        @Override
+        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {}
+
+        private final class FakeEditor implements Editor {
+            private final Map<String, Object> pending = new HashMap<>();
+            private final Set<String> removals = new HashSet<>();
+            private boolean clearAll = false;
+
+            @Override
+            public Editor putString(String key, String value) {
+                removals.remove(key);
+                pending.put(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putStringSet(String key, Set<String> values) {
+                removals.remove(key);
+                pending.put(key, values == null ? null : new HashSet<>(values));
+                return this;
+            }
+
+            @Override
+            public Editor putInt(String key, int value) {
+                removals.remove(key);
+                pending.put(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putLong(String key, long value) {
+                removals.remove(key);
+                pending.put(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putFloat(String key, float value) {
+                removals.remove(key);
+                pending.put(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putBoolean(String key, boolean value) {
+                removals.remove(key);
+                pending.put(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor remove(String key) {
+                pending.remove(key);
+                removals.add(key);
+                return this;
+            }
+
+            @Override
+            public Editor clear() {
+                clearAll = true;
+                pending.clear();
+                removals.clear();
+                return this;
+            }
+
+            @Override
+            public boolean commit() {
+                apply();
+                return true;
+            }
+
+            @Override
+            public void apply() {
+                if (clearAll) {
+                    data.clear();
+                }
+                for (String k : removals) {
+                    data.remove(k);
+                }
+                for (Map.Entry<String, Object> e : pending.entrySet()) {
+                    if (e.getValue() == null) {
+                        data.remove(e.getKey());
+                    } else {
+                        data.put(e.getKey(), e.getValue());
+                    }
+                }
+            }
+        }
+    }
+}

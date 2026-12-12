@@ -86,8 +86,8 @@ jobs:
           npm run cap:prepare
           npx cap sync android
 
-      - name: Compile Android Java & resources
+      - name: Compile Android Java, resources & run unit tests
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew compileDebugJavaWithJavac --no-daemon
+          ./gradlew compileDebugJavaWithJavac testDebugUnitTest --no-daemon

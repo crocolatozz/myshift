@@ -1,8 +1,13 @@
 package com.urea1b.myshift.widget;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +20,10 @@ import org.json.JSONObject;
 public final class WidgetShiftParser {
     private static final TimeZone WIB_TZ = TimeZone.getTimeZone("Asia/Jakarta");
 
+    public static final String[] CANONICAL_ROLE_KEYS = {
+        "SPV", "AST. SPV", "DCS 1", "DCS 2", "KORLAP", "OP LAP1", "OP LAP2", "OP LAP3"
+    };
+
     private static final String[] MONTH_UPPER_FULL = {
         "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
         "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
@@ -25,19 +34,130 @@ public final class WidgetShiftParser {
         "JUL", "AGU", "SEP", "OKT", "NOV", "DES"
     };
 
+    private static final class CanonicalRoleRule {
+        final Pattern pattern;
+        final String key;
+
+        CanonicalRoleRule(String regexBody, String key) {
+            this.pattern = Pattern.compile("(?:^|[^A-Z0-9])" + regexBody + "(?=$|[^A-Z0-9])");
+            this.key = key;
+        }
+    }
+
+    private static final List<CanonicalRoleRule> CANONICAL_ROLE_RULES = new ArrayList<>();
+    private static final Map<String, String> CANONICAL_ROLE_LABELS = new HashMap<>();
+    private static final Set<String> CYAN_CODES = new HashSet<>();
+    private static final Set<String> SAKIT_CODES = new HashSet<>();
+
+    static {
+        String[][] rules = {
+            { "KOORDINATOR\\s+LAPANGAN", "KORLAP" },
+            { "ASSISTANT\\s+SUPERVISOR", "AST. SPV" },
+            { "AST\\.?\\s*SUPERVISOR", "AST. SPV" },
+            { "ASS\\.?\\s*SUPERVISOR", "AST. SPV" },
+            { "KOOR\\.?\\s*LAPANGAN", "KORLAP" },
+            { "OPERATOR\\s*1", "OP LAP1" },
+            { "OPERATOR\\s*2", "OP LAP2" },
+            { "OPERATOR\\s*3", "OP LAP3" },
+            { "OP\\.?\\s*LAP\\.?\\s*1", "OP LAP1" },
+            { "OP\\.?\\s*LAP\\.?\\s*2", "OP LAP2" },
+            { "OP\\.?\\s*LAP\\.?\\s*3", "OP LAP3" },
+            { "SUPERVISOR", "SPV" },
+            { "OP\\.?\\s*DCS\\s*II", "DCS 2" },
+            { "OP\\.?\\s*DCS\\s*I", "DCS 1" },
+            { "OP\\.?\\s*DCS\\s*1", "DCS 1" },
+            { "OP\\.?\\s*DCS\\s*2", "DCS 2" },
+            { "AST\\.?\\s*SPV", "AST. SPV" },
+            { "ASS\\.?\\s*SPV", "AST. SPV" },
+            { "FM\\.?\\s*DCS", "AST. SPV" },
+            { "F\\.?\\s*DCS", "AST. SPV" },
+            { "FM\\.?\\s*LAP", "KORLAP" },
+            { "OP\\s+III", "OP LAP3" },
+            { "OP\\s+II", "OP LAP2" },
+            { "OP\\s+I", "OP LAP1" },
+            { "DCS\\s*II", "DCS 2" },
+            { "DCS\\s*I", "DCS 1" },
+            { "FMDCS", "AST. SPV" },
+            { "KARLAP", "KORLAP" },
+            { "KORLAP", "KORLAP" },
+            { "LAP\\s*1", "OP LAP1" },
+            { "LAP\\s*2", "OP LAP2" },
+            { "LAP\\s*3", "OP LAP3" },
+            { "DCS\\s*1", "DCS 1" },
+            { "DCS\\s*2", "DCS 2" },
+            { "OP\\s*1", "OP LAP1" },
+            { "OP\\s*2", "OP LAP2" },
+            { "OP\\s*3", "OP LAP3" },
+            { "ASPV", "AST. SPV" },
+            { "ASVP", "AST. SPV" },
+            { "DSC2", "DCS 2" },
+            { "DC2", "DCS 2" },
+            { "ASS", "AST. SPV" },
+            { "SPV", "SPV" },
+            { "FML", "KORLAP" },
+            { "K\\.L", "KORLAP" },
+            { "KL", "KORLAP" },
+            { "FL", "KORLAP" },
+            { "AS", "AST. SPV" }
+        };
+        for (String[] pair : rules) {
+            CANONICAL_ROLE_RULES.add(new CanonicalRoleRule(pair[0], pair[1]));
+        }
+
+        CANONICAL_ROLE_LABELS.put("SPV", "Supervisor");
+        CANONICAL_ROLE_LABELS.put("AST. SPV", "Ast. Supervisor");
+        CANONICAL_ROLE_LABELS.put("DCS 1", "Op. DCS 1");
+        CANONICAL_ROLE_LABELS.put("DCS 2", "Op. DCS 2");
+        CANONICAL_ROLE_LABELS.put("KORLAP", "KORLAP");
+        CANONICAL_ROLE_LABELS.put("OP LAP1", "Op. Lap. 1");
+        CANONICAL_ROLE_LABELS.put("OP LAP2", "Op. Lap. 2");
+        CANONICAL_ROLE_LABELS.put("OP LAP3", "Op. Lap. 3");
+
+        CYAN_CODES.add("TRAINING");
+        CYAN_CODES.add("SERTIFIKASI");
+        CYAN_CODES.add("SPPD");
+        CYAN_CODES.add("SINERGI");
+        CYAN_CODES.add("WORKSHOP");
+        CYAN_CODES.add("DISPEN");
+        CYAN_CODES.add("SPKG");
+        CYAN_CODES.add("PUK");
+        CYAN_CODES.add("PATIGENI");
+
+        SAKIT_CODES.add("SAKIT");
+        SAKIT_CODES.add("OPNAM");
+    }
+
     private static final Pattern NUMERIC_NIK_PATTERN = Pattern.compile("^\\d+$");
-    private static final Pattern FOUR_HOUR_PATTERN = Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?(?:\\s|[)\\-]|$)");
-    private static final Pattern FOUR_HOUR_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
     private static final Pattern PLUS_BADGE_PATTERN = Pattern.compile("^(II|I|P|S|M)\\+$");
+    private static final Pattern CUBES_WORD_PATTERN = Pattern.compile("\\b(CUTI\\s+BESAR|CUBES)\\b");
+    private static final Pattern CUTI_WORD_PATTERN = Pattern.compile("\\bCUTI\\b(.*)$");
+    private static final Pattern SAKIT_WORD_PATTERN = Pattern.compile("\\b(IZIN\\s+SAKIT|SAKIT|OPNAM)\\b(.*)$");
+    private static final Pattern OM_WORD_PATTERN = Pattern.compile("\\bOM\\b");
+    private static final Pattern O_PREFIX_PATTERN = Pattern.compile("^O(?:\\s+|/)(.+)$");
+    private static final Pattern OFF_SPACE_PATTERN = Pattern.compile("^OFF\\s+(.+)$");
+    private static final Pattern FOUR_HOUR_WORD_PATTERN = Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?(?=\\s|[)\\-A-Z0-9]|$)");
+    private static final Pattern FOUR_IN_PAREN_PATTERN = Pattern.compile("\\(\\s*4(?:\\s*J(?:AM)?)?\\s*([A-Z0-9.\\s]+)\\)");
+    private static final Pattern FOUR_HOUR_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
+    private static final Pattern FOUR_HOUR_END_SHIFT_PATTERN = Pattern.compile("(?:^|\\s)(II|I|P|S|M)$");
+    private static final Pattern FOUR_HOUR_STRIP_WORD_PATTERN = Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?");
+    private static final Pattern FOUR_HOUR_STRIP_PAREN_PATTERN = Pattern.compile("\\(\\s*4(?:\\s*J(?:AM)?)?\\s*([^)]*)\\)");
+    private static final Pattern FOUR_HOUR_STRIP_DIGIT_PATTERN = Pattern.compile("(?:^|\\s)4(?=\\s*[A-Z])");
+    private static final Pattern PURE_SHIFT_PATTERN = Pattern.compile("^(II|I|P|S|M)$");
+    private static final Pattern ATTACHED_SHIFT_ROLE_PATTERN = Pattern.compile("^(II|I|P|S|M)([A-Z0-9][A-Z0-9.]*)$");
+    private static final Pattern UNORDERED_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)\\s+(.+)$");
+    private static final Pattern UNORDERED_TRAIL_PATTERN = Pattern.compile("^(.+?)\\s+(II|I|P|S|M)$");
     private static final Pattern LEFT_SHIFT_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF)$");
-    private static final Pattern RIGHT_SHIFT_START_PATTERN = Pattern.compile("^(II|I|P|S|M|OFF|CUBES|CUTI|SAKIT|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND)\\b");
+    private static final Pattern RIGHT_SHIFT_START_PATTERN = Pattern.compile("^(II|I|P|S|M)\\b");
     private static final Pattern TOKEN_II = Pattern.compile("\\bII\\b");
     private static final Pattern TOKEN_I = Pattern.compile("\\bI\\b");
-    private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|SAKIT|IZIN|DISPENSASI|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|ND|OFF)\\b(.*)$");
+    private static final Pattern LEAVE_RIGHT_PATTERN = Pattern.compile("^(CUBES|CUTI BESAR|CUTI|IZIN SAKIT|SAKIT|OPNAM|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|WORKSHOP|SPKG|PUK|PATIGENI|ND|OFF)\\b(.*)$");
     private static final Pattern REG_SHIFT_PATTERN = Pattern.compile("\\b(P|S|M)\\b");
     private static final Pattern ROLE_OVERRIDE_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:[\\s\\-()*]+)(.*)$");
-    private static final Pattern CYAN_EVENT_PATTERN = Pattern.compile("\\b(TRAINING|SERTIFIKASI|SPPD|SINERGI)\\b");
+    private static final Pattern CYAN_EVENT_PATTERN = Pattern.compile("\\b(TRAINING|SERTIFIKASI|SPPD|SINERGI|WORKSHOP|DISPEN|SPKG|PUK|PATIGENI)\\b");
     private static final Pattern PELATIHAN_WORD_PATTERN = Pattern.compile("\\bPELATIHAN\\b");
+    private static final Pattern DISPENSASI_WORD_PATTERN = Pattern.compile("\\bDISPENSASI\\b");
+    private static final Pattern DISPENT_WORD_PATTERN = Pattern.compile("\\bDISPENT\\b");
+    private static final Pattern OPNAME_WORD_PATTERN = Pattern.compile("\\bOPNAME\\b");
 
     private WidgetShiftParser() {}
 
@@ -75,7 +195,7 @@ public final class WidgetShiftParser {
         cal.set(Calendar.YEAR, year);
         cal.set(Calendar.MONTH, monthIndex);
         cal.set(Calendar.DAY_OF_MONTH, 1);
-        int dow = cal.get(Calendar.DAY_OF_WEEK); // SUNDAY = 1 .. SATURDAY = 7
+        int dow = cal.get(Calendar.DAY_OF_WEEK);
         return dow - 1;
     }
 
@@ -113,6 +233,25 @@ public final class WidgetShiftParser {
         }
     }
 
+    public static String canonicalizeRoleKey(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String upper = raw.toUpperCase(Locale.US)
+            .replaceAll("[()\\[\\]*]+", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+        if (upper.isEmpty() || "MAGANG".equals(upper) || upper.startsWith("MGG")) {
+            return null;
+        }
+        for (CanonicalRoleRule rule : CANONICAL_ROLE_RULES) {
+            if (rule.pattern.matcher(upper).find()) {
+                return rule.key;
+            }
+        }
+        return null;
+    }
+
     private static boolean isRegularOrOvertimeShift(String code) {
         return "II".equals(code) || "I".equals(code) || "P".equals(code) || "S".equals(code) || "M".equals(code);
     }
@@ -129,6 +268,14 @@ public final class WidgetShiftParser {
             .trim();
     }
 
+    private static String normalizeCellSynonyms(String upperRaw) {
+        String s = PELATIHAN_WORD_PATTERN.matcher(upperRaw).replaceAll("TRAINING");
+        s = DISPENSASI_WORD_PATTERN.matcher(s).replaceAll("DISPEN");
+        s = DISPENT_WORD_PATTERN.matcher(s).replaceAll("DISPEN");
+        s = OPNAME_WORD_PATTERN.matcher(s).replaceAll("OPNAM");
+        return s;
+    }
+
     private static String resolveStandardCategory(String code) {
         if (isRegularOrOvertimeShift(code)) {
             return code;
@@ -136,12 +283,110 @@ public final class WidgetShiftParser {
         if ("ND".equals(code)) {
             return "ND";
         }
-        if ("TRAINING".equals(code) || "SERTIFIKASI".equals(code) || "SPPD".equals(code) || "SINERGI".equals(code)) {
+        if (SAKIT_CODES.contains(code)) {
+            return "SAKIT";
+        }
+        if (CYAN_CODES.contains(code)) {
             return "CYAN";
         }
-        if ("OFF".equals(code) || "CUTI".equals(code) || "CUBES".equals(code) || "SAKIT".equals(code) ||
-            "IZIN".equals(code) || "DISPEN".equals(code) || "DISPENSASI".equals(code)) {
+        if ("OFF".equals(code) || "CUTI".equals(code) || "CUBES".equals(code) || "IZIN".equals(code)) {
             return "OFF";
+        }
+        return null;
+    }
+
+    private static String[] splitAttachedShiftToken(String token) {
+        if (token == null) {
+            return null;
+        }
+        String clean = token.trim();
+        if (clean.isEmpty()
+            || "OFF".equals(clean)
+            || "OM".equals(clean)
+            || "ND".equals(clean)
+            || "CUTI".equals(clean)
+            || "CUBES".equals(clean)
+            || "SAKIT".equals(clean)
+            || "OPNAM".equals(clean)
+            || "IZIN".equals(clean)
+            || CYAN_CODES.contains(clean)
+            || isRegularOrOvertimeShift(clean)) {
+            return null;
+        }
+        Matcher m = ATTACHED_SHIFT_ROLE_PATTERN.matcher(clean);
+        if (!m.matches()) {
+            return null;
+        }
+        String rest = m.group(2);
+        if (canonicalizeRoleKey(rest) != null) {
+            return new String[] { m.group(1), rest };
+        }
+        return null;
+    }
+
+    private static boolean shouldShowOverrideStar(String extractedCanonicalRole, String personCanonicalKey, boolean hasExplicitStar) {
+        if (hasExplicitStar) {
+            if (extractedCanonicalRole != null && personCanonicalKey != null) {
+                return !extractedCanonicalRole.equals(personCanonicalKey);
+            }
+            return true;
+        }
+        if (extractedCanonicalRole == null) {
+            return false;
+        }
+        if (personCanonicalKey == null) {
+            return true;
+        }
+        return !extractedCanonicalRole.equals(personCanonicalKey);
+    }
+
+    private static String extractFourHourBaseShift(String upper) {
+        Matcher leadMatch = FOUR_HOUR_LEAD_PATTERN.matcher(upper);
+        if (leadMatch.matches()) {
+            return leadMatch.group(1);
+        }
+        if (upper.contains("/")) {
+            String[] parts = upper.split("/");
+            for (String rawPart : parts) {
+                String cleanPart = rawPart.replaceAll("[*()\\[\\]\\-–—_]+", " ").replaceAll("\\s+", " ").trim();
+                if (PURE_SHIFT_PATTERN.matcher(cleanPart).matches()) {
+                    return cleanPart;
+                }
+                String[] attached = splitAttachedShiftToken(cleanPart);
+                if (attached != null) {
+                    return attached[0];
+                }
+            }
+        }
+        Matcher endMatch = FOUR_HOUR_END_SHIFT_PATTERN.matcher(upper);
+        if (endMatch.find()) {
+            return endMatch.group(1);
+        }
+        return "P";
+    }
+
+    private static String[] extractRoleAndShiftUnordered(String text) {
+        if (text == null) {
+            return null;
+        }
+        String scan = text.replaceAll("[*()\\[\\]\\-–—_]+", " ").replaceAll("\\s+", " ").trim();
+        if (scan.isEmpty()) {
+            return null;
+        }
+        String[] attached = splitAttachedShiftToken(scan);
+        if (attached != null) {
+            return attached;
+        }
+        Matcher lead = UNORDERED_LEAD_PATTERN.matcher(scan);
+        if (lead.matches()) {
+            return new String[] { lead.group(1), lead.group(2).trim() };
+        }
+        Matcher trail = UNORDERED_TRAIL_PATTERN.matcher(scan);
+        if (trail.matches()) {
+            return new String[] { trail.group(2), trail.group(1).trim() };
+        }
+        if (PURE_SHIFT_PATTERN.matcher(scan).matches()) {
+            return new String[] { scan, "" };
         }
         return null;
     }
@@ -155,32 +400,18 @@ public final class WidgetShiftParser {
         if (!label.isEmpty()) {
             return label;
         }
-        if ("SPV".equals(code) || "SUPERVISOR".equals(code)) return "Supervisor";
-        if ("AST. SPV".equals(code) || "ASS. SPV".equals(code) || "ASS".equals(code) ||
-            "AST. SUPERVISOR".equals(code) || "ASSISTANT SUPERVISOR".equals(code)) {
-            return "Ast. Supervisor";
+        String canonical = canonicalizeRoleKey(code);
+        if (canonical != null && CANONICAL_ROLE_LABELS.containsKey(canonical)) {
+            return CANONICAL_ROLE_LABELS.get(canonical);
         }
-        if ("DCS 1".equals(code) || "DCS I".equals(code)) return "Op. DCS 1";
-        if ("DCS 2".equals(code) || "DCS II".equals(code)) return "Op. DCS 2";
-        if ("KL".equals(code) || "KORLAP".equals(code) ||
-            "KOORDINATOR LAPANGAN".equals(code) || "KOOR. LAPANGAN".equals(code)) {
-            return "KORLAP";
-        }
-        if ("LAP 1".equals(code) || "OPERATOR 1".equals(code)) return "Op. Lap. 1";
-        if ("LAP 2".equals(code) || "OPERATOR 2".equals(code)) return "Op. Lap. 2";
-        if ("LAP 3".equals(code) || "OPERATOR 3".equals(code)) return "Op. Lap. 3";
-        if (code.startsWith("ASSISTANT SUPERVISOR") || code.startsWith("AST. SUPERVISOR")) return "Ast. Supervisor";
-        if (code.startsWith("SUPERVISOR")) return "Supervisor";
-        if (code.contains("DCS II") || code.contains("DCS 2")) return "Op. DCS 2";
-        if (code.contains("DCS I") || code.contains("DCS 1")) return "Op. DCS 1";
-        if (code.contains("KOORDINATOR LAPANGAN") || code.contains("KOOR. LAPANGAN")) return "KORLAP";
-        if (code.contains("LAP 1") || code.contains("OPERATOR 1")) return "Op. Lap. 1";
-        if (code.contains("LAP 2") || code.contains("OPERATOR 2")) return "Op. Lap. 2";
-        if (code.contains("LAP 3") || code.contains("OPERATOR 3")) return "Op. Lap. 3";
         return code;
     }
 
     public static ParsedShift parseCell(String rawInput) {
+        return parseCell(rawInput, null, null);
+    }
+
+    public static ParsedShift parseCell(String rawInput, String baselineRaw, String personRoleCode) {
         if (rawInput == null) {
             return new ParsedShift("—", "NONE");
         }
@@ -188,30 +419,101 @@ public final class WidgetShiftParser {
         if (raw.isEmpty() || "-".equals(raw) || "—".equals(raw)) {
             return new ParsedShift("—", "NONE");
         }
-        String upperRaw = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
-        String upper = PELATIHAN_WORD_PATTERN.matcher(upperRaw).replaceAll("TRAINING");
 
-        // 0. Jika sudah berupa kode + (mis. "P+", "M+"), pertahankan kategori warna shift asalnya
+        String personCanonicalKey = canonicalizeRoleKey(personRoleCode);
+        String upperRaw = raw.toUpperCase(Locale.US).replaceAll("\\s+", " ").trim();
+        String upper = normalizeCellSynonyms(upperRaw);
+
+        // P0. Kode + eksplisit (mis. "P+", "M+", "I+", "II+")
         Matcher plusMatcher = PLUS_BADGE_PATTERN.matcher(upper);
         if (plusMatcher.matches()) {
             String base = plusMatcher.group(1);
             return new ParsedShift(base + "+", base);
         }
 
-        // 1. Cek pola lembur 4 jam ("4 jam" / "4j"), termasuk kombinasi seperti "M/II 4 JAM ASS" & "4J KL"
-        if (FOUR_HOUR_PATTERN.matcher(upper).find()) {
-            Matcher leadMatch = FOUR_HOUR_LEAD_PATTERN.matcher(upper);
-            String baseCode = leadMatch.matches() ? leadMatch.group(1) : "P";
+        // P1a. CUTI / CUBES diprioritaskan SEBELUM pecah "/"
+        if (CUBES_WORD_PATTERN.matcher(upper).find()) {
+            return new ParsedShift("CUBES", "OFF");
+        }
+        if (CUTI_WORD_PATTERN.matcher(upper).find()) {
+            return new ParsedShift("CUTI", "OFF");
+        }
+
+        // P1b. SAKIT / IZIN SAKIT / OPNAM diprioritaskan SEBELUM pecah "/" -> kategori SAKIT (merah)
+        Matcher sakitMatcher = SAKIT_WORD_PATTERN.matcher(upper);
+        if (sakitMatcher.find()) {
+            String badge = "OPNAM".equals(sakitMatcher.group(1)) ? "OPNAM" : "SAKIT";
+            return new ParsedShift(badge, "SAKIT");
+        }
+
+        // P2a. OM (OFF Masuk) mandiri -> badge "OM", category "NONE"
+        if ("OM".equals(upper)) {
+            return new ParsedShift("OM", "NONE");
+        }
+
+        // P2b. OM dikombinasikan dengan shift/kode lain -> perlakukan OM sebagai OFF (bukan role)
+        if (OM_WORD_PATTERN.matcher(upper).find()) {
+            String withoutOm = OM_WORD_PATTERN.matcher(upper)
+                .replaceAll(" ")
+                .replaceAll("^\\s*/\\s*|\\s*/\\s*$", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+            if (!withoutOm.isEmpty()) {
+                return parseCell(withoutOm, baselineRaw, personRoleCode);
+            }
+        }
+
+        // P2c. Prefiks O + spasi atau '/' (mis. "O PELATIHAN", "O ARSIP"), tidak cocok OPNAM/OM/OFF
+        Matcher oPrefixMatcher = O_PREFIX_PATTERN.matcher(upper);
+        if (oPrefixMatcher.matches()) {
+            return parseCell(oPrefixMatcher.group(1).trim(), baselineRaw, personRoleCode);
+        }
+
+        // P2d. OFF + shift/keterangan (tanpa '/'), mis. "OFF KORLAP I", "OFF I"
+        Matcher offSpaceMatcher = OFF_SPACE_PATTERN.matcher(upper);
+        if (offSpaceMatcher.matches()) {
+            String tailStr = offSpaceMatcher.group(1).trim();
+            if (CYAN_EVENT_PATTERN.matcher(tailStr).find()
+                || FOUR_IN_PAREN_PATTERN.matcher(tailStr).find()
+                || FOUR_HOUR_WORD_PATTERN.matcher(tailStr).find()) {
+                return parseCell(tailStr, baselineRaw, personRoleCode);
+            }
+            String[] unordered = extractRoleAndShiftUnordered(tailStr);
+            if (unordered != null) {
+                String activeCode = unordered[0];
+                String extractedRole = canonicalizeRoleKey(cleanPositionLabel(unordered[1]));
+                boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, upper.contains("*"));
+                return new ParsedShift(hasStar ? (activeCode + "*") : activeCode, activeCode);
+            }
+        }
+
+        // P3. Lembur 4 jam: "4 JAM", "4jam", "4J", atau "(4...)" di dalam kurung
+        if (FOUR_HOUR_WORD_PATTERN.matcher(upper).find() || FOUR_IN_PAREN_PATTERN.matcher(upper).find()) {
+            String baseCode = extractFourHourBaseShift(upper);
             return new ParsedShift(baseCode + "+", baseCode);
         }
 
-        // 2. Cek kode bersegmen "/" (mis. "M / II DCS 2", "S/I ASS", "P/S", "P/S KL", "P/P KL")
+        // P4. Kelompok Cyan di mana saja
+        Matcher cyanAnywhere = CYAN_EVENT_PATTERN.matcher(upper);
+        if (cyanAnywhere.find()) {
+            return new ParsedShift(cyanAnywhere.group(1), "CYAN");
+        }
+
+        // P5. Kode bersegmen "/"
         int slashIdx = upper.indexOf('/');
         if (slashIdx >= 0) {
             String leftRaw = upper.substring(0, slashIdx).trim();
             String rightRaw = upper.substring(slashIdx + 1).trim();
             Matcher leftMatch = LEFT_SHIFT_PATTERN.matcher(leftRaw);
             String leftCode = leftMatch.matches() ? leftMatch.group(1) : "";
+            String leftAttachedRole = "";
+            if (leftCode.isEmpty()) {
+                String[] attachedLeft = splitAttachedShiftToken(leftRaw);
+                if (attachedLeft != null) {
+                    leftCode = attachedLeft[0];
+                    leftAttachedRole = attachedLeft[1];
+                }
+            }
 
             boolean rightHasStar = rightRaw.contains("*");
             String rightScan = rightRaw
@@ -219,13 +521,9 @@ public final class WidgetShiftParser {
                 .replaceAll("\\s+", " ")
                 .trim();
 
-            if (!leftCode.isEmpty() || RIGHT_SHIFT_START_PATTERN.matcher(rightScan).find() || CYAN_EVENT_PATTERN.matcher(rightScan).find()) {
-                Matcher cyanRight = CYAN_EVENT_PATTERN.matcher(rightScan);
-                if (cyanRight.find()) {
-                    String cyanBadge = cyanRight.group(1);
-                    return new ParsedShift(cyanBadge, "CYAN");
-                }
-
+            if (!leftCode.isEmpty()
+                || LEAVE_RIGHT_PATTERN.matcher(rightScan).matches()
+                || RIGHT_SHIFT_START_PATTERN.matcher(rightScan).find()) {
                 String activeCode = !leftCode.isEmpty() ? leftCode : "P";
                 boolean isOvertime = false;
                 String restRoleRaw = rightScan;
@@ -245,7 +543,9 @@ public final class WidgetShiftParser {
                         Matcher leaveMatcher = LEAVE_RIGHT_PATTERN.matcher(rightScan);
                         if (leaveMatcher.matches()) {
                             String rawLeave = leaveMatcher.group(1);
-                            String leaveBadge = "CUTI BESAR".equals(rawLeave) ? "CUBES" : rawLeave;
+                            String leaveBadge = "CUTI BESAR".equals(rawLeave)
+                                ? "CUBES"
+                                : ("IZIN SAKIT".equals(rawLeave) ? "SAKIT" : rawLeave);
                             String leaveCat = resolveStandardCategory(leaveBadge);
                             return new ParsedShift(leaveBadge, leaveCat != null ? leaveCat : "OFF");
                         }
@@ -258,11 +558,12 @@ public final class WidgetShiftParser {
                     }
                 }
 
-                String roleLabel = cleanPositionLabel(restRoleRaw);
-                boolean hasRole = !roleLabel.isEmpty() || rightHasStar;
-                boolean isDifferentSwap = !leftCode.isEmpty() && !leftCode.equals(activeCode);
+                String roleSource = !restRoleRaw.isEmpty() ? restRoleRaw : leftAttachedRole;
+                String extractedRole = canonicalizeRoleKey(cleanPositionLabel(roleSource));
+                boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, rightHasStar);
+                boolean isDifferentSwap = !leftCode.isEmpty() && !leftCode.equals(activeCode) && !"OFF".equals(leftCode);
 
-                if (hasRole) {
+                if (hasStar) {
                     String badge = (isDifferentSwap && !isOvertime)
                         ? (leftCode + "/" + activeCode + "*")
                         : (activeCode + "*");
@@ -277,7 +578,7 @@ public final class WidgetShiftParser {
             }
         }
 
-        // 3. Cek kode standar shift & kategori cuti/kuning/ND (termasuk CUBES = Cuti Besar)
+        // P6. Kode standar shift & kategori cuti/ND/OFF/SAKIT/CYAN
         if ("CUTI BESAR".equals(upper) || "CUBES".equals(upper)) {
             return new ParsedShift("CUBES", "OFF");
         }
@@ -287,7 +588,15 @@ public final class WidgetShiftParser {
             return new ParsedShift(upper, stdCat);
         }
 
-        // 4. Cek alih tugas / lembur posisi tanpa garis miring: mis. "II DCS 2", "P ASS", "II*KORLAP", "P*"
+        // P7. Alih tugas / lembur posisi tanpa garis miring (termasuk bentuk menempel "IOP2")
+        String[] attachedNoSlash = splitAttachedShiftToken(upper);
+        if (attachedNoSlash != null) {
+            String baseCode = attachedNoSlash[0];
+            String extractedRole = canonicalizeRoleKey(attachedNoSlash[1]);
+            boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, upper.contains("*"));
+            return new ParsedShift(hasStar ? (baseCode + "*") : baseCode, baseCode);
+        }
+
         Matcher roleOverride = ROLE_OVERRIDE_PATTERN.matcher(upper);
         if (roleOverride.matches()) {
             String baseCode = roleOverride.group(1);
@@ -295,25 +604,23 @@ public final class WidgetShiftParser {
             String cleanTail = cleanPositionLabel(
                 rawTail.replaceAll("[*()\\[\\]\\-–—_]+", " ").replaceAll("\\s+", " ").trim()
             );
-            Matcher cyanTail = CYAN_EVENT_PATTERN.matcher(cleanTail);
-            if (cyanTail.find()) {
-                String cyanBadge = cyanTail.group(1);
-                return new ParsedShift(cyanBadge, "CYAN");
-            }
-            boolean hasStar = !cleanTail.isEmpty() || upper.contains("*");
+            String extractedRole = canonicalizeRoleKey(cleanTail);
+            boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, upper.contains("*"));
             return new ParsedShift(hasStar ? (baseCode + "*") : baseCode, baseCode);
         }
 
-        // 5. Cek kategori cuti/merah, kelompok kuning, atau ND dengan keterangan tambahan
+        // P8. Kategori cuti/izin/ND/OFF dengan keterangan tambahan
         Matcher tailMatcher = LEAVE_RIGHT_PATTERN.matcher(upper);
         if (tailMatcher.matches()) {
             String kw = tailMatcher.group(1);
-            String badge = "CUTI BESAR".equals(kw) ? "CUBES" : kw;
+            String badge = "CUTI BESAR".equals(kw)
+                ? "CUBES"
+                : ("IZIN SAKIT".equals(kw) ? "SAKIT" : kw);
             String cat = resolveStandardCategory(badge);
             return new ParsedShift(badge, cat != null ? cat : "OFF");
         }
 
-        // 6. Fallback aman untuk teks bebas / custom (misal LIBURAN, PATIGENI)
+        // P9. Fallback aman untuk teks bebas / custom (misal LIBURAN, FORKLIFT, ARSIP)
         return new ParsedShift(upper, "NONE");
     }
 
@@ -343,6 +650,33 @@ public final class WidgetShiftParser {
         return safeNik + "|" + safeDate + "|" + fromTok + "|" + toTok + "|" + when;
     }
 
+    private static long parseEditedAtMs(String editedAt) {
+        if (editedAt == null || editedAt.trim().isEmpty() || "-".equals(editedAt.trim())) {
+            return Long.MAX_VALUE;
+        }
+        String clean = editedAt.trim().replace(" WIB", "").replace("Diubah ", "").trim();
+        String[] patterns = {
+            "dd/MM/yyyy HH:mm:ss",
+            "dd/MM/yyyy HH:mm",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm"
+        };
+        for (String pat : patterns) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat(pat, Locale.US);
+                sdf.setTimeZone(pat.endsWith("'Z'") ? TimeZone.getTimeZone("UTC") : WIB_TZ);
+                Date d = sdf.parse(clean);
+                if (d != null) {
+                    return d.getTime();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return Long.MAX_VALUE;
+    }
+
     public static Map<String, JSONObject> buildSnapshotsFromGasPayload(
         JSONObject payload,
         String activeNik,
@@ -359,7 +693,7 @@ public final class WidgetShiftParser {
         }
         String normTargetName = normalizeName(activeName);
 
-        // 1. Kumpulkan assignment per period (roles)
+        // 1. Kumpulkan assignment per period: [group, roleLabel, rawRoleCode]
         Map<String, String[]> assignByPeriod = new HashMap<>();
         JSONArray rolesArr = payload.optJSONArray("roles");
         if (rolesArr != null) {
@@ -373,19 +707,21 @@ public final class WidgetShiftParser {
                 String period = r.optString("period", "").trim();
                 if (period.length() >= 7) {
                     period = period.substring(0, 7);
+                    String rawRoleCode = r.optString("roleCode", r.optString("jabatan", "")).trim();
+                    String rawRoleLabel = r.optString("roleLabel", "").trim();
                     assignByPeriod.put(period, new String[] {
                         r.optString("group", r.optString("grup", "")).trim(),
-                        resolveRoleDisplay(
-                            r.optString("roleLabel", r.optString("jabatan", "")),
-                            r.optString("roleCode", "")
-                        )
+                        resolveRoleDisplay(rawRoleLabel, rawRoleCode),
+                        !rawRoleCode.isEmpty() ? rawRoleCode : rawRoleLabel
                     });
                 }
             }
         }
 
-        // 2. Kumpulkan log perubahan per dateKey yang belum dibaca
+        // 2. Kumpulkan log perubahan per dateKey (unread + baseline paling awal)
         Map<String, Boolean> unreadDates = new HashMap<>();
+        Map<String, String> oldestBaselineByDate = new HashMap<>();
+        Map<String, Long> oldestTimestampByDate = new HashMap<>();
         JSONArray logsArr = payload.optJSONArray("logs");
         if (logsArr != null) {
             for (int i = 0; i < logsArr.length(); i++) {
@@ -411,8 +747,14 @@ public final class WidgetShiftParser {
                 if (oldTok.equalsIgnoreCase(newTok)) continue;
 
                 String editedAt = log.optString("editedAt", log.optString("timestamp", log.optString("editedAtWib", ""))).trim();
-                String dedupKey = buildChangelogEntryDedupKey(targetNik, dateKey, oldTok, newTok, editedAt);
+                long ts = parseEditedAtMs(editedAt);
+                Long prevTs = oldestTimestampByDate.get(dateKey);
+                if (prevTs == null || ts <= prevTs) {
+                    oldestTimestampByDate.put(dateKey, ts);
+                    oldestBaselineByDate.put(dateKey, oldTok);
+                }
 
+                String dedupKey = buildChangelogEntryDedupKey(targetNik, dateKey, oldTok, newTok, editedAt);
                 boolean isRead = readKeys != null && (readKeys.contains(dedupKey) || readKeys.contains(dateKey));
                 if (!isRead) {
                     unreadDates.put(dateKey, Boolean.TRUE);
@@ -449,13 +791,27 @@ public final class WidgetShiftParser {
                 JSONObject rawDaysObj = rawDaysArr == null ? item.optJSONObject("days") : null;
                 if (rawDaysArr == null && rawDaysObj == null) continue;
 
+                String[] assign = assignByPeriod.get(period);
+                String itemRoleCode = item.optString("roleCode", item.optString("jabatan", "")).trim();
+                String itemRoleLabel = item.optString("roleLabel", "").trim();
+                String groupVal = (assign != null && !assign[0].isEmpty())
+                    ? assign[0]
+                    : item.optString("group", item.optString("grup", "")).trim();
+                String roleVal = (assign != null && !assign[1].isEmpty())
+                    ? assign[1]
+                    : resolveRoleDisplay(itemRoleLabel, itemRoleCode);
+                String periodRoleCode = (assign != null && assign.length > 2 && !assign[2].isEmpty())
+                    ? assign[2]
+                    : (!itemRoleCode.isEmpty() ? itemRoleCode : itemRoleLabel);
+
                 JSONArray daysArr = new JSONArray();
                 for (int d = 1; d <= daysInMonth; d++) {
                     String rawVal = rawDaysArr != null
                         ? rawDaysArr.optString(d - 1, "")
                         : rawDaysObj.optString(String.valueOf(d), "");
-                    ParsedShift parsed = parseCell(rawVal);
                     String dateKey = makeDateKey(year, monthIndex, d);
+                    String baselineRaw = oldestBaselineByDate.get(dateKey);
+                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode);
                     boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
                     try {
                         JSONObject dayObj = new JSONObject();
@@ -468,16 +824,6 @@ public final class WidgetShiftParser {
                     }
                 }
 
-                String[] assign = assignByPeriod.get(period);
-                String groupVal = (assign != null && !assign[0].isEmpty())
-                    ? assign[0]
-                    : item.optString("group", item.optString("grup", "")).trim();
-                String roleVal = (assign != null && !assign[1].isEmpty())
-                    ? assign[1]
-                    : resolveRoleDisplay(
-                        item.optString("roleLabel", item.optString("jabatan", "")),
-                        item.optString("roleCode", "")
-                    );
                 try {
                     JSONObject snap = new JSONObject();
                     snap.put("period", period);
@@ -510,11 +856,16 @@ public final class WidgetShiftParser {
                 int monthIndex = Integer.parseInt(period.substring(5, 7)) - 1;
                 if (monthIndex < 0 || monthIndex > 11) continue;
                 int daysInMonth = getDaysInMonth(year, monthIndex);
+
+                String[] assign = assignByPeriod.get(period);
+                String periodRoleCode = (assign != null && assign.length > 2) ? assign[2] : "";
+
                 JSONArray daysArr = new JSONArray();
                 for (int d = 1; d <= daysInMonth; d++) {
                     String rawVal = rawCells.optString(String.valueOf(d), "");
-                    ParsedShift parsed = parseCell(rawVal);
                     String dateKey = makeDateKey(year, monthIndex, d);
+                    String baselineRaw = oldestBaselineByDate.get(dateKey);
+                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode);
                     boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
                     try {
                         JSONObject dayObj = new JSONObject();
@@ -527,7 +878,6 @@ public final class WidgetShiftParser {
                     }
                 }
 
-                String[] assign = assignByPeriod.get(period);
                 try {
                     JSONObject snap = new JSONObject();
                     snap.put("period", period);

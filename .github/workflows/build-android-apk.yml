@@ -12,7 +12,11 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.0.1)'
+        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.0.2)'
+        required: false
+        default: ''
+      release_notes:
+        description: 'Catatan rilis APK (opsional, JSON array atau baris dipisah newline)'
         required: false
         default: ''
 
@@ -62,7 +66,7 @@ jobs:
           REMOTE_CODE=$(node -p "Number(require('./' + '$VERSION_FILE').versionCode || 0)" 2>/dev/null || echo "0")
 
           echo "gradle_code=${GRADLE_CODE:-0}" >> "$GITHUB_OUTPUT"
-          echo "gradle_name=${GRADLE_NAME:-1.0.1}" >> "$GITHUB_OUTPUT"
+          echo "gradle_name=${GRADLE_NAME:-1.0.2}" >> "$GITHUB_OUTPUT"
           echo "remote_code=${REMOTE_CODE:-0}" >> "$GITHUB_OUTPUT"
 
           if [[ ( "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ) || ( "${{ github.event_name }}" == "workflow_run" && "${{ github.event.workflow_run.head_branch }}" == "main" ) ]]; then
@@ -247,6 +251,8 @@ jobs:
         env:
           GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+          RELEASE_NOTES_JSON: '["Normalisasi 8 kunci posisi jabatan kanonik per NIK dan periode bulan/tahun","Pembaruan parser shift terpusat (CUTI/CUBES, SAKIT/OPNAM kategori merah, OM, prefix O, WORKSHOP/DISPEN/SPKG/PUK/PATIGENI cyan, pola 4 jam, dan perbandingan role bulanan)","Penyesuaian palet merah SAKIT pada PWA dan widget Android","Penambahan JUnit test WidgetStorageTest dan ekspansi parity test parser"]'
         run: |
           set -e
           # Bersihkan hasil sinkronisasi sementara (android-wrapper/www, dll.) sebelum checkout/rebase ke origin/main
@@ -261,6 +267,7 @@ jobs:
 
           node -e '
             const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
             const code = Number(process.env.GRADLE_CODE || 0);
             const name = String(process.env.GRADLE_NAME || "").replace(/^v/, "");
             if (!code || !name) process.exit(0);
@@ -269,16 +276,64 @@ jobs:
               console.log("version.json sudah terbaru (" + name + " / code " + code + ").");
               process.exit(0);
             }
+
+            const normalizeNotes = (raw) => {
+              if (Array.isArray(raw)) {
+                return raw.map((item) => String(item || "").trim()).filter(Boolean);
+              }
+              const text = String(raw || "").trim();
+              if (!text) return [];
+              if (text.startsWith("[")) {
+                try {
+                  const parsed = JSON.parse(text);
+                  if (Array.isArray(parsed)) {
+                    return parsed.map((item) => String(item || "").trim()).filter(Boolean);
+                  }
+                } catch {}
+              }
+              return text
+                .split(/\r?\n/)
+                .map((line) => line.replace(/^[\-\*\u2022]+\s*/, "").trim())
+                .filter(Boolean);
+            };
+
+            let releaseNotes = normalizeNotes(process.env.INPUT_RELEASE_NOTES);
+            if (releaseNotes.length === 0 && name === "1.0.2") {
+              releaseNotes = normalizeNotes(process.env.RELEASE_NOTES_JSON);
+            }
+            if (releaseNotes.length === 0) {
+              try {
+                const logOut = execFileSync(
+                  "git",
+                  ["log", "-n", "5", "--pretty=format:%s"],
+                  { encoding: "utf8" }
+                );
+                releaseNotes = logOut
+                  .split(/\r?\n/)
+                  .map((s) => s.trim())
+                  .filter((s) => s && !s.includes("[skip ci]") && !/^chore\(release\):/i.test(s));
+              } catch {}
+            }
+            if (releaseNotes.length === 0 && Array.isArray(current.releaseNotes) && current.releaseNotes.length > 0 && current.versionName === name) {
+              releaseNotes = normalizeNotes(current.releaseNotes);
+            }
+            if (releaseNotes.length === 0) {
+              releaseNotes = [`Pembaruan rilis v${name} (build ${code}) untuk stabilitas dan sinkronisasi jadwal.`];
+            }
+
             const next = {
               ...current,
               versionCode: code,
               versionName: name,
               webVersion: `v${name}`,
               apkUrl: current.apkUrl || "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+              releaseNotes,
               apkDownloadUrl: "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
               updatedAt: new Date().toISOString()
             };
-            fs.writeFileSync("version.json", JSON.stringify(next, null, 2) + "\n", "utf8");
+            const serialized = JSON.stringify(next, null, 2) + "\n";
+            JSON.parse(serialized);
+            fs.writeFileSync("version.json", serialized, "utf8");
           '
 
           if ! git diff --quiet version.json; then

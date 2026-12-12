@@ -38,8 +38,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.0.1";
-    private static final int FALLBACK_VERSION_CODE = 23;
+    private static final String FALLBACK_VERSION_NAME = "1.0.2";
+    private static final int FALLBACK_VERSION_CODE = 24;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
