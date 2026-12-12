@@ -32,6 +32,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        ShiftMonthlyWidgetProvider.refreshAllWidgets(this);
+    }
+
+    @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         ShiftMonthlyWidgetProvider.refreshAllWidgets(this);

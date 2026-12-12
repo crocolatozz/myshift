@@ -32,6 +32,7 @@ public final class WidgetStorage {
     private static final String KEY_UNREAD_DATES = "unread_dates";
     private static final String KEY_HAS_APK_UNREAD_STATE = "has_apk_unread_state";
     private static final String KEY_SNAPSHOTS = "period_snapshots";
+    private static final String KEY_HOLIDAYS = "national_holidays";
     private static final String KEY_LAST_AUTO_SYNC_AT = "last_auto_sync_at";
 
     private WidgetStorage() {}
@@ -75,7 +76,7 @@ public final class WidgetStorage {
                 editor.putString(KEY_SNAPSHOTS, "{}");
             }
         }
-        editor.apply();
+        editor.commit();
     }
 
     public static String getThemeMode(Context ctx) {
@@ -84,7 +85,7 @@ public final class WidgetStorage {
 
     public static void setThemeMode(Context ctx, String mode) {
         String safe = ("dark".equals(mode) || "light".equals(mode) || "auto".equals(mode)) ? mode : "auto";
-        prefs(ctx).edit().putString(KEY_THEME_MODE, safe).apply();
+        prefs(ctx).edit().putString(KEY_THEME_MODE, safe).commit();
     }
 
     public static boolean isEffectiveDarkTheme(Context ctx) {
@@ -100,7 +101,7 @@ public final class WidgetStorage {
     }
 
     public static void setLastSyncLabel(Context ctx, String label) {
-        prefs(ctx).edit().putString(KEY_LAST_SYNC, WidgetShiftParser.formatCompactSync(label)).apply();
+        prefs(ctx).edit().putString(KEY_LAST_SYNC, WidgetShiftParser.formatCompactSync(label)).commit();
     }
 
     public static boolean isSyncing(Context ctx) {
@@ -108,7 +109,7 @@ public final class WidgetStorage {
     }
 
     public static void setSyncing(Context ctx, boolean syncing) {
-        prefs(ctx).edit().putBoolean(KEY_SYNCING, syncing).apply();
+        prefs(ctx).edit().putBoolean(KEY_SYNCING, syncing).commit();
     }
 
     public static boolean shouldTriggerAutoSync(Context ctx, long cooldownMs) {
@@ -121,7 +122,7 @@ public final class WidgetStorage {
     }
 
     public static void markAutoSyncTriggered(Context ctx) {
-        prefs(ctx).edit().putLong(KEY_LAST_AUTO_SYNC_AT, System.currentTimeMillis()).apply();
+        prefs(ctx).edit().putLong(KEY_LAST_AUTO_SYNC_AT, System.currentTimeMillis()).commit();
     }
 
     public static Set<String> getReadKeys(Context ctx) {
@@ -149,7 +150,42 @@ public final class WidgetStorage {
                 }
             }
         }
-        prefs(ctx).edit().putString(KEY_READ_KEYS, arr.toString()).apply();
+        prefs(ctx).edit().putString(KEY_READ_KEYS, arr.toString()).commit();
+    }
+
+    public static Set<String> getHolidayDateSet(Context ctx) {
+        Set<String> set = new HashSet<>();
+        String raw = prefs(ctx).getString(KEY_HOLIDAYS, "[]");
+        if (raw == null || raw.trim().isEmpty()) {
+            return set;
+        }
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String dateKey = arr.optString(i, "").trim();
+                if (dateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                    set.add(dateKey);
+                }
+            }
+        } catch (Exception ignored) {
+            return new HashSet<>();
+        }
+        return set;
+    }
+
+    public static void setHolidays(Context ctx, Set<String> holidayDates) {
+        Set<String> clean = new HashSet<>();
+        JSONArray arr = new JSONArray();
+        if (holidayDates != null) {
+            for (String d : holidayDates) {
+                if (d == null) continue;
+                String trimmed = d.trim();
+                if (trimmed.matches("^\\d{4}-\\d{2}-\\d{2}$") && clean.add(trimmed)) {
+                    arr.put(trimmed);
+                }
+            }
+        }
+        prefs(ctx).edit().putString(KEY_HOLIDAYS, arr.toString()).commit();
     }
 
     public static boolean hasApkUnreadState(Context ctx) {
@@ -225,7 +261,7 @@ public final class WidgetStorage {
         } catch (Exception ignored) {
         }
 
-        editor.apply();
+        editor.commit();
     }
 
     public static int[] getViewPeriod(Context ctx) {
@@ -250,7 +286,7 @@ public final class WidgetStorage {
     public static void setViewPeriod(Context ctx, int year, int monthIndex) {
         int y = Math.max(MIN_YEAR, Math.min(MAX_YEAR, year));
         int m = Math.max(0, Math.min(11, monthIndex));
-        prefs(ctx).edit().putInt(KEY_VIEW_YEAR, y).putInt(KEY_VIEW_MONTH, m).apply();
+        prefs(ctx).edit().putInt(KEY_VIEW_YEAR, y).putInt(KEY_VIEW_MONTH, m).commit();
     }
 
     public static void resetViewToToday(Context ctx) {
@@ -296,14 +332,23 @@ public final class WidgetStorage {
                 }
             }
             JSONObject trimmed = trimSnapshotsToLimit(merged);
-            prefs(ctx).edit().putString(KEY_SNAPSHOTS, trimmed.toString()).apply();
+            prefs(ctx).edit().putString(KEY_SNAPSHOTS, trimmed.toString()).commit();
         } catch (Exception ignored) {
         }
     }
 
     public static void applyGasHubPayload(Context ctx, JSONObject payload) {
+        if (payload == null) {
+            return;
+        }
+        Set<String> payloadHolidays = WidgetShiftParser.extractHolidayDateKeys(payload);
+        if (payload.has("holidays")) {
+            setHolidays(ctx, payloadHolidays);
+        }
+        Set<String> effectiveHolidays = !payloadHolidays.isEmpty() ? payloadHolidays : getHolidayDateSet(ctx);
+
         String nik = getActiveNik(ctx);
-        if (nik.isEmpty() || payload == null) {
+        if (nik.isEmpty()) {
             return;
         }
         Set<String> readKeys = getReadKeys(ctx);
@@ -311,7 +356,8 @@ public final class WidgetStorage {
             payload,
             nik,
             getActiveName(ctx),
-            readKeys
+            readKeys,
+            effectiveHolidays
         );
         if (!parsed.isEmpty()) {
             JSONObject incoming = new JSONObject();
@@ -359,7 +405,7 @@ public final class WidgetStorage {
         prefs(ctx).edit()
             .putString(KEY_UNREAD_DATES, arr.toString())
             .putBoolean(KEY_HAS_APK_UNREAD_STATE, true)
-            .apply();
+            .commit();
     }
 
     private static JSONObject trimSnapshotsToLimit(JSONObject all) {

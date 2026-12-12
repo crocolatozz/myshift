@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v1.0.2)
+ * Main Application Controller (Pure Vanilla ES Module, v1.1.0)
  */
 
 import {
@@ -27,6 +27,7 @@ import {
   getDaysInMonth,
   getHolidayMapForYear,
   getHolidaysForMonth,
+  getHolidaysForYear,
   getMonthScheduleMap,
   getPersonnelByNik,
   getRealCurrentContext,
@@ -528,6 +529,17 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         ? state.themeMode
         : 'auto';
 
+    const holidayPayload = [];
+    const seenHolidayDates = new Set();
+    for (let y = MIN_YEAR; y <= MAX_PICKER_YEAR; y += 1) {
+      for (const h of getHolidaysForYear(y, hubData)) {
+        if (h?.dateKey && !seenHolidayDates.has(h.dateKey)) {
+          seenHolidayDates.add(h.dateKey);
+          holidayPayload.push({ dateKey: h.dateKey, name: h.name || '' });
+        }
+      }
+    }
+
     if (!state.setupCompleted || !state.lockedNik) {
       nativePlugin
         .syncWidgetState({
@@ -539,6 +551,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
           lastSyncLabel: '',
           readKeys: [],
           unreadDates: [],
+          holidays: holidayPayload,
           snapshots: {},
         })
         .catch(() => {});
@@ -606,6 +619,8 @@ function syncNativeWidgetSnapshot(personOverride = null) {
           code: detail?.code || '—',
           cat: detail?.category || 'NONE',
           unread,
+          holiday: Boolean(detail?.isHoliday),
+          gold: Boolean(detail?.isGold),
         });
       }
       snapshots[period] = {
@@ -634,6 +649,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         lastSyncLabel,
         readKeys: Array.from(readKeySet),
         unreadDates: Array.from(unreadDateSet).sort(),
+        holidays: holidayPayload,
         snapshots,
       })
       .catch(() => {});
@@ -659,7 +675,9 @@ function scheduleNativeWidgetRefresh(reason = 'auto', { immediate = false } = {}
       }
       lastWidgetRefreshSentAt = now;
       if (typeof nativePlugin.refreshWidget === 'function') {
-        nativePlugin.refreshWidget({ reason: String(reason || 'auto') }).catch(() => {});
+        nativePlugin
+          .refreshWidget({ reason: String(reason || 'auto'), force: Boolean(immediate) })
+          .catch(() => {});
       } else {
         syncNativeWidgetSnapshot();
       }
@@ -753,8 +771,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=1.0.2',
-    badge: './assets/icons/favicon-32.png?v=1.0.2',
+    icon: './assets/icons/icon-192.png?v=1.1.0',
+    badge: './assets/icons/favicon-32.png?v=1.1.0',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -1308,7 +1326,7 @@ function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = fals
       : {};
   let hasChanges = false;
 
-  if (detail.published && detail.edits.length > 0) {
+  if ((detail.published || isMonthPublished(year, monthIndex, hubData)) && detail.edits.length > 0) {
     const rKey = makeReadKey(person.nik, dateKey);
     const prevRead = Number(state.readEditsByDate?.[rKey] || 0);
     if (detail.edits.length > prevRead) {
@@ -1631,7 +1649,7 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
       render();
       syncLocalShiftReminders();
       syncNativeWidgetSnapshot();
-      scheduleNativeWidgetRefresh('gas-sync');
+      scheduleNativeWidgetRefresh('gas-sync', { immediate: true });
       checkHMinus1Reminder();
       clearScheduleNotificationsIfAllRead(
         state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null
@@ -2136,7 +2154,7 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=1.0.2" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=1.1.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
         </div>
         <div>
           <h1 class="wizard-heading">Selamat datang di myShift</h1>
@@ -2537,7 +2555,11 @@ function renderMonthlyTab(person) {
       const prevDay = prevDaysInMonth - firstWeekday + 1 + i;
       const prevDetail = prevMap[prevDay];
       const shiftHtml = prevDetail?.code
-        ? renderShiftPill(prevDetail.code, prevDetail.category, 'is-compact')
+        ? renderShiftPill(
+            prevDetail.code,
+            prevDetail.category,
+            prevDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+          )
         : '';
       cellsHtml.push(`
         <div class="day-cell is-adjacent" aria-hidden="true">
@@ -2553,20 +2575,24 @@ function renderMonthlyTab(person) {
     const dateKey = makeDateKey(year, monthIndex, d);
     const isToday = dateKey === todayKey;
     const detail = currentMap[d];
+    const isHoliday = Boolean(detail?.isHoliday);
 
     const hasUnread = Boolean(
       published && detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
     );
+    const goldClass = published && detail?.isGold ? 'is-gold' : '';
     const shiftPill = published
-      ? renderShiftPill(detail?.code, detail?.category)
+      ? renderShiftPill(detail?.code, detail?.category, goldClass)
       : renderShiftPill(null, 'NONE');
+    const holidayLabelSuffix =
+      isHoliday && detail?.holidayName ? `, libur ${escapeHtml(detail.holidayName)}` : '';
 
     cellsHtml.push(`
       <button
         type="button"
-        class="day-cell is-interactive ${isToday ? 'is-today' : ''}"
+        class="day-cell is-interactive ${isToday ? 'is-today' : ''} ${isHoliday ? 'is-holiday' : ''}"
         data-open-day="${dateKey}"
-        aria-label="Tanggal ${formatDateDDMMYYYY(dateKey)}, shift ${published && detail?.code ? detail.code : 'belum tersedia'}"
+        aria-label="Tanggal ${formatDateDDMMYYYY(dateKey)}, shift ${published && detail?.code ? detail.code : 'belum tersedia'}${holidayLabelSuffix}"
       >
         <div class="day-cell-top">
           <span class="day-num">${d}</span>
@@ -2583,7 +2609,11 @@ function renderMonthlyTab(person) {
   for (let i = 1; i <= trailingCount; i++) {
     const nextDetail = nextMap[i];
     const shiftHtml = nextDetail?.code
-      ? renderShiftPill(nextDetail.code, nextDetail.category, 'is-compact')
+      ? renderShiftPill(
+          nextDetail.code,
+          nextDetail.category,
+          nextDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+        )
       : '';
     cellsHtml.push(`
       <div class="day-cell is-adjacent" aria-hidden="true">
@@ -2660,6 +2690,7 @@ function renderMonthlyTab(person) {
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-P is-gold">P</span> Libur Nasional / OFF Masuk</span>
           <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
         </div>
       </section>
@@ -2686,15 +2717,14 @@ function renderHistoryTab(person) {
     `
     : '';
 
-  const unreadItemsCount = filtered.reduce((acc, item) => {
-    const unread = isDateChangesUnread(
-      state,
-      person.nik,
-      item.dateKey,
-      editsByDate[item.dateKey] || []
-    );
-    return acc + (unread ? 1 : 0);
-  }, 0);
+  const unreadDateSet = new Set();
+  for (const [dateKey, dateEdits] of Object.entries(editsByDate)) {
+    if (isDateChangesUnread(state, person.nik, dateKey, dateEdits)) {
+      unreadDateSet.add(dateKey);
+    }
+  }
+  const unreadItemsCount = unreadDateSet.size;
+  const shownDotForDate = new Set();
 
   const historyToolbarHtml =
     filtered.length > 0 && unreadItemsCount > 0
@@ -2729,12 +2759,11 @@ function renderHistoryTab(person) {
           <div class="history-list">
             ${filtered
               .map((item) => {
-                const unread = isDateChangesUnread(
-                  state,
-                  person.nik,
-                  item.dateKey,
-                  editsByDate[item.dateKey] || []
-                );
+                const isDateUnread = unreadDateSet.has(item.dateKey);
+                const showUnreadDot = isDateUnread && !shownDotForDate.has(item.dateKey);
+                if (showUnreadDot) {
+                  shownDotForDate.add(item.dateKey);
+                }
                 const hasRawDiff =
                   (item.oldRaw && item.oldRaw !== item.oldCode) ||
                   (item.newRaw && item.newRaw !== item.newCode);
@@ -2743,7 +2772,7 @@ function renderHistoryTab(person) {
                     <div class="history-item-left">
                       <div class="history-date-title">
                         <span class="mono">${formatDateShortUpper(item.dateKey)}</span>
-                        ${unread ? '<span class="day-change-dot" style="margin-top:0;" title="Belum dibaca"></span>' : ''}
+                        ${showUnreadDot ? '<span class="day-change-dot" style="margin-top:0;" title="Belum dibaca"></span>' : ''}
                       </div>
                       <div class="history-timestamp">
                         ${iconSvg('clock', 13)}
@@ -3156,10 +3185,20 @@ function renderModal(person) {
                 <div class="detail-kv-row">
                   <span class="detail-kv-key">Status Shift</span>
                   <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-                    ${renderShiftPill(detail.code, detail.category, 'is-lg')}
+                    ${renderShiftPill(detail.code, detail.category, detail.isGold ? 'is-lg is-gold' : 'is-lg')}
                     ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
                   </span>
                 </div>
+                ${
+                  detail.isHoliday && detail.holidayName
+                    ? `
+                      <div class="detail-kv-row">
+                        <span class="detail-kv-key">Hari Libur</span>
+                        <span class="detail-kv-val" style="color:var(--holiday-text);">${escapeHtml(detail.holidayName)}</span>
+                      </div>
+                    `
+                    : ''
+                }
                 <div class="detail-kv-row">
                   <span class="detail-kv-key">Jam Kerja</span>
                   <span class="detail-kv-val mono">${escapeHtml(detail.hours || '-')}</span>

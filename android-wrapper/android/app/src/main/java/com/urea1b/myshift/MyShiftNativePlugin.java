@@ -38,8 +38,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.0.2";
-    private static final int FALLBACK_VERSION_CODE = 24;
+    private static final String FALLBACK_VERSION_NAME = "1.1.0";
+    private static final int FALLBACK_VERSION_CODE = 25;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -408,6 +408,32 @@ public class MyShiftNativePlugin extends Plugin {
             }
         }
 
+        JSArray holidaysArray = call.getArray("holidays");
+        if (holidaysArray != null) {
+            Set<String> holidayDates = new HashSet<>();
+            for (int i = 0; i < holidaysArray.length(); i++) {
+                try {
+                    Object item = holidaysArray.get(i);
+                    if (item instanceof JSONObject) {
+                        JSONObject hObj = (JSONObject) item;
+                        String dk = hObj.optString("dateKey", hObj.optString("date", "")).trim();
+                        String hName = hObj.optString("name", hObj.optString("title", "")).trim();
+                        if (dk.matches("^\\d{4}-\\d{2}-\\d{2}$")
+                            && !hName.toLowerCase(java.util.Locale.US).contains("cuti bersama")) {
+                            holidayDates.add(dk);
+                        }
+                    } else if (item != null) {
+                        String dk = String.valueOf(item).trim();
+                        if (dk.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                            holidayDates.add(dk);
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            WidgetStorage.setHolidays(ctx, holidayDates);
+        }
+
         JSObject snapshots = call.getObject("snapshots");
         if (snapshots != null) {
             WidgetStorage.saveSnapshots(ctx, snapshots);
@@ -426,10 +452,11 @@ public class MyShiftNativePlugin extends Plugin {
     @PluginMethod
     public void refreshWidget(PluginCall call) {
         Context ctx = getContext();
+        boolean force = Boolean.TRUE.equals(call.getBoolean("force", false));
         long now = android.os.SystemClock.elapsedRealtime();
         boolean shouldRefresh;
         synchronized (PENDING_LOCK) {
-            shouldRefresh = (now - lastWidgetRefreshAtMs) >= WIDGET_REFRESH_COOLDOWN_MS;
+            shouldRefresh = force || (now - lastWidgetRefreshAtMs) >= WIDGET_REFRESH_COOLDOWN_MS;
             if (shouldRefresh) {
                 lastWidgetRefreshAtMs = now;
             }

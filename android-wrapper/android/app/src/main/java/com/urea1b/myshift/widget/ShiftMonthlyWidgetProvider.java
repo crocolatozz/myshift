@@ -74,11 +74,15 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         final String code;
         final String category;
         final boolean unread;
+        final boolean holiday;
+        final boolean gold;
 
-        DayEntry(String code, String category, boolean unread) {
+        DayEntry(String code, String category, boolean unread, boolean holiday, boolean gold) {
             this.code = code;
             this.category = category;
             this.unread = unread;
+            this.holiday = holiday;
+            this.gold = gold;
         }
     }
 
@@ -332,20 +336,29 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_grid_container, View.VISIBLE);
             views.setViewVisibility(R.id.widget_empty_state, View.GONE);
 
-            Map<Integer, DayEntry> currentDays = parseSnapshotDays(snapshot);
+            Set<String> storedHolidayDates = WidgetStorage.getHolidayDateSet(context);
+            Map<Integer, DayEntry> currentDays = parseSnapshotDays(snapshot, year, monthIndex, storedHolidayDates);
 
             int prevYear = monthIndex == 0 ? year - 1 : year;
             int prevMonth = monthIndex == 0 ? 11 : monthIndex - 1;
             boolean canShowPrev = prevYear >= WidgetStorage.MIN_YEAR;
             int prevDaysInMonth = WidgetShiftParser.getDaysInMonth(prevYear, prevMonth);
             Map<Integer, DayEntry> prevDays = canShowPrev
-                ? parseSnapshotDays(WidgetStorage.getPeriodSnapshot(context, WidgetShiftParser.makeMonthKey(prevYear, prevMonth)))
+                ? parseSnapshotDays(
+                    WidgetStorage.getPeriodSnapshot(context, WidgetShiftParser.makeMonthKey(prevYear, prevMonth)),
+                    prevYear,
+                    prevMonth,
+                    storedHolidayDates
+                )
                 : new HashMap<>();
 
             int nextYear = monthIndex == 11 ? year + 1 : year;
             int nextMonth = monthIndex == 11 ? 0 : monthIndex + 1;
             Map<Integer, DayEntry> nextDays = parseSnapshotDays(
-                WidgetStorage.getPeriodSnapshot(context, WidgetShiftParser.makeMonthKey(nextYear, nextMonth))
+                WidgetStorage.getPeriodSnapshot(context, WidgetShiftParser.makeMonthKey(nextYear, nextMonth)),
+                nextYear,
+                nextMonth,
+                storedHolidayDates
             );
 
             int firstWeekday = WidgetShiftParser.getFirstWeekdayIndex(year, monthIndex);
@@ -395,6 +408,9 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                     DayEntry entry = currentDays.get(dayNum);
                     String cellDateKey = WidgetShiftParser.makeDateKey(year, monthIndex, dayNum);
                     boolean isToday = todayDateKey.equals(cellDateKey);
+                    boolean isHoliday = entry != null
+                        ? entry.holiday
+                        : WidgetShiftParser.isHolidayDateKey(cellDateKey, storedHolidayDates);
                     boolean showUnread = entry != null && (useLocalUnreadDates
                         ? localUnreadDates.contains(cellDateKey)
                         : entry.unread);
@@ -408,10 +424,12 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         entry,
                         showUnread,
                         isToday,
+                        isHoliday,
                         isDark,
                         isCompact,
                         textPrimary,
-                        emeraldText
+                        emeraldText,
+                        holidayText
                     );
                     views.setOnClickPendingIntent(
                         cellId,
@@ -448,7 +466,12 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(appWidgetId, views);
     }
 
-    private static Map<Integer, DayEntry> parseSnapshotDays(JSONObject snapshot) {
+    private static Map<Integer, DayEntry> parseSnapshotDays(
+        JSONObject snapshot,
+        int year,
+        int monthIndex,
+        Set<String> storedHolidayDates
+    ) {
         Map<Integer, DayEntry> map = new HashMap<>();
         if (snapshot == null) {
             return map;
@@ -465,7 +488,15 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
             String code = obj.optString("code", "—");
             String cat = obj.optString("cat", "NONE");
             boolean unread = obj.optBoolean("unread", false);
-            map.put(d, new DayEntry(code, cat, unread));
+            String dateKey = WidgetShiftParser.makeDateKey(year, monthIndex, d);
+            boolean holiday = obj.has("holiday")
+                ? obj.optBoolean("holiday", false)
+                : WidgetShiftParser.isHolidayDateKey(dateKey, storedHolidayDates);
+            boolean gold = obj.has("gold")
+                ? obj.optBoolean("gold", false)
+                : (holiday && WidgetShiftParser.isWorkingShiftCategory(cat));
+            gold = gold && WidgetShiftParser.isWorkingShiftCategory(cat);
+            map.put(d, new DayEntry(code, cat, unread, holiday, gold));
         }
         return map;
     }
@@ -490,15 +521,16 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(pillId, View.VISIBLE);
 
         if (entry != null && entry.code != null && !"—".equals(entry.code)) {
-            int pillColor = resolvePillTextColor(entry.category, isDark);
+            boolean isGold = entry.gold && WidgetShiftParser.isWorkingShiftCategory(entry.category);
+            int pillColor = resolvePillTextColor(entry.category, isDark, isGold);
             views.setTextViewText(pillId, formatPillTextWithRightFade(entry.code, pillColor, isCompact));
             views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code, isCompact));
-            views.setInt(pillId, "setBackgroundResource", resolvePillBg(entry.category, isDark));
+            views.setInt(pillId, "setBackgroundResource", resolvePillBg(entry.category, isDark, isGold));
             views.setTextColor(pillId, pillColor);
         } else {
             views.setTextViewText(pillId, "—");
             views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp("—", isCompact));
-            views.setInt(pillId, "setBackgroundResource", resolvePillBg("NONE", isDark));
+            views.setInt(pillId, "setBackgroundResource", resolvePillBg("NONE", isDark, false));
             views.setTextColor(pillId, textAdjacent);
         }
     }
@@ -513,10 +545,12 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         DayEntry entry,
         boolean showUnread,
         boolean isToday,
+        boolean isHoliday,
         boolean isDark,
         boolean isCompact,
         int textPrimary,
-        int emeraldText
+        int emeraldText,
+        int holidayText
     ) {
         views.setViewVisibility(cellId, View.VISIBLE);
         if (isToday) {
@@ -530,17 +564,18 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         }
 
         views.setTextViewText(numId, String.valueOf(dayNum));
-        views.setTextColor(numId, isToday ? emeraldText : textPrimary);
+        views.setTextColor(numId, isHoliday ? holidayText : (isToday ? emeraldText : textPrimary));
 
         views.setViewVisibility(dotId, showUnread ? View.VISIBLE : View.GONE);
         views.setViewVisibility(pillId, View.VISIBLE);
 
         String code = entry != null && entry.code != null ? entry.code : "—";
         String cat = entry != null && entry.category != null ? entry.category : "NONE";
-        int pillColor = resolvePillTextColor(cat, isDark);
+        boolean isGold = entry != null && entry.gold && WidgetShiftParser.isWorkingShiftCategory(cat);
+        int pillColor = resolvePillTextColor(cat, isDark, isGold);
         views.setTextViewText(pillId, formatPillTextWithRightFade(code, pillColor, isCompact));
         views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code, isCompact));
-        views.setInt(pillId, "setBackgroundResource", resolvePillBg(cat, isDark));
+        views.setInt(pillId, "setBackgroundResource", resolvePillBg(cat, isDark, isGold));
         views.setTextColor(pillId, pillColor);
     }
 
@@ -609,7 +644,10 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         return 12.0f;
     }
 
-    private static int resolvePillBg(String category, boolean isDark) {
+    private static int resolvePillBg(String category, boolean isDark, boolean isGold) {
+        if (isGold && WidgetShiftParser.isWorkingShiftCategory(category)) {
+            return isDark ? R.drawable.widget_pill_gold_dark : R.drawable.widget_pill_gold_light;
+        }
         if ("P".equals(category)) return isDark ? R.drawable.widget_pill_p_dark : R.drawable.widget_pill_p_light;
         if ("I".equals(category)) return isDark ? R.drawable.widget_pill_i_dark : R.drawable.widget_pill_i_light;
         if ("S".equals(category)) return isDark ? R.drawable.widget_pill_s_dark : R.drawable.widget_pill_s_light;
@@ -622,7 +660,10 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         return isDark ? R.drawable.widget_pill_none_dark : R.drawable.widget_pill_none_light;
     }
 
-    private static int resolvePillTextColor(String category, boolean isDark) {
+    private static int resolvePillTextColor(String category, boolean isDark, boolean isGold) {
+        if (isGold && WidgetShiftParser.isWorkingShiftCategory(category)) {
+            return Color.parseColor(isDark ? "#FDE68A" : "#5C3D00");
+        }
         if ("P".equals(category)) return Color.parseColor(isDark ? "#A7F3D0" : "#065F46");
         if ("I".equals(category)) return Color.parseColor(isDark ? "#ECFDF5" : "#064E3B");
         if ("S".equals(category)) return Color.parseColor(isDark ? "#FFEDD5" : "#92400E");

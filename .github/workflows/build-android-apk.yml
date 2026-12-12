@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.0.2)'
+        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.1.0)'
         required: false
         default: ''
       release_notes:
@@ -66,7 +66,7 @@ jobs:
           REMOTE_CODE=$(node -p "Number(require('./' + '$VERSION_FILE').versionCode || 0)" 2>/dev/null || echo "0")
 
           echo "gradle_code=${GRADLE_CODE:-0}" >> "$GITHUB_OUTPUT"
-          echo "gradle_name=${GRADLE_NAME:-1.0.2}" >> "$GITHUB_OUTPUT"
+          echo "gradle_name=${GRADLE_NAME:-1.1.0}" >> "$GITHUB_OUTPUT"
           echo "remote_code=${REMOTE_CODE:-0}" >> "$GITHUB_OUTPUT"
 
           if [[ ( "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ) || ( "${{ github.event_name }}" == "workflow_run" && "${{ github.event.workflow_run.head_branch }}" == "main" ) ]]; then
@@ -252,7 +252,7 @@ jobs:
           GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
           INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
-          RELEASE_NOTES_JSON: '["Normalisasi 8 kunci posisi jabatan kanonik per NIK dan periode bulan/tahun","Pembaruan parser shift terpusat (CUTI/CUBES, SAKIT/OPNAM kategori merah, OM, prefix O, WORKSHOP/DISPEN/SPKG/PUK/PATIGENI cyan, pola 4 jam, dan perbandingan role bulanan)","Penyesuaian palet merah SAKIT pada PWA dan widget Android","Penambahan JUnit test WidgetStorageTest dan ekspansi parity test parser"]'
+          RELEASE_NOTES_JSON: '["Deduplikasi unread riwayat per tanggal unik dengan titik merah hanya pada baris edit terbaru serta aksi tandai dibaca penuh per tanggal","Penyelarasan refresh penuh widget Android pada setiap pembaruan jadwal di APK (commit sinkron dan refresh paksa)","Penandaan angka tanggal merah hari libur nasional, dukungan parser OFF Masuk (O/P, OP, OS, OI, OII, O(P), O(4P), O(KORLAP)), dan modifier pil emas isGold","Ekspansi parity test parser lintas platform dan unit test WidgetStorageTest v1.1.0"]'
         run: |
           set -e
           # Bersihkan hasil sinkronisasi sementara (android-wrapper/www, dll.) sebelum checkout/rebase ke origin/main
@@ -298,7 +298,7 @@ jobs:
             };
 
             let releaseNotes = normalizeNotes(process.env.INPUT_RELEASE_NOTES);
-            if (releaseNotes.length === 0 && name === "1.0.2") {
+            if (releaseNotes.length === 0 && name === "1.1.0") {
               releaseNotes = normalizeNotes(process.env.RELEASE_NOTES_JSON);
             }
             if (releaseNotes.length === 0) {

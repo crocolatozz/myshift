@@ -13,12 +13,15 @@ import {
   getDayScheduleDetail,
   getHolidaysForYear,
   isExcludedNormalDayRole,
+  isHolidayDateKey,
+  isWorkingShiftCategory,
   normalizeHolidaysList,
   normalizeHubData,
   parseShiftCell,
   resolvePersonCanonicalRoleForPeriod,
   resolveRoleLabel,
 } from '../js/data.js';
+import { isDateChangesUnread } from '../js/state.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,6 +44,13 @@ for (const tc of fixtures.shiftCases) {
     tc.expectedCategory,
     `JS parseShiftCell(${JSON.stringify(tc.input)}) category mismatch: got ${actual.category}, expected ${tc.expectedCategory}`
   );
+  if (typeof tc.expectedIsGold === 'boolean') {
+    assert.equal(
+      Boolean(actual.isGold),
+      tc.expectedIsGold,
+      `JS parseShiftCell(${JSON.stringify(tc.input)}) isGold mismatch: got ${actual.isGold}, expected ${tc.expectedIsGold}`
+    );
+  }
 }
 
 for (const tc of fixtures.contextualShiftCases) {
@@ -57,6 +67,29 @@ for (const tc of fixtures.contextualShiftCases) {
     actual.category,
     tc.expectedCategory,
     `JS contextual parseShiftCell(${JSON.stringify(tc.input)}, role=${tc.personRoleCode}) category mismatch: got ${actual.category}, expected ${tc.expectedCategory}`
+  );
+}
+
+for (const gc of fixtures.goldCases || []) {
+  const actual = parseShiftCell(gc.input, {
+    baselineRaw: gc.baselineRaw,
+    personRoleCode: gc.personRoleCode,
+    isHoliday: Boolean(gc.isHoliday),
+  });
+  assert.equal(
+    actual.badge,
+    gc.expectedJsBadge,
+    `JS goldCase(${JSON.stringify(gc.input)}) badge mismatch: got ${JSON.stringify(actual.badge)}, expected ${JSON.stringify(gc.expectedJsBadge)}`
+  );
+  assert.equal(
+    actual.category,
+    gc.expectedCategory,
+    `JS goldCase(${JSON.stringify(gc.input)}) category mismatch: got ${actual.category}, expected ${gc.expectedCategory}`
+  );
+  assert.equal(
+    Boolean(actual.isGold),
+    Boolean(gc.expectedIsGold),
+    `JS goldCase(${JSON.stringify(gc.input)}) isGold mismatch: got ${actual.isGold}, expected ${gc.expectedIsGold}`
   );
 }
 
@@ -78,7 +111,8 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.0.2', 'APP_VERSION must be v1.0.2');
+assert.equal(APP_VERSION, 'v1.1.0', 'APP_VERSION must be v1.1.0');
+assert.ok(isWorkingShiftCategory('P') && isWorkingShiftCategory('II') && !isWorkingShiftCategory('ND') && !isWorkingShiftCategory('OFF'));
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
 assert.equal(SHIFT_META.ND?.hours, '07:00 – 16:00', 'ND hours must be 07:00 – 16:00');
@@ -94,13 +128,14 @@ const hubWithNdTest = normalizeHubData(
       { period: '2027-02', group: 'A', roleCode: 'KORLAP', nik: '9990002', name: 'Person Shift Inti' },
     ],
     schedules: [
-      { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role', days: ['ND', 'ND'] },
+      { period: '2027-01', group: 'A', roleCode: 'ND', nik: '9990001', name: 'Person ND Role', days: ['ND', 'ND', 'P', 'OFF'] },
       { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990003', name: 'Person ND Only Cell', days: ['ND', '-'] },
-      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['I(KORLAP)', 'I(DCS 1)'] },
+      { period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['I(KORLAP)', 'I(DCS 1)', 'P', 'OFF'] },
       { period: '2027-02', group: 'A', roleCode: 'KORLAP', nik: '9990002', name: 'Person Shift Inti', days: ['I(KORLAP)', 'I(DCS 1)'] },
     ],
     logs: [],
     holidays: [
+      { dateKey: '2027-01-03', name: 'Hari Libur Uji' },
       { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
       { dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' },
     ],
@@ -117,15 +152,42 @@ assert.equal(resolvePersonCanonicalRoleForPeriod(personTest, '2027-02', hubWithN
 assert.equal(resolvePersonCanonicalRoleForPeriod(personTest, '2027-03', hubWithNdTest), null, 'Missing period must return null');
 assert.equal(getDayScheduleDetail(personTest, 2027, 0, 1, hubWithNdTest).code, 'I*');
 assert.equal(getDayScheduleDetail(personTest, 2027, 0, 2, hubWithNdTest).code, 'I');
+const holidayWorkDetail = getDayScheduleDetail(personTest, 2027, 0, 3, hubWithNdTest);
+assert.equal(holidayWorkDetail.isHoliday, true);
+assert.equal(holidayWorkDetail.isGold, true, 'Working shift on national holiday must set isGold=true');
 assert.equal(getDayScheduleDetail(personTest, 2027, 1, 1, hubWithNdTest).code, 'I');
 assert.equal(getDayScheduleDetail(personTest, 2027, 1, 2, hubWithNdTest).code, 'I*');
 
 assert.equal(normalizeHolidaysList([{ dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' }]).length, 0, 'Cuti Bersama must be filtered out');
 assert.equal(getHolidaysForYear(2027).length, 17, 'Fallback 2027 holidays must have 17 official national holidays');
-assert.ok(!getHolidaysForYear(2027).some((h) => h.dateKey === '2027-12-26'), '2027-12-26 Cuti Bersama must not exist');
+assert.ok(isHolidayDateKey('2027-01-01') && !isHolidayDateKey('2027-12-26'));
+
+// Per-date unread dedup test: stale readEditsByDate count must NOT hide new unread edit on same date
+const mockState = {
+  readChangeKeys: { '2170057|2027-01-05|P|S|02/01/2027 08:00': true },
+  readEditsByDate: { '2170057|2027-01-05': 2 },
+};
+assert.equal(
+  isDateChangesUnread(mockState, '2170057', '2027-01-05', [
+    { dedupKey: '2170057|2027-01-05|S|M|03/01/2027 08:00' },
+    { dedupKey: '2170057|2027-01-05|P|S|02/01/2027 08:00' },
+  ]),
+  true,
+  'New unread edit on the same date must stay unread even if older edit/count was previously marked read'
+);
+assert.equal(
+  isDateChangesUnread(
+    { readChangeKeys: {}, readEditsByDate: { '2170057|2027-01-05': 1 } },
+    '2170057',
+    '2027-01-05',
+    [{ dedupKey: '2170057|2027-01-05|P|S|02/01/2027 08:00' }]
+  ),
+  false,
+  'Legacy readEditsByDate fallback applies only when no individual dedupKey for that date is in readChangeKeys'
+);
 
 console.log(
-  `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
+  `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${(fixtures.goldCases || []).length} gold, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
 
 // 2. Test UI APK version spacing & v1.0.2 architecture invariants (PWA + Android Widget)
@@ -145,8 +207,13 @@ assert.ok(
 );
 assert.ok(
   appJsSrc.includes('unreadDates: Array.from(unreadDateSet).sort()') &&
-    appJsSrc.includes('buildChangelogEntryDedupKey'),
-  'js/app.js must send sorted unreadDates and dedupKeys in syncNativeWidgetSnapshot'
+    appJsSrc.includes('buildChangelogEntryDedupKey') &&
+    appJsSrc.includes('unreadDateSet.size') &&
+    appJsSrc.includes('shownDotForDate') &&
+    appJsSrc.includes('holidays: holidayPayload') &&
+    appJsSrc.includes('force: Boolean(immediate)') &&
+    appJsSrc.includes("scheduleNativeWidgetRefresh('gas-sync', { immediate: true })"),
+  'js/app.js must deduplicate unread dates, render single dot per unread date, sync holidays, and force widget refresh on gas-sync'
 );
 assert.ok(
   appJsSrc.includes('Pengingat H-1 sebelum jadwal shift dimulai.') &&
@@ -182,18 +249,21 @@ assert.ok(
     cssStylesSrc.includes('--shift-cyan-bg: #cffafe;') &&
     cssStylesSrc.includes('--shift-cyan-text: #155e75;') &&
     cssStylesSrc.includes('.shift-cat-CYAN') &&
+    cssStylesSrc.includes('--shift-gold-bg:') &&
+    cssStylesSrc.includes('.shift-pill.is-gold') &&
+    cssStylesSrc.includes('.day-cell:not(.is-adjacent).is-holiday .day-num') &&
     !cssStylesSrc.includes('.shift-cat-YELLOW') &&
     cssStylesSrc.includes('.apk-notes-fallback') &&
     cssStylesSrc.includes('.about-active-note'),
-  'css/styles.css must define Light S amber, SAKIT red palette, CYAN palette, .apk-notes-fallback, and .about-active-note'
+  'css/styles.css must define Light S amber, SAKIT red, CYAN, Gold modifier, holiday day-num color, .apk-notes-fallback, and .about-active-note'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.0.2'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.1.0'") &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.0.2 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.1.0 cache and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -203,8 +273,10 @@ const nativePluginSrc = fs.readFileSync(
 assert.ok(
   nativePluginSrc.includes('clearScheduleNotifications') &&
     nativePluginSrc.includes('getActiveNotifications') &&
+    nativePluginSrc.includes('WidgetStorage.setHolidays') &&
+    nativePluginSrc.includes('call.getBoolean("force", false)') &&
     !nativePluginSrc.includes('cancelAll('),
-  'MyShiftNativePlugin.java must implement targeted clearScheduleNotifications without cancelAll()'
+  'MyShiftNativePlugin.java must implement targeted clearScheduleNotifications, holidays sync, force widget refresh, and no cancelAll()'
 );
 
 const pillSLightXml = fs.readFileSync(
@@ -228,6 +300,21 @@ assert.ok(
   pillSakitLightXml.includes('#FEE2E2') && pillSakitLightXml.includes('#F87171') &&
     pillSakitDarkXml.includes('#7F1D1D') && pillSakitDarkXml.includes('#F87171'),
   'widget_pill_sakit_*.xml drawables must define red light (#FEE2E2/#F87171) and dark (#7F1D1D/#F87171) palettes'
+);
+
+const pillGoldLightXml = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/widget_pill_gold_light.xml'),
+  'utf8'
+);
+const pillGoldDarkXml = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/widget_pill_gold_dark.xml'),
+  'utf8'
+);
+assert.ok(
+  pillGoldLightXml.includes('#F3D97D') && pillGoldLightXml.includes('#C89614') &&
+    !pillGoldLightXml.toLowerCase().includes('#ffffff') &&
+    pillGoldDarkXml.includes('#3D2B05') && pillGoldDarkXml.includes('#EAB308'),
+  'widget_pill_gold_*.xml drawables must define gold light/dark palettes without #ffffff'
 );
 
 const localNotifierSrc = fs.readFileSync(path.join(repoRoot, 'js', 'local-shift-notifier.js'), 'utf8');
@@ -255,7 +342,7 @@ assert.ok(
     !widgetProviderSrc.includes('widget_cell_light') &&
     !widgetProviderSrc.includes('ACTION_APPWIDGET_UPDATE') &&
     !widgetProviderSrc.includes('widget_pill_yellow'),
-  'v1.0.2 ShiftMonthlyWidgetProvider.java must stay borderless, avoid ACTION_APPWIDGET_UPDATE self-broadcasts, and avoid deprecated YELLOW pill styles'
+  'v1.1.0 ShiftMonthlyWidgetProvider.java must stay borderless, avoid ACTION_APPWIDGET_UPDATE self-broadcasts, and avoid deprecated YELLOW pill styles'
 );
 assert.ok(
   widgetProviderSrc.includes('ShiftMonthlyCompactWidgetProvider.class') &&
@@ -266,15 +353,21 @@ assert.ok(
     widgetProviderSrc.includes('widget_pill_nd_light') &&
     widgetProviderSrc.includes('widget_pill_cyan_dark') &&
     widgetProviderSrc.includes('widget_pill_cyan_light') &&
+    widgetProviderSrc.includes('widget_pill_gold_dark') &&
+    widgetProviderSrc.includes('widget_pill_gold_light') &&
+    widgetProviderSrc.includes('WidgetStorage.getHolidayDateSet') &&
+    widgetProviderSrc.includes('isHoliday ? holidayText') &&
     widgetProviderSrc.includes('WidgetStorage.hasApkUnreadState') &&
     widgetProviderSrc.includes('WidgetStorage.getUnreadDates') &&
     widgetProviderSrc.includes('#991B1B') &&
     widgetProviderSrc.includes('#92400E') &&
     widgetProviderSrc.includes('#155E75') &&
+    widgetProviderSrc.includes('#5C3D00') &&
+    widgetProviderSrc.includes('#FDE68A') &&
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v1.0.2 ShiftMonthlyWidgetProvider.java must support 4x3 compact provider, today highlight, SAKIT (#991B1B), Light S (#92400E), ND & CYAN (#155E75) pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade for long codes'
+  'v1.1.0 ShiftMonthlyWidgetProvider.java must support holiday red date numbers, gold pill drawables, SAKIT, Light S, ND & CYAN pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade'
 );
 
 const widgetStorageSrc = fs.readFileSync(
@@ -287,9 +380,14 @@ const widgetStorageSrc = fs.readFileSync(
 assert.ok(
   widgetStorageSrc.includes('KEY_UNREAD_DATES') &&
     widgetStorageSrc.includes('KEY_HAS_APK_UNREAD_STATE') &&
+    widgetStorageSrc.includes('KEY_HOLIDAYS') &&
+    widgetStorageSrc.includes('getHolidayDateSet') &&
+    widgetStorageSrc.includes('setHolidays') &&
     widgetStorageSrc.includes('getUnreadDates') &&
-    widgetStorageSrc.includes('setUnreadDates'),
-  'WidgetStorage.java must persist unread_dates with corrupt-JSON-safe empty fallback'
+    widgetStorageSrc.includes('setUnreadDates') &&
+    widgetStorageSrc.includes('.commit()') &&
+    !widgetStorageSrc.includes('.apply()'),
+  'WidgetStorage.java must persist unread_dates and national_holidays synchronously with .commit()'
 );
 
 const widgetStorageTestPath = path.join(
@@ -452,7 +550,7 @@ public final class WidgetStorage {
     const shiftAssertions = fixtures.shiftCases
       .map(
         (tc) =>
-          `    assertShift("${escapeJavaStr(tc.input)}", "${escapeJavaStr(tc.expectedWidgetCode)}", "${escapeJavaStr(tc.expectedCategory)}");`
+          `    assertShift("${escapeJavaStr(tc.input)}", "${escapeJavaStr(tc.expectedWidgetCode)}", "${escapeJavaStr(tc.expectedCategory)}", ${typeof tc.expectedIsGold === 'boolean' ? String(tc.expectedIsGold) : 'null'});`
       )
       .join('\n');
 
@@ -460,6 +558,13 @@ public final class WidgetStorage {
       .map(
         (tc) =>
           `    assertContextualShift("${escapeJavaStr(tc.input)}", "${escapeJavaStr(tc.baselineRaw)}", "${escapeJavaStr(tc.personRoleCode)}", "${escapeJavaStr(tc.expectedWidgetCode)}", "${escapeJavaStr(tc.expectedCategory)}");`
+      )
+      .join('\n');
+
+    const goldAssertions = (fixtures.goldCases || [])
+      .map(
+        (gc) =>
+          `    assertGoldShift("${escapeJavaStr(gc.input)}", "${escapeJavaStr(gc.baselineRaw)}", "${escapeJavaStr(gc.personRoleCode)}", ${Boolean(gc.isHoliday)}, "${escapeJavaStr(gc.expectedWidgetCode)}", "${escapeJavaStr(gc.expectedCategory)}", ${Boolean(gc.expectedIsGold)});`
       )
       .join('\n');
 
@@ -482,16 +587,25 @@ public final class WidgetStorage {
       path.join(tmpDir, 'ParityHarness.java'),
       `import com.urea1b.myshift.widget.WidgetShiftParser;
 public class ParityHarness {
-  private static void assertShift(String input, String expCode, String expCat) {
+  private static void assertShift(String input, String expCode, String expCat, Boolean expGold) {
     WidgetShiftParser.ParsedShift parsed = WidgetShiftParser.parseCell(input);
     if (!expCode.equals(parsed.code) || !expCat.equals(parsed.category)) {
       throw new AssertionError("Java parseCell(\\"" + input + "\\") mismatch: got (" + parsed.code + ", " + parsed.category + "), expected (" + expCode + ", " + expCat + ")");
+    }
+    if (expGold != null && expGold.booleanValue() != parsed.isGold) {
+      throw new AssertionError("Java parseCell(\\"" + input + "\\") isGold mismatch: got " + parsed.isGold + ", expected " + expGold);
     }
   }
   private static void assertContextualShift(String input, String baselineRaw, String personRoleCode, String expCode, String expCat) {
     WidgetShiftParser.ParsedShift parsed = WidgetShiftParser.parseCell(input, baselineRaw, personRoleCode);
     if (!expCode.equals(parsed.code) || !expCat.equals(parsed.category)) {
       throw new AssertionError("Java parseCell(\\"" + input + "\\", \\"" + personRoleCode + "\\") mismatch: got (" + parsed.code + ", " + parsed.category + "), expected (" + expCode + ", " + expCat + ")");
+    }
+  }
+  private static void assertGoldShift(String input, String baselineRaw, String personRoleCode, boolean isHoliday, String expCode, String expCat, boolean expGold) {
+    WidgetShiftParser.ParsedShift parsed = WidgetShiftParser.parseCell(input, baselineRaw, personRoleCode, isHoliday);
+    if (!expCode.equals(parsed.code) || !expCat.equals(parsed.category) || expGold != parsed.isGold) {
+      throw new AssertionError("Java gold parseCell(\\"" + input + "\\") mismatch: got (" + parsed.code + ", " + parsed.category + ", gold=" + parsed.isGold + "), expected (" + expCode + ", " + expCat + ", gold=" + expGold + ")");
     }
   }
   private static void assertCanonicalRole(String input, String expKey) {
@@ -515,9 +629,10 @@ public class ParityHarness {
   public static void main(String[] args) {
 ${shiftAssertions}
 ${contextualAssertions}
+${goldAssertions}
 ${canonicalAssertions}
 ${roleAssertions}
-    System.out.println("Java WidgetShiftParser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases)");
+    System.out.println("Java WidgetShiftParser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${(fixtures.goldCases || []).length} gold, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases)");
   }
 }
 `,
@@ -555,13 +670,17 @@ ${roleAssertions}
     parserJavaSrc.includes('ASSISTANT') &&
       parserJavaSrc.includes('CANONICAL_ROLE_KEYS') &&
       parserJavaSrc.includes('canonicalizeRoleKey') &&
+      parserJavaSrc.includes('isWorkingShiftCategory') &&
+      parserJavaSrc.includes('evaluateIsGoldShift') &&
+      parserJavaSrc.includes('NATIONAL_HOLIDAYS_BY_YEAR') &&
+      parserJavaSrc.includes('O_ATTACHED_PATTERN') &&
       parserJavaSrc.includes('SAKIT') &&
       parserJavaSrc.includes('WORKSHOP') &&
       parserJavaSrc.includes('PATIGENI') &&
       parserJavaSrc.includes('CYAN_EVENT_PATTERN') &&
       parserJavaSrc.includes('"CYAN"') &&
       !parserJavaSrc.includes('"YELLOW"'),
-    'WidgetShiftParser.java must include canonical role keys, SAKIT/CYAN mappings, and CYAN_EVENT_PATTERN'
+    'WidgetShiftParser.java must include canonical role keys, OFF Masuk patterns, isGold/holiday helpers, SAKIT/CYAN mappings, and CYAN_EVENT_PATTERN'
   );
   console.log(
     'JDK (javac/java) not present in environment; skipped JVM bytecode parity run (structural check OK).'

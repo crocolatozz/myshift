@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v1.0.2)
+ * State & LocalStorage Persistence Manager (v1.1.0)
  * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -14,8 +14,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_0_2';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_1_0';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v1_0_2',
   'myshift_urea1b_state_v1_0_1',
   'myshift_urea1b_state_v1_0_0',
   'myshift_urea1b_state_v0_8_8',
@@ -53,8 +54,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_0_2';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_1_0';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v1_0_2',
   'myshift_urea1b_gas_cache_v1_0_1',
   'myshift_urea1b_gas_cache_v1_0_0',
   'myshift_urea1b_gas_cache_v0_8_8',
@@ -91,8 +93,9 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_0_2';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_1_0';
 const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v1_0_2',
   'myshift_urea1b_notif_dedup_v1_0_1',
   'myshift_urea1b_notif_dedup_v1_0_0',
   'myshift_urea1b_notif_dedup_v0_8_8',
@@ -302,13 +305,17 @@ export function isDateChangesUnread(state, nik, dateKey, editsForDate = []) {
   const readChangeKeys =
     state?.readChangeKeys && typeof state.readChangeKeys === 'object' ? state.readChangeKeys : {};
   let unreadByKey = 0;
+  let hasAnyKeyRecordedForDate = false;
   for (const edit of editsForDate) {
     const dedupKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
-    if (!dedupKey || !readChangeKeys[dedupKey]) {
+    if (dedupKey && readChangeKeys[dedupKey]) {
+      hasAnyKeyRecordedForDate = true;
+    } else {
       unreadByKey += 1;
     }
   }
   if (unreadByKey === 0) return false;
+  if (hasAnyKeyRecordedForDate) return true;
   const legacyReadCount = Number(state?.readEditsByDate?.[makeReadKey(nik, dateKey)] || 0);
   return editsForDate.length > legacyReadCount;
 }

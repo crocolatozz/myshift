@@ -133,8 +133,12 @@ public final class WidgetShiftParser {
     private static final Pattern CUTI_WORD_PATTERN = Pattern.compile("\\bCUTI\\b(.*)$");
     private static final Pattern SAKIT_WORD_PATTERN = Pattern.compile("\\b(IZIN\\s+SAKIT|SAKIT|OPNAM)\\b(.*)$");
     private static final Pattern OM_WORD_PATTERN = Pattern.compile("\\bOM\\b");
+    private static final Pattern O_PAREN_PATTERN = Pattern.compile("^O\\s*\\(([^)]+)\\)(.*)$");
     private static final Pattern O_PREFIX_PATTERN = Pattern.compile("^O(?:\\s+|/)(.+)$");
+    private static final Pattern O_ATTACHED_PATTERN = Pattern.compile("^O(II|I|P|S)(?=$|[\\s+/*()\\-])(.*)$");
     private static final Pattern OFF_SPACE_PATTERN = Pattern.compile("^OFF\\s+(.+)$");
+    private static final Pattern FOUR_SHIFT_INNER_PATTERN = Pattern.compile("^4\\s*(II|I|P|S|M)(?:[\\s\\-()*]+(.*))?$");
+    private static final Pattern FOUR_ROLE_INNER_PATTERN = Pattern.compile("^4\\s*([A-Z][A-Z0-9.\\s]*)$");
     private static final Pattern FOUR_HOUR_WORD_PATTERN = Pattern.compile("(?:^|[\\s/(\\-])4\\s*J(?:AM)?(?=\\s|[)\\-A-Z0-9]|$)");
     private static final Pattern FOUR_IN_PAREN_PATTERN = Pattern.compile("\\(\\s*4(?:\\s*J(?:AM)?)?\\s*([A-Z0-9.\\s]+)\\)");
     private static final Pattern FOUR_HOUR_LEAD_PATTERN = Pattern.compile("^(II|I|P|S|M)(?:\\s*/\\s*(II|I|P|S|M))?(?:[\\s\\-()]+(.*))?$");
@@ -158,6 +162,45 @@ public final class WidgetShiftParser {
     private static final Pattern DISPENSASI_WORD_PATTERN = Pattern.compile("\\bDISPENSASI\\b");
     private static final Pattern DISPENT_WORD_PATTERN = Pattern.compile("\\bDISPENT\\b");
     private static final Pattern OPNAME_WORD_PATTERN = Pattern.compile("\\bOPNAME\\b");
+    private static final Pattern CUTI_BERSAMA_PATTERN = Pattern.compile(".*\\bCUTI\\s+BERSAMA\\b.*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DMY_TIME_PATTERN = Pattern.compile("^(\\d{2}/\\d{2}/\\d{4}\\s+\\d{2}:\\d{2})");
+
+    private static final Map<Integer, Set<String>> NATIONAL_HOLIDAYS_BY_YEAR = new HashMap<>();
+
+    static {
+        Set<String> h2027 = new HashSet<>();
+        String[] d2027 = {
+            "2027-01-01", "2027-01-05", "2027-02-06", "2027-03-09", "2027-03-10", "2027-03-11",
+            "2027-03-26", "2027-03-28", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-20",
+            "2027-06-01", "2027-06-06", "2027-08-15", "2027-08-17", "2027-12-25"
+        };
+        for (String d : d2027) h2027.add(d);
+        NATIONAL_HOLIDAYS_BY_YEAR.put(2027, h2027);
+
+        Set<String> h2028 = new HashSet<>();
+        String[] d2028 = {
+            "2028-01-01", "2028-01-26", "2028-02-27", "2028-02-28", "2028-03-27", "2028-04-14",
+            "2028-05-01", "2028-05-05", "2028-05-25", "2028-06-01", "2028-08-17", "2028-12-25"
+        };
+        for (String d : d2028) h2028.add(d);
+        NATIONAL_HOLIDAYS_BY_YEAR.put(2028, h2028);
+
+        Set<String> h2029 = new HashSet<>();
+        String[] d2029 = {
+            "2029-01-01", "2029-02-13", "2029-02-15", "2029-02-16",
+            "2029-05-01", "2029-06-01", "2029-08-17", "2029-12-25"
+        };
+        for (String d : d2029) h2029.add(d);
+        NATIONAL_HOLIDAYS_BY_YEAR.put(2029, h2029);
+
+        Set<String> h2030 = new HashSet<>();
+        String[] d2030 = {
+            "2030-01-01", "2030-02-03", "2030-02-05",
+            "2030-05-01", "2030-06-01", "2030-08-17", "2030-12-25"
+        };
+        for (String d : d2030) h2030.add(d);
+        NATIONAL_HOLIDAYS_BY_YEAR.put(2030, h2030);
+    }
 
     private WidgetShiftParser() {}
 
@@ -223,13 +266,189 @@ public final class WidgetShiftParser {
         return clean.replace(" WIB", "").trim();
     }
 
+    public static boolean isWorkingShiftCategory(String category) {
+        if (category == null) {
+            return false;
+        }
+        String upper = category.trim().toUpperCase(Locale.US);
+        return "P".equals(upper) || "S".equals(upper) || "M".equals(upper) || "I".equals(upper) || "II".equals(upper);
+    }
+
+    public static String normalizeDateKeyWib(String input) {
+        if (input == null) {
+            return null;
+        }
+        String str = input.trim();
+        if (str.isEmpty()) {
+            return null;
+        }
+        if (str.matches("^\\d{4}-\\d{2}-\\d{2}.*")) {
+            String dk = str.substring(0, 10);
+            int yr = Integer.parseInt(dk.substring(0, 4));
+            if (yr >= WidgetStorage.MIN_YEAR) {
+                if (str.length() == 10 || !str.contains("T")) {
+                    return dk;
+                }
+            }
+        }
+        if (str.matches("^\\d{2}/\\d{2}/\\d{4}.*")) {
+            String dk = str.substring(6, 10) + "-" + str.substring(3, 5) + "-" + str.substring(0, 2);
+            int yr = Integer.parseInt(dk.substring(0, 4));
+            return yr >= WidgetStorage.MIN_YEAR ? dk : null;
+        }
+        String[] isoPatterns = {
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm"
+        };
+        for (String pat : isoPatterns) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat(pat, Locale.US);
+                sdf.setTimeZone(pat.endsWith("'Z'") ? TimeZone.getTimeZone("UTC") : WIB_TZ);
+                Date parsed = sdf.parse(str);
+                if (parsed != null) {
+                    SimpleDateFormat outFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                    outFmt.setTimeZone(WIB_TZ);
+                    String dk = outFmt.format(parsed);
+                    int yr = Integer.parseInt(dk.substring(0, 4));
+                    return yr >= WidgetStorage.MIN_YEAR ? dk : null;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    public static Set<String> extractHolidayDateKeys(JSONObject payload) {
+        Set<String> result = new HashSet<>();
+        if (payload == null) {
+            return result;
+        }
+        JSONArray arr = payload.optJSONArray("holidays");
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) {
+                    String rawStr = arr.optString(i, "").trim();
+                    String dk = normalizeDateKeyWib(rawStr);
+                    if (dk != null) {
+                        result.add(dk);
+                    }
+                    continue;
+                }
+                String rawDate = item.optString("dateKey", item.optString("date", item.optString("tanggal", "")));
+                String name = item.optString("name", item.optString("title", item.optString("label", item.optString("keterangan", "")))).trim();
+                String dk = normalizeDateKeyWib(rawDate);
+                if (dk != null && !name.isEmpty() && !CUTI_BERSAMA_PATTERN.matcher(name).matches()) {
+                    result.add(dk);
+                }
+            }
+            return result;
+        }
+        JSONObject obj = payload.optJSONObject("holidays");
+        if (obj != null) {
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                String name = obj.optString(k, "").trim();
+                String dk = normalizeDateKeyWib(k);
+                if (dk != null && !name.isEmpty() && !CUTI_BERSAMA_PATTERN.matcher(name).matches()) {
+                    result.add(dk);
+                }
+            }
+        }
+        return result;
+    }
+
+    public static boolean isHolidayDateKey(String dateKey, Set<String> gasHolidayDates) {
+        if (dateKey == null || !dateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+            return false;
+        }
+        String yearPrefix = dateKey.substring(0, 5); // "YYYY-"
+        if (gasHolidayDates != null && !gasHolidayDates.isEmpty()) {
+            boolean hasYearGas = false;
+            for (String dk : gasHolidayDates) {
+                if (dk != null && dk.startsWith(yearPrefix)) {
+                    hasYearGas = true;
+                    break;
+                }
+            }
+            if (hasYearGas) {
+                return gasHolidayDates.contains(dateKey);
+            }
+        }
+        int year;
+        try {
+            year = Integer.parseInt(dateKey.substring(0, 4));
+        } catch (Exception e) {
+            return false;
+        }
+        Set<String> builtIn = NATIONAL_HOLIDAYS_BY_YEAR.get(year);
+        if (builtIn != null) {
+            return builtIn.contains(dateKey);
+        }
+        String mmdd = dateKey.substring(5);
+        return "01-01".equals(mmdd)
+            || "05-01".equals(mmdd)
+            || "06-01".equals(mmdd)
+            || "08-17".equals(mmdd)
+            || "12-25".equals(mmdd);
+    }
+
+    public static String formatTimestampNoWib(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return "-";
+        }
+        String str = input.trim()
+            .replaceFirst("(?i)\\s+WIB$", "")
+            .replaceFirst("(?i)^Diubah\\s+", "")
+            .trim();
+        Matcher dmyMatcher = DMY_TIME_PATTERN.matcher(str);
+        if (dmyMatcher.find()) {
+            return dmyMatcher.group(1);
+        }
+        String[] patterns = {
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm"
+        };
+        for (String pat : patterns) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat(pat, Locale.US);
+                sdf.setTimeZone(pat.endsWith("'Z'") ? TimeZone.getTimeZone("UTC") : WIB_TZ);
+                Date parsed = sdf.parse(str);
+                if (parsed != null) {
+                    SimpleDateFormat outFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US);
+                    outFmt.setTimeZone(WIB_TZ);
+                    return outFmt.format(parsed);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return str.isEmpty() ? "-" : str;
+    }
+
     public static final class ParsedShift {
         public final String code;
         public final String category;
+        public final boolean isGold;
+        public final boolean isOffMasuk;
 
         public ParsedShift(String code, String category) {
+            this(code, category, false, false);
+        }
+
+        public ParsedShift(String code, String category, boolean isGold) {
+            this(code, category, isGold, false);
+        }
+
+        public ParsedShift(String code, String category, boolean isGold, boolean isOffMasuk) {
             this.code = code;
             this.category = category;
+            this.isGold = isGold;
+            this.isOffMasuk = isOffMasuk;
         }
     }
 
@@ -407,11 +626,97 @@ public final class WidgetShiftParser {
         return code;
     }
 
+    private static String normalizeShiftCompareToken(String val) {
+        if (val == null) {
+            return "";
+        }
+        String s = val.trim().replaceAll("\\s+", " ").toUpperCase(Locale.US);
+        if (s.isEmpty() || "-".equals(s) || "—".equals(s)) {
+            return "";
+        }
+        return s;
+    }
+
+    public static boolean evaluateIsGoldShift(
+        ParsedShift parsed,
+        ParsedShift parsedBaseline,
+        String baselineRaw,
+        boolean isHoliday
+    ) {
+        if (parsed == null || !isWorkingShiftCategory(parsed.category)) {
+            return false;
+        }
+        if (isHoliday || parsed.isOffMasuk) {
+            return true;
+        }
+        if (parsedBaseline != null && ("OFF".equals(parsedBaseline.code) || parsedBaseline.isOffMasuk)) {
+            return true;
+        }
+        String baseTok = normalizeShiftCompareToken(baselineRaw);
+        return "OFF".equals(baseTok) || "OM".equals(baseTok);
+    }
+
     public static ParsedShift parseCell(String rawInput) {
-        return parseCell(rawInput, null, null);
+        return parseCell(rawInput, null, null, false);
     }
 
     public static ParsedShift parseCell(String rawInput, String baselineRaw, String personRoleCode) {
+        return parseCell(rawInput, baselineRaw, personRoleCode, false);
+    }
+
+    public static ParsedShift parseCell(
+        String rawInput,
+        String baselineRaw,
+        String personRoleCode,
+        boolean isHoliday
+    ) {
+        ParsedShift core = parseCellCore(rawInput, personRoleCode);
+        String cleanBase = baselineRaw == null ? "" : baselineRaw.trim();
+        ParsedShift parsedBaseline = cleanBase.isEmpty() ? null : parseCellCore(cleanBase, personRoleCode);
+        boolean isGold = evaluateIsGoldShift(core, parsedBaseline, cleanBase, isHoliday);
+        if (core.isGold == isGold) {
+            return core;
+        }
+        return new ParsedShift(core.code, core.category, isGold, core.isOffMasuk);
+    }
+
+    private static ParsedShift parseOffMasukInner(String innerRaw, String personRoleCode) {
+        String cleanInner = innerRaw == null ? "" : innerRaw.trim();
+        if (cleanInner.isEmpty()) {
+            return null;
+        }
+        String personCanonicalKey = canonicalizeRoleKey(personRoleCode);
+
+        Matcher fourShiftMatcher = FOUR_SHIFT_INNER_PATTERN.matcher(cleanInner);
+        if (fourShiftMatcher.matches()) {
+            String tail = fourShiftMatcher.group(2) == null ? "" : fourShiftMatcher.group(2).trim();
+            String rewritten = tail.isEmpty()
+                ? (fourShiftMatcher.group(1) + " 4J")
+                : (fourShiftMatcher.group(1) + " 4J " + tail);
+            ParsedShift parsedFour = parseCellCore(rewritten, personRoleCode);
+            return new ParsedShift(parsedFour.code, parsedFour.category, false, true);
+        }
+
+        Matcher fourRoleMatcher = FOUR_ROLE_INNER_PATTERN.matcher(cleanInner);
+        if (fourRoleMatcher.matches() && canonicalizeRoleKey(fourRoleMatcher.group(1)) != null) {
+            ParsedShift parsedFourRole = parseCellCore("4J " + fourRoleMatcher.group(1), personRoleCode);
+            return new ParsedShift(parsedFourRole.code, parsedFourRole.category, false, true);
+        }
+
+        ParsedShift innerResult = parseCellCore(cleanInner, personRoleCode);
+        if ("NONE".equals(innerResult.category)
+            && !"—".equals(innerResult.code)
+            && !"OM".equals(innerResult.code)) {
+            String extractedRole = canonicalizeRoleKey(cleanPositionLabel(cleanInner));
+            if (extractedRole != null) {
+                boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, cleanInner.contains("*"));
+                return new ParsedShift(hasStar ? "P*" : "P", "P", false, true);
+            }
+        }
+        return new ParsedShift(innerResult.code, innerResult.category, false, true);
+    }
+
+    private static ParsedShift parseCellCore(String rawInput, String personRoleCode) {
         if (rawInput == null) {
             return new ParsedShift("—", "NONE");
         }
@@ -448,7 +753,7 @@ public final class WidgetShiftParser {
 
         // P2a. OM (OFF Masuk) mandiri -> badge "OM", category "NONE"
         if ("OM".equals(upper)) {
-            return new ParsedShift("OM", "NONE");
+            return new ParsedShift("OM", "NONE", false, true);
         }
 
         // P2b. OM dikombinasikan dengan shift/kode lain -> perlakukan OM sebagai OFF (bukan role)
@@ -459,14 +764,31 @@ public final class WidgetShiftParser {
                 .replaceAll("\\s+", " ")
                 .trim();
             if (!withoutOm.isEmpty()) {
-                return parseCell(withoutOm, baselineRaw, personRoleCode);
+                ParsedShift inner = parseOffMasukInner(withoutOm, personRoleCode);
+                if (inner != null) return inner;
             }
         }
 
-        // P2c. Prefiks O + spasi atau '/' (mis. "O PELATIHAN", "O ARSIP"), tidak cocok OPNAM/OM/OFF
+        // P2c. Prefiks OFF Masuk: O(<Shift/Role>), O/<Shift>, O <Shift>, dan OP/OS/OI/OII menempel
+        Matcher oParenMatcher = O_PAREN_PATTERN.matcher(upper);
+        if (oParenMatcher.matches()) {
+            String tail = oParenMatcher.group(2) == null ? "" : oParenMatcher.group(2).trim();
+            String joined = (oParenMatcher.group(1).trim() + (tail.isEmpty() ? "" : " " + tail)).trim();
+            ParsedShift inner = parseOffMasukInner(joined, personRoleCode);
+            if (inner != null) return inner;
+        }
+
         Matcher oPrefixMatcher = O_PREFIX_PATTERN.matcher(upper);
         if (oPrefixMatcher.matches()) {
-            return parseCell(oPrefixMatcher.group(1).trim(), baselineRaw, personRoleCode);
+            ParsedShift inner = parseOffMasukInner(oPrefixMatcher.group(1).trim(), personRoleCode);
+            if (inner != null) return inner;
+        }
+
+        Matcher oAttachedMatcher = O_ATTACHED_PATTERN.matcher(upper);
+        if (oAttachedMatcher.matches()) {
+            String tail = oAttachedMatcher.group(2) == null ? "" : oAttachedMatcher.group(2);
+            ParsedShift inner = parseOffMasukInner((oAttachedMatcher.group(1) + tail).trim(), personRoleCode);
+            if (inner != null) return inner;
         }
 
         // P2d. OFF + shift/keterangan (tanpa '/'), mis. "OFF KORLAP I", "OFF I"
@@ -476,14 +798,15 @@ public final class WidgetShiftParser {
             if (CYAN_EVENT_PATTERN.matcher(tailStr).find()
                 || FOUR_IN_PAREN_PATTERN.matcher(tailStr).find()
                 || FOUR_HOUR_WORD_PATTERN.matcher(tailStr).find()) {
-                return parseCell(tailStr, baselineRaw, personRoleCode);
+                ParsedShift inner = parseCellCore(tailStr, personRoleCode);
+                return new ParsedShift(inner.code, inner.category, false, true);
             }
             String[] unordered = extractRoleAndShiftUnordered(tailStr);
             if (unordered != null) {
                 String activeCode = unordered[0];
                 String extractedRole = canonicalizeRoleKey(cleanPositionLabel(unordered[1]));
                 boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, upper.contains("*"));
-                return new ParsedShift(hasStar ? (activeCode + "*") : activeCode, activeCode);
+                return new ParsedShift(hasStar ? (activeCode + "*") : activeCode, activeCode, false, true);
             }
         }
 
@@ -562,19 +885,20 @@ public final class WidgetShiftParser {
                 String extractedRole = canonicalizeRoleKey(cleanPositionLabel(roleSource));
                 boolean hasStar = shouldShowOverrideStar(extractedRole, personCanonicalKey, rightHasStar);
                 boolean isDifferentSwap = !leftCode.isEmpty() && !leftCode.equals(activeCode) && !"OFF".equals(leftCode);
+                boolean isOffMasuk = "OFF".equals(leftCode);
 
                 if (hasStar) {
                     String badge = (isDifferentSwap && !isOvertime)
                         ? (leftCode + "/" + activeCode + "*")
                         : (activeCode + "*");
-                    return new ParsedShift(badge, activeCode);
+                    return new ParsedShift(badge, activeCode, false, isOffMasuk);
                 }
 
                 if (isDifferentSwap) {
-                    return new ParsedShift(leftCode + "/" + activeCode, activeCode);
+                    return new ParsedShift(leftCode + "/" + activeCode, activeCode, false, false);
                 }
 
-                return new ParsedShift(activeCode, activeCode);
+                return new ParsedShift(activeCode, activeCode, false, isOffMasuk);
             }
         }
 
@@ -683,6 +1007,16 @@ public final class WidgetShiftParser {
         String activeName,
         Set<String> readKeys
     ) {
+        return buildSnapshotsFromGasPayload(payload, activeNik, activeName, readKeys, null);
+    }
+
+    public static Map<String, JSONObject> buildSnapshotsFromGasPayload(
+        JSONObject payload,
+        String activeNik,
+        String activeName,
+        Set<String> readKeys,
+        Set<String> storedHolidays
+    ) {
         Map<String, JSONObject> result = new HashMap<>();
         if (payload == null || activeNik == null || activeNik.trim().isEmpty()) {
             return result;
@@ -692,6 +1026,10 @@ public final class WidgetShiftParser {
             return result;
         }
         String normTargetName = normalizeName(activeName);
+        Set<String> payloadHolidays = extractHolidayDateKeys(payload);
+        Set<String> effectiveHolidays = !payloadHolidays.isEmpty()
+            ? payloadHolidays
+            : (storedHolidays != null ? storedHolidays : new HashSet<String>());
 
         // 1. Kumpulkan assignment per period: [group, roleLabel, rawRoleCode]
         Map<String, String[]> assignByPeriod = new HashMap<>();
@@ -746,10 +1084,11 @@ public final class WidgetShiftParser {
                 ).trim();
                 if (oldTok.equalsIgnoreCase(newTok)) continue;
 
-                String editedAt = log.optString("editedAt", log.optString("timestamp", log.optString("editedAtWib", ""))).trim();
-                long ts = parseEditedAtMs(editedAt);
+                String rawEditedAt = log.optString("editedAt", log.optString("timestamp", log.optString("editedAtWib", ""))).trim();
+                String editedAt = formatTimestampNoWib(rawEditedAt);
+                long ts = parseEditedAtMs(rawEditedAt);
                 Long prevTs = oldestTimestampByDate.get(dateKey);
-                if (prevTs == null || ts <= prevTs) {
+                if (prevTs == null || ts < prevTs) {
                     oldestTimestampByDate.put(dateKey, ts);
                     oldestBaselineByDate.put(dateKey, oldTok);
                 }
@@ -811,7 +1150,8 @@ public final class WidgetShiftParser {
                         : rawDaysObj.optString(String.valueOf(d), "");
                     String dateKey = makeDateKey(year, monthIndex, d);
                     String baselineRaw = oldestBaselineByDate.get(dateKey);
-                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode);
+                    boolean isHoliday = isHolidayDateKey(dateKey, effectiveHolidays);
+                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode, isHoliday);
                     boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
                     try {
                         JSONObject dayObj = new JSONObject();
@@ -819,6 +1159,8 @@ public final class WidgetShiftParser {
                         dayObj.put("code", parsed.code);
                         dayObj.put("cat", parsed.category);
                         dayObj.put("unread", isUnread);
+                        dayObj.put("holiday", isHoliday);
+                        dayObj.put("gold", parsed.isGold);
                         daysArr.put(dayObj);
                     } catch (Exception ignored) {
                     }
@@ -865,7 +1207,8 @@ public final class WidgetShiftParser {
                     String rawVal = rawCells.optString(String.valueOf(d), "");
                     String dateKey = makeDateKey(year, monthIndex, d);
                     String baselineRaw = oldestBaselineByDate.get(dateKey);
-                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode);
+                    boolean isHoliday = isHolidayDateKey(dateKey, effectiveHolidays);
+                    ParsedShift parsed = parseCell(rawVal, baselineRaw, periodRoleCode, isHoliday);
                     boolean isUnread = Boolean.TRUE.equals(unreadDates.get(dateKey));
                     try {
                         JSONObject dayObj = new JSONObject();
@@ -873,6 +1216,8 @@ public final class WidgetShiftParser {
                         dayObj.put("code", parsed.code);
                         dayObj.put("cat", parsed.category);
                         dayObj.put("unread", isUnread);
+                        dayObj.put("holiday", isHoliday);
+                        dayObj.put("gold", parsed.isGold);
                         daysArr.put(dayObj);
                     } catch (Exception ignored) {
                     }

@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.0.2)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.1.0)
  */
 
-export const APP_VERSION = 'v1.0.2';
+export const APP_VERSION = 'v1.1.0';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -347,6 +347,11 @@ const SAKIT_CODES = new Set(['SAKIT', 'OPNAM']);
 const NON_SHIFT_TAIL_REGEX =
   /^(CUBES|CUTI BESAR|CUTI|IZIN SAKIT|SAKIT|OPNAM|IZIN|DISPEN|SPPD|TRAINING|SERTIFIKASI|SINERGI|WORKSHOP|SPKG|PUK|PATIGENI|ND|OFF)\b(.*)$/;
 const SHIFT_CODES = ['II', 'I', 'P', 'S', 'M'];
+const WORKING_SHIFT_CATEGORIES = new Set(SHIFT_CODES);
+
+export function isWorkingShiftCategory(category) {
+  return WORKING_SHIFT_CATEGORIES.has(String(category ?? '').trim().toUpperCase());
+}
 
 function resolveNonShiftCategory(code) {
   if (code === 'ND') return 'ND';
@@ -488,6 +493,8 @@ function makeParsedShiftResult({
   activeCode = '',
   overtimeType = null,
   isOvertime = false,
+  isOffMasuk = false,
+  isGold = false,
   substituteRoleCode = '',
   substituteRoleLabel = '',
   readableLabel = '-',
@@ -503,10 +510,34 @@ function makeParsedShiftResult({
     activeCode,
     overtimeType,
     isOvertime,
+    isOffMasuk,
+    isGold,
     substituteRoleCode,
     substituteRoleLabel,
     readableLabel,
   };
+}
+
+export function evaluateIsGoldShift({
+  parsed = null,
+  parsedBaseline = null,
+  baselineRaw = '',
+  isHoliday = false,
+} = {}) {
+  if (!parsed || !isWorkingShiftCategory(parsed.category)) {
+    return false;
+  }
+  if (isHoliday) {
+    return true;
+  }
+  if (parsed.isOffMasuk || parsed.baseCode === 'OFF') {
+    return true;
+  }
+  if (parsedBaseline && (parsedBaseline.badge === 'OFF' || parsedBaseline.baseCode === 'OFF')) {
+    return true;
+  }
+  const baseToken = normalizeShiftCompareToken(baselineRaw);
+  return baseToken === 'OFF' || baseToken === 'OM';
 }
 
 function extractLeadingShiftFromFourHourText(text) {
@@ -584,7 +615,105 @@ function extractRoleAndShiftUnordered(text) {
   return null;
 }
 
+function finalizeParsedShiftResult(result, context = null) {
+  if (!result || !context) {
+    return result;
+  }
+  const baselineRaw = context.baselineRaw ? String(context.baselineRaw).trim() : '';
+  const parsedBaseline = baselineRaw
+    ? parseShiftCellCore(baselineRaw, {
+        personRoleCode: context.personRoleCode,
+        personRoleLabel: context.personRoleLabel,
+      })
+    : null;
+  const isGold = evaluateIsGoldShift({
+    parsed: result,
+    parsedBaseline,
+    baselineRaw,
+    isHoliday: Boolean(context.isHoliday),
+  });
+  return {
+    ...result,
+    isGold,
+  };
+}
+
+function parseOffMasukInner(innerRaw, fullRawValue, context, personCanonicalKey) {
+  const cleanInner = String(innerRaw ?? '').trim();
+  if (!cleanInner) return null;
+
+  const fourShiftMatch = cleanInner.match(/^4\s*(II|I|P|S|M)(?:[\s\-()*]+(.*))?$/);
+  if (fourShiftMatch) {
+    const tail = (fourShiftMatch[2] || '').trim();
+    const rewritten = tail ? `${fourShiftMatch[1]} 4J ${tail}` : `${fourShiftMatch[1]} 4J`;
+    const parsedFour = parseShiftCellCore(rewritten, context);
+    return {
+      ...parsedFour,
+      rawValue: fullRawValue,
+      baseCode: 'OFF',
+      isCustom: true,
+      isOffMasuk: true,
+    };
+  }
+
+  const fourRoleMatch = cleanInner.match(/^4\s*([A-Z][A-Z0-9.\s]*)$/);
+  if (fourRoleMatch && canonicalizeRoleKey(fourRoleMatch[1]) !== null) {
+    const parsedFourRole = parseShiftCellCore(`4J ${fourRoleMatch[1]}`, context);
+    return {
+      ...parsedFourRole,
+      rawValue: fullRawValue,
+      baseCode: 'OFF',
+      isCustom: true,
+      isOffMasuk: true,
+    };
+  }
+
+  const innerResult = parseShiftCellCore(cleanInner, context);
+  if (innerResult.category === 'NONE' && innerResult.badge && innerResult.badge !== 'OM') {
+    const roleInfo = extractSubstituteRole(cleanInner);
+    if (roleInfo.canonicalKey) {
+      const hasStar = shouldShowOverrideStar(roleInfo, personCanonicalKey, fullRawValue.includes('*'));
+      const activeCode = 'P';
+      const meta = SHIFT_META[activeCode];
+      return makeParsedShiftResult({
+        rawValue: fullRawValue,
+        badge: hasStar ? `${activeCode}*` : activeCode,
+        description: `${meta?.shiftName || activeCode} ${roleInfo.label}`.trim(),
+        hours: meta?.hours || '-',
+        category: activeCode,
+        isCustom: true,
+        baseCode: 'OFF',
+        activeCode,
+        overtimeType: null,
+        isOvertime: false,
+        isOffMasuk: true,
+        substituteRoleCode: roleInfo.code,
+        substituteRoleLabel: roleInfo.label,
+        readableLabel: buildReadableShiftLabel(activeCode, roleInfo),
+      });
+    }
+  }
+
+  return {
+    ...innerResult,
+    rawValue: fullRawValue,
+    baseCode: 'OFF',
+    isCustom: true,
+    isOffMasuk: true,
+  };
+}
+
 export function parseShiftCell(rawInput, context = null) {
+  const res = parseShiftCellCore(rawInput, context);
+  if (context) {
+    return finalizeParsedShiftResult(res, context);
+  }
+  return evaluateIsGoldShift({ parsed: res })
+    ? { ...res, isGold: true }
+    : res;
+}
+
+function parseShiftCellCore(rawInput, context = null) {
   const rawValue = String(rawInput ?? '').trim();
   if (!rawValue || rawValue === '-' || rawValue === '—') {
     return makeParsedShiftResult({
@@ -710,6 +839,7 @@ export function parseShiftCell(rawInput, context = null) {
       isCustom: true,
       baseCode: 'OFF',
       activeCode: 'OM',
+      isOffMasuk: true,
       readableLabel: 'OFF Masuk',
     });
   }
@@ -722,26 +852,29 @@ export function parseShiftCell(rawInput, context = null) {
       .replace(/\s+/g, ' ')
       .trim();
     if (withoutOm) {
-      const parsedInner = parseShiftCell(withoutOm, context);
-      return {
-        ...parsedInner,
-        rawValue,
-        baseCode: 'OFF',
-        isCustom: true,
-      };
+      return parseOffMasukInner(withoutOm, rawValue, context, personCanonicalKey);
     }
   }
 
-  // P2c. Prefiks O + spasi atau '/' (mis. "O PELATIHAN", "O ARSIP", "O/I DCS 2"), tidak pernah cocok OPNAM/OM/OFF
+  // P2c. Prefiks OFF Masuk: O/<Shift>, O <Shift>, O(<Shift/Role>), serta bentuk menempel OP/OS/OI/OII dengan batas token ketat
+  const oParenMatch = upper.match(/^O\s*\(([^)]+)\)(.*)$/);
+  if (oParenMatch) {
+    const innerJoined = `${oParenMatch[1].trim()} ${(oParenMatch[2] || '').trim()}`.trim();
+    const res = parseOffMasukInner(innerJoined, rawValue, context, personCanonicalKey);
+    if (res) return res;
+  }
+
   const oPrefixMatch = upper.match(/^O(?:\s+|\/)(.+)$/);
   if (oPrefixMatch) {
-    const innerResult = parseShiftCell(oPrefixMatch[1].trim(), context);
-    return {
-      ...innerResult,
-      rawValue,
-      baseCode: 'OFF',
-      isCustom: true,
-    };
+    const res = parseOffMasukInner(oPrefixMatch[1].trim(), rawValue, context, personCanonicalKey);
+    if (res) return res;
+  }
+
+  const oAttachedMatch = upper.match(/^O(II|I|P|S)(?=$|[\s+/*()\-])(.*)$/);
+  if (oAttachedMatch) {
+    const combinedInner = `${oAttachedMatch[1]}${oAttachedMatch[2] || ''}`.trim();
+    const res = parseOffMasukInner(combinedInner, rawValue, context, personCanonicalKey);
+    if (res) return res;
   }
 
   // P2d. OFF + shift/keterangan (tanpa '/'), mis. "OFF KORLAP I", "OFF I", "OFF TRAINING"
@@ -749,12 +882,13 @@ export function parseShiftCell(rawInput, context = null) {
   if (offSpaceMatch) {
     const tailStr = offSpaceMatch[1].trim();
     if (CYAN_REGEX.test(tailStr) || /\(\s*4(?:\s*J(?:AM)?)?/i.test(tailStr) || /(?:^|[\s/(\-])4\s*J(?:AM)?(?:\s|[)\-]|$)/i.test(tailStr)) {
-      const innerResult = parseShiftCell(tailStr, context);
+      const innerResult = parseShiftCellCore(tailStr, context);
       return {
         ...innerResult,
         rawValue,
         baseCode: 'OFF',
         isCustom: true,
+        isOffMasuk: true,
       };
     }
     const unordered = extractRoleAndShiftUnordered(tailStr);
@@ -777,6 +911,7 @@ export function parseShiftCell(rawInput, context = null) {
         activeCode,
         overtimeType: isOt ? activeCode : null,
         isOvertime: isOt,
+        isOffMasuk: true,
         substituteRoleCode: roleInfo.code,
         substituteRoleLabel: roleInfo.label,
         readableLabel: buildReadableShiftLabel(activeCode, roleInfo),
@@ -996,6 +1131,7 @@ export function parseShiftCell(rawInput, context = null) {
         activeCode,
         overtimeType,
         isOvertime,
+        isOffMasuk: leftCode === 'OFF',
         substituteRoleCode: roleInfo.code,
         substituteRoleLabel: roleInfo.label,
         readableLabel: buildReadableShiftLabel(activeCode, roleInfo),
@@ -1876,6 +2012,15 @@ export function getHolidaysForMonth(year, monthIndex, hubData = null) {
   return getHolidaysForYear(year, hubData).filter((h) => h.dateKey.startsWith(prefix));
 }
 
+export function isHolidayDateKey(dateKey, hubData = null) {
+  if (!dateKey || typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return false;
+  }
+  const year = Number(dateKey.slice(0, 4));
+  if (!Number.isFinite(year)) return false;
+  return Boolean(getHolidayMapForYear(year, hubData)[dateKey]);
+}
+
 /* ==========================================================================
    Schedule, Role & Changelog Resolvers
    Prioritas NIK, lalu fallback nama ternormalisasi + period + group + jabatan
@@ -2018,16 +2163,32 @@ export function getChangelogForMonth(person, year, monthIndex, hubData) {
   return cleanAndSortChangelogEntries(matched);
 }
 
-function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assignment = null) {
+function buildDayScheduleDetail(
+  sched,
+  editsForDate,
+  year,
+  monthIndex,
+  day,
+  assignment = null,
+  hubData = null
+) {
+  const dateKey = makeDateKey(year, monthIndex, day);
+  const holidayName = getHolidayMapForYear(year, hubData)[dateKey] || '';
+  const isHoliday = Boolean(holidayName);
+
   if (!sched) {
     return {
       published: false,
+      dateKey,
       code: null,
       rawValue: '',
       description: 'Belum tersedia',
       hours: '-',
       category: 'NONE',
       isCustom: false,
+      isHoliday,
+      holidayName,
+      isGold: false,
       baselineCode: null,
       baselineRaw: '',
       baselineCategory: 'NONE',
@@ -2035,7 +2196,6 @@ function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assi
     };
   }
 
-  const dateKey = makeDateKey(year, monthIndex, day);
   const sheetRaw = sched.days[day - 1] || '';
   const monthEdits = cleanAndSortChangelogEntries(editsForDate);
 
@@ -2046,11 +2206,15 @@ function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assi
     monthEdits.length > 0 ? monthEdits[monthEdits.length - 1].oldRaw : effectiveRaw;
   const parseContext = {
     baselineRaw,
+    isHoliday,
     personRoleCode: assignment?.roleCode || sched.roleCode || '',
     personRoleLabel: assignment?.roleLabel || sched.roleLabel || '',
   };
   const parsed = parseShiftCell(effectiveRaw, parseContext);
-  const parsedBaseline = parseShiftCell(baselineRaw, parseContext);
+  const parsedBaseline = parseShiftCell(baselineRaw, {
+    personRoleCode: parseContext.personRoleCode,
+    personRoleLabel: parseContext.personRoleLabel,
+  });
 
   return {
     published: Boolean(parsed.badge),
@@ -2061,6 +2225,9 @@ function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assi
     hours: parsed.hours,
     category: parsed.category,
     isCustom: parsed.isCustom,
+    isHoliday,
+    holidayName,
+    isGold: Boolean(parsed.isGold),
     baselineCode: parsedBaseline.badge,
     baselineRaw: parsedBaseline.rawValue,
     baselineCategory: parsedBaseline.category,
@@ -2071,14 +2238,14 @@ function buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assi
 export function getDayScheduleDetail(person, year, monthIndex, day, hubData) {
   const sched = getScheduleRecordForMonth(person, year, monthIndex, hubData);
   if (!person || !sched) {
-    return buildDayScheduleDetail(null, [], year, monthIndex, day);
+    return buildDayScheduleDetail(null, [], year, monthIndex, day, null, hubData);
   }
   const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
   const dateKey = makeDateKey(year, monthIndex, day);
   const editsForDate = getChangelogForMonth(person, year, monthIndex, hubData).filter(
     (entry) => entry.dateKey === dateKey
   );
-  return buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assignment);
+  return buildDayScheduleDetail(sched, editsForDate, year, monthIndex, day, assignment, hubData);
 }
 
 export function getMonthScheduleMap(person, year, monthIndex, hubData) {
@@ -2107,7 +2274,8 @@ export function getMonthScheduleMap(person, year, monthIndex, hubData) {
       year,
       monthIndex,
       d,
-      assignment
+      assignment,
+      hubData
     );
   }
   return result;

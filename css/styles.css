@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.0.2)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.1.0)
    ========================================================================== */
 
 :root {
@@ -92,6 +92,10 @@
   --shift-cyan-bg: #cffafe;
   --shift-cyan-text: #155e75;
   --shift-cyan-border: #a5f3fc;
+
+  --shift-gold-bg: #f3d97d;
+  --shift-gold-text: #5c3d00;
+  --shift-gold-border: #c89614;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-lg: 0 20px 44px -12px rgba(15, 23, 42, 0.18);
@@ -191,6 +195,10 @@
   --shift-cyan-bg: #083344;
   --shift-cyan-text: #a5f3fc;
   --shift-cyan-border: rgba(34, 211, 238, 0.58);
+
+  --shift-gold-bg: #3d2b05;
+  --shift-gold-text: #fde68a;
+  --shift-gold-border: rgba(250, 204, 21, 0.72);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
@@ -790,6 +798,11 @@ body.is-history-page .main-content {
   font-weight: 700;
 }
 
+.day-cell:not(.is-adjacent).is-holiday .day-num {
+  color: var(--holiday-text);
+  font-weight: 700;
+}
+
 .day-change-dot {
   width: 7px;
   height: 7px;
@@ -924,6 +937,17 @@ body.is-history-page .main-content {
   background: transparent;
   color: var(--text-muted);
   border: 1px dashed var(--border-subtle);
+}
+
+.shift-pill.is-gold:not(.shift-cat-NONE):not(.shift-cat-OFF):not(.shift-cat-ND):not(.shift-cat-CYAN):not(.shift-cat-SAKIT) {
+  --pill-bg: var(--shift-gold-bg);
+  background: var(--pill-bg);
+  color: var(--shift-gold-text);
+  border-color: var(--shift-gold-border);
+}
+
+[data-theme='dark'] .shift-pill.is-gold:not(.shift-cat-NONE):not(.shift-cat-OFF):not(.shift-cat-ND):not(.shift-cat-CYAN):not(.shift-cat-SAKIT) {
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.2);
 }
 
 .cache-status-strip {

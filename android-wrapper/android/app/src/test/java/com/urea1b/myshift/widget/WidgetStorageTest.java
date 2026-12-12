@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -111,6 +113,81 @@ public class WidgetStorageTest {
         WidgetShiftParser.ParsedShift diffRole = WidgetShiftParser.parseCell("I(KORLAP)", "OFF", "DCS 1");
         assertEquals("I*", diffRole.code);
         assertEquals("I", diffRole.category);
+        assertTrue(diffRole.isGold);
+    }
+
+    @Test
+    public void v110Rules_handleOffMasukIsGoldAndHolidays() throws Exception {
+        // OFF Masuk variants -> working shift + isGold=true
+        for (String code : Arrays.asList("O/P", "OP", "OS", "OI", "OII", "O P", "O(P)", "O(4P)", "O(KORLAP)", "OM I", "OFF KORLAP I", "OFF/I DCS 2")) {
+            WidgetShiftParser.ParsedShift parsed = WidgetShiftParser.parseCell(code, "", "OP 1", false);
+            assertTrue("Expected working category for " + code, WidgetShiftParser.isWorkingShiftCategory(parsed.category));
+            assertTrue("Expected isGold=true for " + code, parsed.isGold);
+        }
+
+        // Exclusions -> isGold=false even on holiday or OFF baseline
+        assertFalse(WidgetShiftParser.parseCell("OFF", "OFF", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("ND", "OFF", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("TRAINING", "OFF", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("SAKIT", "OFF", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("ARSIP", "OFF", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("OM", "OFF", "OP 1", true).isGold);
+
+        // Regular shift on holiday vs non-holiday
+        assertTrue(WidgetShiftParser.parseCell("P", "P", "OP 1", true).isGold);
+        assertFalse(WidgetShiftParser.parseCell("P", "P", "OP 1", false).isGold);
+
+        // Baseline OFF -> P must trigger isGold=true
+        assertTrue(WidgetShiftParser.parseCell("P", "OFF", "OP 1", false).isGold);
+
+        // Holidays storage & Cuti Bersama exclusion in GAS payload
+        JSONObject payload = new JSONObject();
+        JSONArray holidays = new JSONArray();
+        holidays.put(new JSONObject().put("dateKey", "2027-01-01").put("name", "Tahun Baru 2027"));
+        holidays.put(new JSONObject().put("dateKey", "2027-01-02").put("name", "Cuti Bersama Tahun Baru"));
+        payload.put("holidays", holidays);
+
+        JSONArray roles = new JSONArray();
+        roles.put(new JSONObject().put("period", "2027-01").put("nik", "2170057").put("group", "C").put("roleCode", "LAP 1"));
+        payload.put("roles", roles);
+
+        JSONArray days = new JSONArray();
+        days.put("P");    // Day 1: holiday -> gold=true
+        days.put("OFF");  // Day 2: OFF on non-holiday -> gold=false
+        days.put("O(4P)"); // Day 3: OFF Masuk -> gold=true
+        for (int d = 4; d <= 31; d++) {
+            days.put("P");
+        }
+        JSONArray schedules = new JSONArray();
+        schedules.put(new JSONObject().put("period", "2027-01").put("nik", "2170057").put("group", "C").put("roleCode", "LAP 1").put("days", days));
+        payload.put("schedules", schedules);
+
+        JSONArray logs = new JSONArray();
+        logs.put(new JSONObject().put("nik", "2170057").put("dateKey", "2027-01-05").put("oldCode", "P").put("newCode", "S").put("editedAt", "01/01/2027 08:00 WIB"));
+        logs.put(new JSONObject().put("nik", "2170057").put("dateKey", "2027-01-05").put("oldCode", "S").put("newCode", "M").put("editedAt", "02/01/2027 09:00 WIB"));
+        payload.put("logs", logs);
+
+        WidgetStorage.setActiveProfile(testContext, "2170057", "M. Aulia Fikri", "C", "Op. Lap. 1");
+        // Only the older edit is in readKeys; the newer edit on 2027-01-05 must keep dateKey unread
+        WidgetStorage.setReadKeys(testContext, new HashSet<>(Arrays.asList("2170057|2027-01-05|P|S|01/01/2027 08:00")));
+        WidgetStorage.applyGasHubPayload(testContext, payload);
+
+        Set<String> storedHolidays = WidgetStorage.getHolidayDateSet(testContext);
+        assertTrue(storedHolidays.contains("2027-01-01"));
+        assertFalse(storedHolidays.contains("2027-01-02"));
+
+        Set<String> unreadDates = WidgetStorage.getUnreadDates(testContext);
+        assertTrue(unreadDates.contains("2027-01-05"));
+        assertEquals(1, unreadDates.size());
+
+        JSONObject snap = WidgetStorage.getPeriodSnapshot(testContext, "2027-01");
+        JSONArray snapDays = snap.getJSONArray("days");
+        assertTrue(snapDays.getJSONObject(0).getBoolean("holiday"));
+        assertTrue(snapDays.getJSONObject(0).getBoolean("gold"));
+        assertFalse(snapDays.getJSONObject(1).getBoolean("holiday"));
+        assertFalse(snapDays.getJSONObject(1).getBoolean("gold"));
+        assertFalse(snapDays.getJSONObject(2).getBoolean("holiday"));
+        assertTrue(snapDays.getJSONObject(2).getBoolean("gold"));
     }
 
     private static final class FakeSharedPreferences implements SharedPreferences {

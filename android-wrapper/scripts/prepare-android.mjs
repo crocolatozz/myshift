@@ -56,6 +56,8 @@ const CUSTOM_FILES = [
   'app/src/main/res/drawable/widget_pill_nd_light.xml',
   'app/src/main/res/drawable/widget_pill_cyan_dark.xml',
   'app/src/main/res/drawable/widget_pill_cyan_light.xml',
+  'app/src/main/res/drawable/widget_pill_gold_dark.xml',
+  'app/src/main/res/drawable/widget_pill_gold_light.xml',
   'app/src/main/res/drawable/widget_pill_none_dark.xml',
   'app/src/main/res/drawable/widget_pill_none_light.xml',
   'app/src/main/res/values/colors.xml',

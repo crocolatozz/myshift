@@ -1,5 +1,5 @@
 /**
- * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v1.0.2)
+ * myShift — Firebase Cloud Messaging (FCM), Active NIK Target & Changelog Read-State Sync (v1.1.0)
  * Mengelola izin notifikasi PWA & Capacitor Android PushNotifications, pengambilan
  * token FCM perangkat, pengikatan target fcm_targets/{nik}_{deviceKey} ke Firestore,
  * pemutusan & pembersihan aman target NIK lama & legacy dev_* per deviceKey,
@@ -15,7 +15,8 @@ import {
   isFirebaseConfigured,
 } from './firebase-config.js';
 
-const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v1_0_2';
+const DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v1_1_0';
+const LEGACY_DEVICE_KEY_STORAGE_V102 = 'myshift_urea1b_device_id_v1_0_2';
 const LEGACY_DEVICE_KEY_STORAGE_V101 = 'myshift_urea1b_device_id_v1_0_1';
 const LEGACY_DEVICE_KEY_STORAGE_V100 = 'myshift_urea1b_device_id_v1_0_0';
 const LEGACY_DEVICE_KEY_STORAGE_V88 = 'myshift_urea1b_device_id_v0_8_8';
@@ -40,7 +41,8 @@ const LEGACY_DEVICE_KEY_STORAGE_V71 = 'myshift_urea1b_device_id_v0_7_1';
 const LEGACY_DEVICE_KEY_STORAGE_V70 = 'myshift_urea1b_device_id_v0_7_0';
 const LEGACY_DEVICE_KEY_STORAGE = 'myshift_urea1b_device_id_v0_6_0';
 const LEGACY_DEVICE_KEY_STORAGE_V5 = 'myshift_urea1b_device_id_v0_5_0';
-const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v1_0_2';
+const MIGRATED_DEVICE_KEY_STORAGE = 'myshift_urea1b_migrated_device_id_v1_1_0';
+const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V102 = 'myshift_urea1b_migrated_device_id_v1_0_2';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V101 = 'myshift_urea1b_migrated_device_id_v1_0_1';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V100 = 'myshift_urea1b_migrated_device_id_v1_0_0';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88 = 'myshift_urea1b_migrated_device_id_v0_8_8';
@@ -52,7 +54,8 @@ const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V83 = 'myshift_urea1b_migrated_device_i
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V82 = 'myshift_urea1b_migrated_device_id_v0_8_2';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V81 = 'myshift_urea1b_migrated_device_id_v0_8_1';
 const LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V80 = 'myshift_urea1b_migrated_device_id_v0_8_0';
-const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v1_0_2';
+const FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v1_1_0';
+const LEGACY_FCM_SYNC_STORAGE_V102 = 'myshift_urea1b_fcm_sync_v1_0_2';
 const LEGACY_FCM_SYNC_STORAGE_V101 = 'myshift_urea1b_fcm_sync_v1_0_1';
 const LEGACY_FCM_SYNC_STORAGE_V100 = 'myshift_urea1b_fcm_sync_v1_0_0';
 const LEGACY_FCM_SYNC_STORAGE_V88 = 'myshift_urea1b_fcm_sync_v0_8_8';
@@ -77,7 +80,8 @@ const LEGACY_FCM_SYNC_STORAGE_V71 = 'myshift_urea1b_fcm_sync_v0_7_1';
 const LEGACY_FCM_SYNC_STORAGE_V70 = 'myshift_urea1b_fcm_sync_v0_7_0';
 const LEGACY_FCM_SYNC_STORAGE = 'myshift_urea1b_fcm_sync_v0_6_0';
 const LEGACY_FCM_SYNC_STORAGE_V5 = 'myshift_urea1b_fcm_sync_v0_5_0';
-const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v1_0_2';
+const NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v1_1_0';
+const LEGACY_NATIVE_TOKEN_STORAGE_V102 = 'myshift_urea1b_native_fcm_token_v1_0_2';
 const LEGACY_NATIVE_TOKEN_STORAGE_V101 = 'myshift_urea1b_native_fcm_token_v1_0_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V100 = 'myshift_urea1b_native_fcm_token_v1_0_0';
 const LEGACY_NATIVE_TOKEN_STORAGE_V88 = 'myshift_urea1b_native_fcm_token_v0_8_8';
@@ -101,7 +105,8 @@ const LEGACY_NATIVE_TOKEN_STORAGE_V72 = 'myshift_urea1b_native_fcm_token_v0_7_2'
 const LEGACY_NATIVE_TOKEN_STORAGE_V71 = 'myshift_urea1b_native_fcm_token_v0_7_1';
 const LEGACY_NATIVE_TOKEN_STORAGE_V70 = 'myshift_urea1b_native_fcm_token_v0_7_0';
 const LEGACY_NATIVE_TOKEN_STORAGE = 'myshift_urea1b_native_fcm_token_v0_6_0';
-const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v1_0_2';
+const READ_SYNC_QUEUE_STORAGE = 'myshift_urea1b_read_sync_queue_v1_1_0';
+const LEGACY_READ_SYNC_QUEUE_STORAGE_V102 = 'myshift_urea1b_read_sync_queue_v1_0_2';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V101 = 'myshift_urea1b_read_sync_queue_v1_0_1';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V100 = 'myshift_urea1b_read_sync_queue_v1_0_0';
 const LEGACY_READ_SYNC_QUEUE_STORAGE_V88 = 'myshift_urea1b_read_sync_queue_v0_8_8';
@@ -133,7 +138,7 @@ let retryTimerId = null;
 let isReconciling = false;
 let hasQueuedReconcile = false;
 let lifecycleListenersBound = false;
-let latestAppVersion = 'v1.0.2';
+let latestAppVersion = 'v1.1.0';
 let latestStandaloneFlag = false;
 let cachedNativePermission = 'default';
 let pendingNativeTokenResolve = null;
@@ -244,6 +249,7 @@ function readLegacyMigratedDeviceKey() {
   try {
     return String(
       window.localStorage.getItem(MIGRATED_DEVICE_KEY_STORAGE) ||
+        window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V102) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V101) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V100) ||
         window.localStorage.getItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88) ||
@@ -266,6 +272,7 @@ function clearLegacyMigratedDeviceKey() {
   if (!hasStorage()) return;
   try {
     window.localStorage.removeItem(MIGRATED_DEVICE_KEY_STORAGE);
+    window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V102);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V101);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V100);
     window.localStorage.removeItem(LEGACY_MIGRATED_DEVICE_KEY_STORAGE_V88);
@@ -294,6 +301,7 @@ export function getOrCreateDeviceKey() {
 
     const legacy =
       current ||
+      window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V102) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V101) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V100) ||
       window.localStorage.getItem(LEGACY_DEVICE_KEY_STORAGE_V88) ||
@@ -347,6 +355,7 @@ function getStoredNativeToken() {
   try {
     return String(
       window.localStorage.getItem(NATIVE_TOKEN_STORAGE) ||
+        window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V102) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V101) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V100) ||
         window.localStorage.getItem(LEGACY_NATIVE_TOKEN_STORAGE_V88) ||
@@ -443,6 +452,7 @@ export function loadFcmSyncRecord() {
   try {
     const raw =
       window.localStorage.getItem(FCM_SYNC_STORAGE) ||
+      window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V102) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V101) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V100) ||
       window.localStorage.getItem(LEGACY_FCM_SYNC_STORAGE_V88) ||
@@ -559,7 +569,7 @@ export function buildFcmTargetPayload({
   token,
   enabled = true,
   platform = 'pwa',
-  appVersion = 'v1.0.2',
+  appVersion = 'v1.1.0',
   now = new Date(),
 }) {
   const isEnabled = Boolean(enabled);
@@ -569,7 +579,7 @@ export function buildFcmTargetPayload({
     token: isEnabled ? String(token || '').trim() : '',
     enabled: isEnabled,
     platform: String(platform || 'pwa'),
-    appVersion: String(appVersion || 'v1.0.2'),
+    appVersion: String(appVersion || 'v1.1.0'),
     updatedAt: now.toISOString(),
     updatedAtWIB: formatUpdatedAtWib(now),
   };
@@ -747,6 +757,7 @@ function loadPendingReadSyncQueue() {
   try {
     const raw =
       window.localStorage.getItem(READ_SYNC_QUEUE_STORAGE) ||
+      window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V102) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V101) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V100) ||
       window.localStorage.getItem(LEGACY_READ_SYNC_QUEUE_STORAGE_V88) ||
@@ -786,6 +797,7 @@ function savePendingReadSyncQueue(queueObj) {
       window.localStorage.setItem(READ_SYNC_QUEUE_STORAGE, JSON.stringify(queueObj));
     }
     for (const legacyKey of [
+      LEGACY_READ_SYNC_QUEUE_STORAGE_V102,
       LEGACY_READ_SYNC_QUEUE_STORAGE_V101,
       LEGACY_READ_SYNC_QUEUE_STORAGE_V100,
       LEGACY_READ_SYNC_QUEUE_STORAGE_V88,
@@ -1017,7 +1029,7 @@ export async function flushPendingChangelogReadSync() {
           }
           const mergedBounded = Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK);
           const nowIso = new Date().toISOString();
-          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v1.0.2');
+          const syncVersion = String(item?.version || item?.appVersion || latestAppVersion || 'v1.1.0');
 
           await setDoc(
             docRef,
@@ -1056,7 +1068,7 @@ export async function flushPendingChangelogReadSync() {
 export function queueSyncChangelogReadState(
   nik,
   readChangeKeysMap,
-  appVersion = 'v1.0.2',
+  appVersion = 'v1.1.0',
   options = {}
 ) {
   const cleanNik = String(nik || '').trim();
@@ -1076,7 +1088,7 @@ export function queueSyncChangelogReadState(
   const mergedSet = new Set([...existingKeys, ...nikKeys]);
   queue[cleanNik] = {
     keys: Array.from(mergedSet).slice(-READ_SYNC_MAX_KEYS_PER_NIK),
-    version: String(appVersion || latestAppVersion || 'v1.0.2'),
+    version: String(appVersion || latestAppVersion || 'v1.1.0'),
     queuedAt: Date.now(),
   };
   savePendingReadSyncQueue(queue);
@@ -1739,10 +1751,10 @@ export async function syncFcmTarget({
   enabled = false,
   nik = '',
   previousNik = '',
-  appVersion = 'v1.0.2',
+  appVersion = 'v1.1.0',
   isStandalone = false,
 } = {}) {
-  latestAppVersion = String(appVersion || 'v1.0.2');
+  latestAppVersion = String(appVersion || 'v1.1.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   const cleanNik = String(nik || '').trim();
@@ -1836,7 +1848,7 @@ export function initFcmService({
   onForegroundMessage = null,
   onNotificationAction = null,
   onReadStateResync = null,
-  appVersion = 'v1.0.2',
+  appVersion = 'v1.1.0',
   isStandalone = false,
 } = {}) {
   foregroundHandler = typeof onForegroundMessage === 'function' ? onForegroundMessage : null;
@@ -1845,7 +1857,7 @@ export function initFcmService({
   if (typeof onReadStateResync === 'function') {
     readStateResyncCallback = onReadStateResync;
   }
-  latestAppVersion = String(appVersion || 'v1.0.2');
+  latestAppVersion = String(appVersion || 'v1.1.0');
   latestStandaloneFlag = Boolean(isStandalone || isNativeCapacitorAndroid());
 
   if (!lifecycleListenersBound && typeof window !== 'undefined') {
