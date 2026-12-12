@@ -1,0 +1,16 @@
+{
+  "versionCode": 24,
+  "versionName": "1.0.2",
+  "webVersion": "v1.0.2",
+  "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
+  "mandatory": false,
+  "releaseNotes": [
+    "Normalisasi 8 kunci posisi jabatan kanonik per NIK dan periode bulan/tahun",
+    "Pembaruan parser shift terpusat (CUTI/CUBES, SAKIT/OPNAM kategori merah, OM, prefix O, WORKSHOP/DISPEN/SPKG/PUK/PATIGENI cyan, pola 4 jam, dan perbandingan role bulanan)",
+    "Penyesuaian palet merah SAKIT pada PWA dan widget Android",
+    "Penambahan JUnit test WidgetStorageTest dan ekspansi parity test parser"
+  ],
+  "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "updatedAt": "2026-12-12T07:25:23.893Z"
+}

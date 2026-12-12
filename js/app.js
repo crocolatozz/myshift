@@ -1,0 +1,4466 @@
+/**
+ * myShift — Schedule Shift Urea 1B
+ * Main Application Controller (Pure Vanilla ES Module, v1.1.0)
+ */
+
+import {
+  APP_VERSION,
+  GAS_ENDPOINT_URL,
+  MAX_PICKER_YEAR,
+  MIN_MONTH,
+  MIN_YEAR,
+  MONTH_UPPER_FULL_ID,
+  MONTH_UPPER_SHORT_ID,
+  SHIFT_GROUPS,
+  WEEKDAYS_SHORT_ID,
+  buildChangelogEntryDedupKey,
+  detectPersonScheduleChanges,
+  formatCleanShiftDescription,
+  formatDateDDMMYYYY,
+  formatDateShortUpper,
+  formatMonthPickerLabel,
+  formatShiftChangeNotificationCopy,
+  getActiveAssignmentForMonth,
+  getChangelogForMonth,
+  getDayOfWeekIndex,
+  getDayScheduleDetail,
+  getDaysInMonth,
+  getHolidayMapForYear,
+  getHolidaysForMonth,
+  getHolidaysForYear,
+  getMonthScheduleMap,
+  getPersonnelByNik,
+  getRealCurrentContext,
+  getRealWibNow,
+  getShiftCategoryClass,
+  getTomorrowWibDateKey,
+  getYearlyDayShiftCode,
+  isMonthPublished,
+  makeDateKey,
+  makeMonthKey,
+  normalizeHubData,
+  parseDateKey,
+} from './data.js';
+import { getRoleIconName, iconSvg } from './icons.js';
+import {
+  clearWebScheduleNotifications,
+  fetchChangelogReadStateFromFirestore,
+  flushPendingChangelogReadSync,
+  getOrCreateDeviceKey,
+  getPendingReadKeysForNik,
+  getWebPushSupportStatus,
+  initFcmService,
+  postActiveNikToServiceWorker,
+  queueSyncChangelogReadState,
+  refreshNativePushPermissionStatus,
+  requestPushPermissionSafely,
+  subscribeChangelogReadState,
+  syncFcmTarget,
+  unsubscribeChangelogReadState,
+} from './fcm-service.js';
+import {
+  getNativeLocalNotificationPermissionStatus,
+  hasH1ReminderFired,
+  initLocalShiftNotificationTapHandler,
+  isNativeAndroidApp,
+  markH1ReminderFired,
+  requestLocalNotificationPermissionIfNative,
+  rescheduleLocalShiftNotifications,
+  showNativeImmediateNotification,
+} from './local-shift-notifier.js';
+import {
+  applyThemeAttributes,
+  areDatesRecentlySuppressedFromTap,
+  hasNotificationDedupKey,
+  isDateChangesUnread,
+  loadAppState,
+  loadGasCache,
+  makeReadKey,
+  recordNotificationDedupKey,
+  recordTappedNotificationDates,
+  sanitizeGroup,
+  saveAppState,
+  saveGasCache,
+} from './state.js';
+
+const SYNC_TIMEOUT_MS = 15000;
+const SYNC_COOLDOWN_MS = 5000;
+const RESUME_GAS_REFRESH_MIN_MS = 60000;
+const WIDGET_REFRESH_DEBOUNCE_MS = 320;
+const WIDGET_REFRESH_MIN_INTERVAL_MS = 850;
+const GITHUB_RELEASES_LATEST_API_URL =
+  'https://api.github.com/repos/crocolatozz/myshift/releases/latest';
+const GITHUB_RELEASES_PAGE_URL =
+  'https://github.com/crocolatozz/myshift/releases';
+const GITHUB_LATEST_APK_URL =
+  'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
+
+let hubData = loadGasCache();
+let state = loadAppState(hubData);
+let isSyncing = false;
+let isPtrSyncing = false;
+let isUsingCacheFallback = hubData.sourceMode !== 'live';
+let lastSyncCompletedAt = 0;
+let lastResumeSyncAttemptAt = 0;
+let activeModal = null; // { type: 'monthPicker' | 'dayDetail' | 'switchPerson' | 'apkUpdate', payload?: any }
+let setupStep = 1; // 1 | 2 | 3 | 4
+let onboardingSearch = '';
+let onboardingSelectedNik = state.setupCompleted
+  ? state.lockedNik || hubData.personnel[0]?.nik || ''
+  : '';
+let modalSearchQuery = '';
+let monthPickerYear = state.viewYear;
+let toastTimer = null;
+let splashDismissed = false;
+let lastHandledPushStamp = { sig: '', at: 0 };
+let lastHandledNotifTap = { sig: '', at: 0 };
+let pendingNotificationTarget = null;
+let pendingToastTarget = null;
+let activeSyncPromise = null;
+let cachedNativePermissionStatus = 'default';
+let androidDiagnostics = null;
+let nativeApkInfo = null;
+let isCheckingApkUpdate = false;
+let apkCheckDotTimer = null;
+let apkCheckDotCount = 1;
+let apkUpdateInfo = null;
+let apkUpdateDismissedVersionCode = '';
+let apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+let lastApkCheckAt = 0;
+let nativePluginListenersBound = false;
+let isModalBackgroundSyncing = false;
+let notifTapSyncSeq = 0;
+let readStateSyncSeq = 0;
+let widgetRefreshDebounceTimer = null;
+let lastWidgetRefreshSentAt = 0;
+
+const appEl = document.getElementById('app');
+const bottomNavRootEl = document.getElementById('bottom-nav-root');
+const modalRootEl = document.getElementById('modal-root');
+const toastRootEl = document.getElementById('toast-root');
+
+/* ==========================================================================
+   PWA Standalone Detection & Platform Helpers
+   ========================================================================== */
+
+function isStandalonePwa() {
+  try {
+    if (isNativeAndroidApp()) return true;
+    const mqlStandalone =
+      window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    const navStandalone = window.navigator && window.navigator.standalone === true;
+    return Boolean(mqlStandalone || navStandalone);
+  } catch {
+    return false;
+  }
+}
+
+/* ==========================================================================
+   Helpers & Security Escaping
+   ========================================================================== */
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getRealTodayKey() {
+  return getRealWibNow().dateKey;
+}
+
+function renderShiftPill(badge, category, extraClass = '') {
+  if (!badge) {
+    return `<span class="shift-pill shift-cat-NONE ${extraClass}">—</span>`;
+  }
+  const catCls = getShiftCategoryClass(category || badge);
+  const isLong = badge.length > 4 && !extraClass.includes('is-compact') ? 'is-long' : '';
+  return `<span class="shift-pill ${catCls} ${extraClass} ${isLong}">${escapeHtml(badge)}</span>`;
+}
+
+function updateState(patch, shouldRender = true) {
+  const leavingSettings =
+    (patch &&
+      Object.prototype.hasOwnProperty.call(patch, 'activeTab') &&
+      patch.activeTab !== 'settings') ||
+    (patch && patch.setupCompleted === false);
+  if (leavingSettings && isCheckingApkUpdate) {
+    stopApkUpdateCheckUi(false);
+  }
+  state = { ...state, ...patch };
+  saveAppState(state);
+  applyThemeAttributes(state);
+  if (patch && Object.prototype.hasOwnProperty.call(patch, 'themeMode')) {
+    syncNativeThemeModeToWidget(state.themeMode);
+  }
+  if (
+    patch &&
+    (Object.prototype.hasOwnProperty.call(patch, 'lockedNik') ||
+      Object.prototype.hasOwnProperty.call(patch, 'setupCompleted') ||
+      Object.prototype.hasOwnProperty.call(patch, 'readChangeKeys') ||
+      Object.prototype.hasOwnProperty.call(patch, 'readEditsByDate'))
+  ) {
+    syncNativeWidgetSnapshot();
+    scheduleNativeWidgetRefresh('state-update');
+  }
+  if (shouldRender) render();
+}
+
+function getHubDataSignature(data) {
+  return JSON.stringify({
+    roles: data?.roles || [],
+    schedules: data?.schedules || [],
+    logs: data?.logs || [],
+    holidays: data?.holidays || [],
+  });
+}
+
+function hasUnreadChangesInMonth(person, year, monthIndex) {
+  if (!person || !isMonthPublished(year, monthIndex, hubData)) return false;
+  const allEdits = getChangelogForMonth(person, year, monthIndex, hubData);
+  const editsByDate = {};
+  for (const e of allEdits) {
+    if (!editsByDate[e.dateKey]) editsByDate[e.dateKey] = [];
+    editsByDate[e.dateKey].push(e);
+  }
+  return Object.entries(editsByDate).some(([dateKey, edits]) =>
+    isDateChangesUnread(state, person.nik, dateKey, edits)
+  );
+}
+
+function hasAnyUnreadScheduleChanges(person) {
+  if (!person || !hubData) return true;
+  const periods = Array.isArray(hubData.publishedPeriods) ? hubData.publishedPeriods : [];
+  for (const period of periods) {
+    if (!/^\d{4}-\d{2}$/.test(period)) continue;
+    const [yStr, mStr] = period.split('-');
+    const year = Number(yStr);
+    const monthIndex = Number(mStr) - 1;
+    if (!Number.isFinite(year) || !Number.isFinite(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+      continue;
+    }
+    if (hasUnreadChangesInMonth(person, year, monthIndex)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function clearScheduleNotificationsIfAllRead(person, { allowBaseline = false, dateKey = '' } = {}) {
+  try {
+    if (!state.setupCompleted || !state.lockedNik || !person) return;
+    if (String(person.nik || '').trim() !== String(state.lockedNik || '').trim()) return;
+    if (!allowBaseline && (!hubData || hubData.sourceMode === 'baseline')) return;
+    if (hasAnyUnreadScheduleChanges(person)) return;
+
+    if (isNativeAndroidApp()) {
+      const nativePlugin = getMyShiftNativePlugin();
+      if (nativePlugin && typeof nativePlugin.clearScheduleNotifications === 'function') {
+        nativePlugin.clearScheduleNotifications().catch(() => {});
+      }
+      return;
+    }
+
+    clearWebScheduleNotifications({ nik: person.nik, dateKey }).catch(() => {});
+  } catch {
+    // Abaikan error pembersihan notifikasi latar belakang
+  }
+}
+
+function mergeRemoteReadKeys(targetNik, remoteKeys) {
+  const cleanNik = String(targetNik || '').trim();
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return false;
+  }
+  if (!Array.isArray(remoteKeys) || remoteKeys.length === 0) return false;
+
+  const currentMap =
+    state.readChangeKeys && typeof state.readChangeKeys === 'object'
+      ? state.readChangeKeys
+      : {};
+  const nikPrefix = `${cleanNik}|`;
+  let added = false;
+  const merged = { ...currentMap };
+  for (const rawKey of remoteKeys) {
+    const k = String(rawKey || '').trim();
+    if (!k) continue;
+    if (k.includes('|') && !k.startsWith(nikPrefix)) continue;
+    if (!merged[k]) {
+      merged[k] = true;
+      added = true;
+    }
+  }
+  if (added) {
+    updateState({ readChangeKeys: merged }, true);
+    const person = getPersonnelByNik(cleanNik, hubData);
+    clearScheduleNotificationsIfAllRead(person);
+  }
+  return added;
+}
+
+function hydrateReadStateFromFirestore(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return Promise.resolve(false);
+  }
+  const mySeq = ++readStateSyncSeq;
+  return fetchChangelogReadStateFromFirestore(cleanNik)
+    .then((res) => {
+      if (mySeq !== readStateSyncSeq) return false;
+      if (!state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) return false;
+      const remoteKeys = Array.isArray(res) ? res : res?.keys;
+      const pendingLocalKeys = getPendingReadKeysForNik(cleanNik);
+      const unionKeys = [
+        ...(Array.isArray(remoteKeys) ? remoteKeys : []),
+        ...pendingLocalKeys,
+      ];
+      const mergedAdded = mergeRemoteReadKeys(cleanNik, unionKeys);
+
+      // Pastikan key lokal yang belum tersinkron ke Firestore ikut terkirim ulang
+      const remoteSet = new Set(Array.isArray(remoteKeys) ? remoteKeys : []);
+      const nikPrefix = `${cleanNik}|`;
+      const hasUnsyncedLocalKeys = Object.entries(state.readChangeKeys || {}).some(
+        ([k, v]) => Boolean(v) && (k.startsWith(nikPrefix) || !k.includes('|')) && !remoteSet.has(k)
+      );
+      if (hasUnsyncedLocalKeys) {
+        queueSyncChangelogReadState(cleanNik, state.readChangeKeys, APP_VERSION, {
+          immediate: true,
+        }).catch(() => {});
+      }
+
+      const person = getPersonnelByNik(cleanNik, hubData);
+      clearScheduleNotificationsIfAllRead(person);
+      return mergedAdded;
+    })
+    .catch((err) => {
+      console.error('[myShift Sync] Gagal hidrasi status baca dari Firestore:', err?.message || err);
+      return false;
+    });
+}
+
+async function syncReadStateWithScheduleRefresh(nik) {
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik || !state.setupCompleted || cleanNik !== String(state.lockedNik || '').trim()) {
+    return false;
+  }
+  await flushPendingChangelogReadSync().catch(() => {});
+  return hydrateReadStateFromFirestore(cleanNik);
+}
+
+/* ==========================================================================
+   Notification API & Safe H-1 / Change Alert Helpers
+   ========================================================================== */
+
+async function refreshNativePermissionCache() {
+  if (!isNativeAndroidApp()) return getWebPushSupportStatus().permission;
+  const [localPerm, pushPerm] = await Promise.all([
+    getNativeLocalNotificationPermissionStatus().catch(() => null),
+    refreshNativePushPermissionStatus().catch(() => null),
+  ]);
+  const nextPerm =
+    localPerm === 'granted' || pushPerm === 'granted'
+      ? 'granted'
+      : localPerm === 'denied' || pushPerm === 'denied'
+        ? 'denied'
+        : localPerm || pushPerm || 'default';
+  if (nextPerm !== cachedNativePermissionStatus) {
+    cachedNativePermissionStatus = nextPerm;
+    render();
+  }
+  return cachedNativePermissionStatus;
+}
+
+function getNotificationPermissionStatus() {
+  if (isNativeAndroidApp()) {
+    return cachedNativePermissionStatus;
+  }
+  return getWebPushSupportStatus().permission;
+}
+
+function getNotificationStatusLabel(status) {
+  switch (status) {
+    case 'granted':
+      return 'Diizinkan';
+    case 'denied':
+      return 'Diblokir';
+    case 'default':
+      return 'Belum Diizinkan';
+    default:
+      return 'Tidak Didukung';
+  }
+}
+
+function syncPushTargetFromState(previousNik = '') {
+  const shouldEnable = Boolean(
+    isStandalonePwa() &&
+      state.setupCompleted &&
+      state.lockedNik &&
+      state.notifyOnScheduleChange
+  );
+  syncFcmTarget({
+    enabled: shouldEnable,
+    nik: state.lockedNik || '',
+    previousNik: String(previousNik || '').trim(),
+    appVersion: APP_VERSION,
+    isStandalone: isStandalonePwa(),
+  }).catch(() => {});
+}
+
+function activateProfileRealtimeAndPush(activeNik, previousNik = '') {
+  const cleanNik = String(activeNik || '').trim();
+  if (!cleanNik) {
+    unsubscribeChangelogReadState();
+    postActiveNikToServiceWorker('');
+    syncPushTargetFromState(previousNik);
+    return;
+  }
+  syncPushTargetFromState(previousNik);
+  subscribeChangelogReadState(
+    cleanNik,
+    (res) => {
+      if (res && Array.isArray(res.keys)) {
+        mergeRemoteReadKeys(res.nik, res.keys);
+      }
+    },
+    () => {
+      if (state.setupCompleted && state.lockedNik) {
+        hydrateReadStateFromFirestore(state.lockedNik);
+      }
+    }
+  ).catch((err) => {
+    console.error('[myShift Sync] Gagal subscribe status baca:', err?.message || err);
+  });
+  hydrateReadStateFromFirestore(cleanNik);
+  flushPendingChangelogReadSync().catch((err) => {
+    console.error('[myShift Sync] Gagal flush antrean status baca:', err?.message || err);
+  });
+}
+
+function syncLocalShiftReminders() {
+  if (!isStandalonePwa() || !state.setupCompleted || !state.lockedNik) {
+    rescheduleLocalShiftNotifications({ person: null, hubData: null, enabled: false }).catch(
+      () => {}
+    );
+    return;
+  }
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  rescheduleLocalShiftNotifications({
+    person,
+    hubData,
+    enabled: Boolean(state.notifyHMinus1),
+  }).catch(() => {});
+}
+
+async function requestNotificationPermissionSafely() {
+  if (!isNativeAndroidApp() && (typeof window === 'undefined' || !('Notification' in window))) {
+    showToast('warning', 'Perangkat atau aplikasi ini belum mendukung notifikasi.');
+    return 'unsupported';
+  }
+  try {
+    let result = 'default';
+    if (isNativeAndroidApp()) {
+      const localPerm = await requestLocalNotificationPermissionIfNative();
+      const pushPerm = await requestPushPermissionSafely();
+      result =
+        localPerm === 'granted' || pushPerm === 'granted'
+          ? 'granted'
+          : localPerm === 'denied' || pushPerm === 'denied'
+            ? 'denied'
+            : localPerm || pushPerm || 'default';
+      cachedNativePermissionStatus = result;
+    } else {
+      result = await requestPushPermissionSafely();
+    }
+
+    if (result === 'granted') {
+      showToast('success', 'Izin notifikasi berhasil diaktifkan.');
+      showSystemNotification(
+        'myShift Aktif',
+        'Info perubahan jadwal dan pengingat shift siap digunakan.'
+      );
+      if (state.setupCompleted) {
+        syncPushTargetFromState();
+        syncLocalShiftReminders();
+      }
+    } else if (result === 'denied') {
+      showToast('warning', 'Izin notifikasi ditolak. Aktifkan melalui setelan aplikasi atau HP.');
+      if (state.setupCompleted) {
+        syncPushTargetFromState();
+      }
+    } else {
+      showToast('info', 'Permintaan izin notifikasi belum disetujui.');
+    }
+    render();
+    return result;
+  } catch {
+    showToast('warning', 'Izin notifikasi tidak dapat diminta saat ini.');
+    render();
+    return getNotificationPermissionStatus();
+  }
+}
+
+function getMyShiftNativePlugin() {
+  if (!isNativeAndroidApp()) return null;
+  return window.Capacitor?.Plugins?.MyShiftNative || null;
+}
+
+function syncNativeThemeModeToWidget(themeMode) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin || typeof nativePlugin.setNativeThemeMode !== 'function') return;
+    const mode =
+      themeMode === 'dark' || themeMode === 'light' || themeMode === 'auto' ? themeMode : 'auto';
+    nativePlugin.setNativeThemeMode({ themeMode: mode }).catch(() => {});
+  } catch {
+    // Abaikan jika bridge widget native tidak tersedia
+  }
+}
+
+function syncNativeWidgetSnapshot(personOverride = null) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin || typeof nativePlugin.syncWidgetState !== 'function') return;
+
+    const themeMode =
+      state.themeMode === 'dark' || state.themeMode === 'light' || state.themeMode === 'auto'
+        ? state.themeMode
+        : 'auto';
+
+    const holidayPayload = [];
+    const seenHolidayDates = new Set();
+    for (let y = MIN_YEAR; y <= MAX_PICKER_YEAR; y += 1) {
+      for (const h of getHolidaysForYear(y, hubData)) {
+        if (h?.dateKey && !seenHolidayDates.has(h.dateKey)) {
+          seenHolidayDates.add(h.dateKey);
+          holidayPayload.push({ dateKey: h.dateKey, name: h.name || '' });
+        }
+      }
+    }
+
+    if (!state.setupCompleted || !state.lockedNik) {
+      nativePlugin
+        .syncWidgetState({
+          nik: '',
+          personName: '',
+          groupLabel: '',
+          roleLabel: '',
+          themeMode,
+          lastSyncLabel: '',
+          readKeys: [],
+          unreadDates: [],
+          holidays: holidayPayload,
+          snapshots: {},
+        })
+        .catch(() => {});
+      return;
+    }
+
+    const person = personOverride || getPersonnelByNik(state.lockedNik, hubData);
+    if (!person) return;
+
+    const nikPrefix = `${person.nik}|`;
+    const readKeySet = new Set(
+      Object.entries(state.readChangeKeys || {})
+        .filter(([k, v]) => Boolean(v) && (!k.includes('|') || k.startsWith(nikPrefix)))
+        .map(([k]) => k)
+    );
+    const unreadDateSet = new Set();
+
+    const { currentRealYearMonth } = getRealCurrentContext();
+    const viewPeriod = makeMonthKey(state.viewYear, state.viewMonth);
+    const publishedSet = new Set(
+      Array.isArray(hubData?.publishedPeriods) ? hubData.publishedPeriods : []
+    );
+    const orderedPeriods = Array.from(publishedSet).sort((a, b) => {
+      if (a === currentRealYearMonth) return -1;
+      if (b === currentRealYearMonth) return 1;
+      if (a === viewPeriod) return -1;
+      if (b === viewPeriod) return 1;
+      return b.localeCompare(a);
+    });
+    const selectedPeriods = orderedPeriods.slice(0, 12);
+    const lastSyncLabel =
+      hubData?.lastSyncFormatted && hubData.lastSyncFormatted !== '-'
+        ? String(hubData.lastSyncFormatted)
+        : '';
+
+    const snapshots = {};
+    for (const period of selectedPeriods) {
+      if (!/^\d{4}-\d{2}$/.test(period)) continue;
+      const [yStr, mStr] = period.split('-');
+      const year = Number(yStr);
+      const monthIndex = Number(mStr) - 1;
+      if (!Number.isFinite(year) || !Number.isFinite(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+        continue;
+      }
+      const daysCount = getDaysInMonth(year, monthIndex);
+      const monthMap = getMonthScheduleMap(person, year, monthIndex, hubData);
+      const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+      const days = [];
+      for (let d = 1; d <= daysCount; d++) {
+        const detail = monthMap[d];
+        const dateKey = makeDateKey(year, monthIndex, d);
+        const unread = Boolean(
+          detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
+        );
+        if (unread) {
+          unreadDateSet.add(dateKey);
+        } else if (detail && Array.isArray(detail.edits) && detail.edits.length > 0) {
+          for (const edit of detail.edits) {
+            const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+            if (entryKey) readKeySet.add(entryKey);
+          }
+        }
+        days.push({
+          d,
+          code: detail?.code || '—',
+          cat: detail?.category || 'NONE',
+          unread,
+          holiday: Boolean(detail?.isHoliday),
+          gold: Boolean(detail?.isGold),
+        });
+      }
+      snapshots[period] = {
+        period,
+        published: true,
+        group: assignment?.group || person.grup || '',
+        roleLabel: assignment?.roleLabel || '',
+        updatedAt: lastSyncLabel,
+        days,
+      };
+    }
+
+    const activeAssign = getActiveAssignmentForMonth(
+      person,
+      state.viewYear,
+      state.viewMonth,
+      hubData
+    );
+    nativePlugin
+      .syncWidgetState({
+        nik: String(person.nik || ''),
+        personName: String(person.nama || ''),
+        groupLabel: String(activeAssign?.group || person.grup || ''),
+        roleLabel: String(activeAssign?.roleLabel || ''),
+        themeMode,
+        lastSyncLabel,
+        readKeys: Array.from(readKeySet),
+        unreadDates: Array.from(unreadDateSet).sort(),
+        holidays: holidayPayload,
+        snapshots,
+      })
+      .catch(() => {});
+  } catch {
+    // Abaikan jika sinkronisasi snapshot widget gagal
+  }
+}
+
+function scheduleNativeWidgetRefresh(reason = 'auto', { immediate = false } = {}) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin) return;
+    if (widgetRefreshDebounceTimer !== null) {
+      clearTimeout(widgetRefreshDebounceTimer);
+      widgetRefreshDebounceTimer = null;
+    }
+
+    const trigger = () => {
+      widgetRefreshDebounceTimer = null;
+      const now = Date.now();
+      if (!immediate && now - lastWidgetRefreshSentAt < WIDGET_REFRESH_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastWidgetRefreshSentAt = now;
+      if (typeof nativePlugin.refreshWidget === 'function') {
+        nativePlugin
+          .refreshWidget({ reason: String(reason || 'auto'), force: Boolean(immediate) })
+          .catch(() => {});
+      } else {
+        syncNativeWidgetSnapshot();
+      }
+    };
+
+    if (immediate) {
+      trigger();
+    } else {
+      widgetRefreshDebounceTimer = setTimeout(trigger, WIDGET_REFRESH_DEBOUNCE_MS);
+    }
+  } catch {
+    // Abaikan jika bridge refresh widget tidak tersedia
+  }
+}
+
+async function refreshNativeApkVersionInfo() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
+    return null;
+  }
+  try {
+    const info = await nativePlugin.getAppVersionInfo();
+    if (info && typeof info === 'object') {
+      const prevSig = JSON.stringify(nativeApkInfo || null);
+      const nextSig = JSON.stringify(info);
+      nativeApkInfo = info;
+      if (prevSig !== nextSig && state.activeTab === 'settings' && state.setupCompleted) {
+        render();
+      }
+    }
+    return nativeApkInfo;
+  } catch {
+    return nativeApkInfo;
+  }
+}
+
+function formatNativeApkVersionLabel(info) {
+  const rawName = String(info?.versionName || '').trim();
+  const cleanName = rawName.replace(/^v+/i, '');
+  const rawCode = Number(info?.versionCode);
+  const code = Number.isFinite(rawCode) && rawCode > 0 ? Math.trunc(rawCode) : null;
+  if (!cleanName || !code) {
+    return 'Memuat...';
+  }
+  return `v${cleanName} · build ${code}`;
+}
+
+async function refreshAndroidDiagnostics() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getDeviceNotificationDiagnostics !== 'function') {
+    return null;
+  }
+  try {
+    const diag = await nativePlugin.getDeviceNotificationDiagnostics();
+    if (diag && typeof diag === 'object') {
+      const prevSig = JSON.stringify(androidDiagnostics || null);
+      const nextSig = JSON.stringify(diag);
+      androidDiagnostics = diag;
+      if (prevSig !== nextSig) {
+        render();
+      }
+    }
+    return androidDiagnostics;
+  } catch {
+    return androidDiagnostics;
+  }
+}
+
+async function showSystemNotification(title, body, data = {}) {
+  if (getNotificationPermissionStatus() !== 'granted') return;
+  const dateKey = data && typeof data.dateKey === 'string' ? data.dateKey : '';
+  const targetNik = data?.nik || state.lockedNik || '';
+  const dedupKey = data && typeof data.dedupKey === 'string' ? data.dedupKey : '';
+  const dates = Array.isArray(data?.dates) ? data.dates : dateKey ? [dateKey] : [];
+  const period = typeof data?.period === 'string' ? data.period : dateKey ? dateKey.slice(0, 7) : '';
+  const count = Number(data?.count || dates.length || (dateKey ? 1 : 0));
+
+  if (isNativeAndroidApp()) {
+    await showNativeImmediateNotification({
+      title,
+      body,
+      dateKey,
+      dates,
+      period,
+      count,
+      dedupKey,
+      nik: targetNik,
+    });
+    return;
+  }
+
+  const options = {
+    body,
+    icon: './assets/icons/icon-192.png?v=1.1.0',
+    badge: './assets/icons/favicon-32.png?v=1.1.0',
+    tag: dedupKey
+      ? `myshift-${dedupKey}`
+      : dateKey
+        ? `myshift-shift-${dateKey}`
+        : 'myshift-urea1b-alert',
+    renotify: false,
+    data: {
+      dateKey,
+      date: dateKey,
+      dates,
+      period,
+      count,
+      dedupKey,
+      nik: targetNik,
+      isH1Reminder: Boolean(data?.isH1Reminder),
+    },
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, options);
+        return;
+      }
+    }
+  } catch {
+    // Fallback ke notifikasi standar bila tersedia
+  }
+  try {
+    // eslint-disable-next-line no-new
+    new window.Notification(title, options);
+  } catch {
+    // Abaikan jika browser mewajibkan notifikasi lewat latar belakang
+  }
+}
+
+function normalizeNotificationTarget(rawInput, fallbackNik = '') {
+  if (typeof rawInput === 'string') {
+    const dk = rawInput.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return null;
+    return {
+      nik: String(fallbackNik || '').trim(),
+      period: dk.slice(0, 7),
+      dateKey: dk,
+      dates: [dk],
+      count: 1,
+      openHistory: false,
+      dedupKey: '',
+      notificationId: '',
+    };
+  }
+  if (!rawInput || typeof rawInput !== 'object') return null;
+
+  let linkParams = null;
+  if (typeof rawInput.link === 'string' && rawInput.link.includes('?')) {
+    try {
+      linkParams = new URL(rawInput.link, window.location.origin).searchParams;
+    } catch {
+      linkParams = null;
+    }
+  }
+
+  const pick = (k) => rawInput[k] ?? linkParams?.get(k) ?? '';
+  const nik = String(pick('nik') || fallbackNik || '').trim();
+  const openHistory =
+    String(pick('openHistory') || '') === '1' || rawInput.openHistory === true;
+
+  const dateList = [];
+  const pushDate = (val) => {
+    const clean = String(val || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean) && !dateList.includes(clean)) {
+      dateList.push(clean);
+    }
+  };
+  const rawDates = pick('dates');
+  if (Array.isArray(rawDates)) {
+    rawDates.forEach(pushDate);
+  } else if (typeof rawDates === 'string' && rawDates.trim()) {
+    rawDates.split(/[\s,;]+/).forEach(pushDate);
+  }
+  pushDate(pick('dateKey'));
+  pushDate(pick('date'));
+  pushDate(pick('openDate'));
+  dateList.sort();
+
+  const rawPeriod = String(pick('period') || '').trim();
+  const period = /^\d{4}-\d{2}$/.test(rawPeriod)
+    ? rawPeriod
+    : dateList[0]
+      ? dateList[0].slice(0, 7)
+      : '';
+  const parsedCount = Number(pick('count') || 0);
+  const count = Math.max(
+    dateList.length,
+    Number.isFinite(parsedCount) && parsedCount > 0 ? parsedCount : 0
+  );
+
+  if (dateList.length === 0 && !openHistory && !period) {
+    return null;
+  }
+
+  return {
+    nik,
+    period,
+    dateKey: dateList[0] || '',
+    dates: dateList,
+    count: count || (openHistory ? 2 : 1),
+    openHistory,
+    dedupKey: String(pick('dedupKey') || '').trim(),
+    notificationId: String(pick('notificationId') || '').trim(),
+  };
+}
+
+function clampViewYearMonth(rawYear, rawMonthIndex) {
+  let y = Number(rawYear);
+  let m = Number(rawMonthIndex);
+  if (!Number.isFinite(y) || y < MIN_YEAR) {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, belowMin: true };
+  }
+  if (y === MIN_YEAR && (!Number.isFinite(m) || m < MIN_MONTH)) {
+    return { year: MIN_YEAR, monthIndex: MIN_MONTH, belowMin: true };
+  }
+  if (y > MAX_PICKER_YEAR) {
+    y = MAX_PICKER_YEAR;
+  }
+  m = Math.min(11, Math.max(0, Number.isFinite(m) ? m : 0));
+  return { year: y, monthIndex: m, belowMin: false };
+}
+
+function handleNotificationTargetInvocation(rawInput, fallbackNik = '') {
+  const target = normalizeNotificationTarget(rawInput, fallbackNik);
+  if (!target) return;
+
+  if (!state.setupCompleted || !state.lockedNik) {
+    pendingNotificationTarget = target;
+    return;
+  }
+
+  const currentPerson = getPersonnelByNik(state.lockedNik, hubData);
+  if (!currentPerson) {
+    pendingNotificationTarget = target;
+    return;
+  }
+
+  if (target.nik && target.nik !== String(currentPerson.nik)) {
+    return;
+  }
+
+  const tapSig = `${target.nik}|${target.dedupKey || target.dates.join(',') || target.period}|${target.count}`;
+  const now = Date.now();
+  if (lastHandledNotifTap.sig === tapSig && now - lastHandledNotifTap.at < 2500) {
+    return;
+  }
+  lastHandledNotifTap = { sig: tapSig, at: now };
+
+  if (target.dedupKey) {
+    recordNotificationDedupKey(target.dedupKey);
+  }
+  if (target.notificationId && target.notificationId !== target.dedupKey) {
+    recordNotificationDedupKey(target.notificationId);
+  }
+  const tappedDates =
+    target.dates.length > 0 ? target.dates : target.dateKey ? [target.dateKey] : [];
+  if (tappedDates.length > 0) {
+    recordTappedNotificationDates(currentPerson.nik, tappedDates);
+  }
+
+  const isMulti = target.openHistory || target.count > 1 || target.dates.length > 1;
+  activeModal = null;
+
+  if (!isMulti && target.dateKey) {
+    const parsed = parseDateKey(target.dateKey);
+    const clamped = clampViewYearMonth(parsed.year, parsed.monthIndex);
+    if (clamped.belowMin) {
+      updateState({ activeTab: 'monthly' });
+      replaceNavEntry(0);
+      showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
+      return;
+    }
+
+    isModalBackgroundSyncing = true;
+    state = {
+      ...state,
+      activeTab: 'monthly',
+      viewYear: clamped.year,
+      viewMonth: clamped.monthIndex,
+    };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    replaceNavEntry(0);
+    render();
+    markDateEditsReadAndOpenModal(currentPerson, target.dateKey);
+  } else {
+    let focusYear = state.viewYear;
+    let focusMonth = state.viewMonth;
+    if (target.dates[0]) {
+      const first = parseDateKey(target.dates[0]);
+      const clamped = clampViewYearMonth(first.year, first.monthIndex);
+      focusYear = clamped.year;
+      focusMonth = clamped.monthIndex;
+    } else if (/^\d{4}-\d{2}$/.test(target.period)) {
+      const [pY, pM] = target.period.split('-').map(Number);
+      const clamped = clampViewYearMonth(pY, pM - 1);
+      focusYear = clamped.year;
+      focusMonth = clamped.monthIndex;
+    }
+
+    isModalBackgroundSyncing = true;
+    updateState({
+      activeTab: 'history',
+      viewYear: focusYear,
+      viewMonth: focusMonth,
+    });
+    replaceNavEntry(0);
+    pushNavEntry(1);
+  }
+
+  // Segarkan jadwal dari GAS di latar belakang tanpa memblokir UI (update mulus begitu selesai)
+  const myTapSyncSeq = ++notifTapSyncSeq;
+  syncWithGas({ silent: true, skipDiffToast: true, force: true })
+    .catch(() => null)
+    .finally(() => {
+      if (myTapSyncSeq !== notifTapSyncSeq) return;
+      isModalBackgroundSyncing = false;
+      const latestPerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
+      if (
+        latestPerson &&
+        !isMulti &&
+        target.dateKey &&
+        activeModal?.type === 'dayDetail' &&
+        activeModal.payload === target.dateKey
+      ) {
+        markDateEditsReadAndOpenModal(latestPerson, target.dateKey, { skipHistoryPush: true });
+      } else {
+        render();
+      }
+    });
+}
+
+function handleIncomingPushMessage(detail) {
+  if (!detail || typeof detail !== 'object') return;
+  if (!state.setupCompleted || !state.lockedNik) return;
+
+  const targetNik = String(detail.nik || '').trim();
+  if (targetNik && targetNik !== String(state.lockedNik)) {
+    return;
+  }
+
+  const dedupKey = String(detail.dedupKey || '').trim();
+  if (dedupKey) {
+    if (hasNotificationDedupKey(dedupKey)) {
+      syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+      return;
+    }
+    recordNotificationDedupKey(dedupKey);
+  }
+
+  const normalized = normalizeNotificationTarget(detail, targetNik);
+  const body = String(detail.body || 'Ada pembaruan jadwal shift Anda.').trim();
+  const sig = `${targetNik}|${dedupKey || normalized?.dateKey || ''}|${body}`;
+  const now = Date.now();
+  if (lastHandledPushStamp.sig === sig && now - lastHandledPushStamp.at < 2500) {
+    return;
+  }
+  lastHandledPushStamp = { sig, at: now };
+
+  showToast(
+    'info',
+    body,
+    normalized
+      ? {
+          dateKey: normalized.dateKey,
+          dates: normalized.dates,
+          period: normalized.period,
+          count: normalized.count,
+          openHistory: normalized.openHistory,
+          dedupKey,
+          nik: targetNik,
+          actionLabel: 'Lihat',
+        }
+      : undefined
+  );
+  syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+}
+
+function checkHMinus1Reminder() {
+  if (
+    isNativeAndroidApp() ||
+    !isStandalonePwa() ||
+    !state.setupCompleted ||
+    !state.lockedNik ||
+    !state.notifyHMinus1
+  ) {
+    return;
+  }
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  if (!person) return;
+
+  const tomorrowKey = getTomorrowWibDateKey();
+  if (state.lastHMinus1NotifiedDateKey === tomorrowKey) return;
+
+  const { year, monthIndex, day } = parseDateKey(tomorrowKey);
+  if (!isMonthPublished(year, monthIndex, hubData)) return;
+
+  const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+  if (
+    !detail.published ||
+    !detail.code ||
+    detail.category === 'OFF' ||
+    detail.category === 'SAKIT' ||
+    detail.category === 'CYAN' ||
+    detail.category === 'ND' ||
+    detail.category === 'NONE'
+  ) {
+    return;
+  }
+
+  if (hasH1ReminderFired(person.nik, tomorrowKey, detail.code, 24)) {
+    updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
+    return;
+  }
+
+  const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
+  const labelText = cleanDesc ? `${detail.code} (${cleanDesc})` : detail.code;
+  const hoursSuffix = detail.hours && detail.hours !== '-' ? ` (${detail.hours})` : '';
+  const body = `Besok ${formatDateDDMMYYYY(tomorrowKey)}: ${labelText}${hoursSuffix}`;
+  const dedupKey = `h1-${getOrCreateDeviceKey()}-${person.nik}-${tomorrowKey}-${String(detail.code || 'SHIFT').replace(/\s+/g, '_')}`;
+
+  markH1ReminderFired(person.nik, tomorrowKey, detail.code, 24);
+  updateState({ lastHMinus1NotifiedDateKey: tomorrowKey }, false);
+  showToast('info', `Pengingat H-1: ${body}`);
+  showSystemNotification('Pengingat Shift Besok', body, {
+    dateKey: tomorrowKey,
+    nik: person.nik,
+    dedupKey,
+    isH1Reminder: true,
+  });
+}
+
+/* ==========================================================================
+   History Stack Manager (Single-Level Back to Beranda & Modal Dismissal)
+   ========================================================================== */
+
+function buildNavSnapshot(depthOverride = null) {
+  const currentDepth =
+    typeof depthOverride === 'number'
+      ? depthOverride
+      : Number(window.history.state?.depth || 0);
+  return {
+    __myshift: true,
+    setupCompleted: Boolean(state.setupCompleted),
+    setupStep,
+    activeTab: state.activeTab,
+    modal: activeModal
+      ? { type: activeModal.type, payload: activeModal.payload ?? null }
+      : null,
+    depth: currentDepth,
+  };
+}
+
+function isSameNavSnapshot(a, b) {
+  if (!a || !b) return false;
+  return (
+    a.setupCompleted === b.setupCompleted &&
+    a.setupStep === b.setupStep &&
+    a.activeTab === b.activeTab &&
+    JSON.stringify(a.modal || null) === JSON.stringify(b.modal || null)
+  );
+}
+
+function initHistoryStack() {
+  try {
+    if (isStandalonePwa() && state.setupCompleted && state.activeTab !== 'monthly') {
+      window.history.replaceState(
+        {
+          __myshift: true,
+          setupCompleted: true,
+          setupStep: 1,
+          activeTab: 'monthly',
+          modal: null,
+          depth: 0,
+        },
+        '',
+        window.location.href
+      );
+      window.history.pushState(buildNavSnapshot(1), '', window.location.href);
+      return;
+    }
+    window.history.replaceState(buildNavSnapshot(0), '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function pushNavEntry(depthOverride = null) {
+  try {
+    const current = window.history.state;
+    const nextDepth =
+      typeof depthOverride === 'number'
+        ? depthOverride
+        : current && current.__myshift
+          ? Number(current.depth || 0) + 1
+          : 1;
+    const nextSnap = buildNavSnapshot(nextDepth);
+    if (isSameNavSnapshot(current, nextSnap)) return;
+    window.history.pushState(nextSnap, '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function replaceNavEntry(depthOverride = 0) {
+  try {
+    window.history.replaceState(buildNavSnapshot(depthOverride), '', window.location.href);
+  } catch {
+    // Abaikan jika history API dibatasi sandbox
+  }
+}
+
+function navigateBackViaHistoryOrFallback(fallbackFn) {
+  const current = window.history.state;
+  if (current && current.__myshift && Number(current.depth || 0) > 0) {
+    window.history.back();
+    return;
+  }
+  fallbackFn();
+  replaceNavEntry(state.activeTab === 'monthly' ? 0 : 1);
+}
+
+function navigateBackToHome() {
+  if (activeModal) {
+    activeModal = null;
+  }
+  const current = window.history.state;
+  if (current && current.__myshift && Number(current.depth || 0) > 0 && state.activeTab !== 'monthly') {
+    window.history.back();
+    return;
+  }
+  updateState({ activeTab: 'monthly' });
+  replaceNavEntry(0);
+}
+
+window.addEventListener('popstate', (event) => {
+  const snap = event.state;
+  if (snap && snap.__myshift) {
+    activeModal = snap.modal ? { type: snap.modal.type, payload: snap.modal.payload } : null;
+    if (activeModal?.type === 'monthPicker') {
+      monthPickerYear = state.viewYear;
+    }
+    if (!state.setupCompleted && typeof snap.setupStep === 'number') {
+      setupStep = Math.max(1, Math.min(4, snap.setupStep));
+    }
+    state = {
+      ...state,
+      activeTab: snap.activeTab || 'monthly',
+    };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    render();
+    return;
+  }
+
+  // Fallback jika stack browser keluar dari entri internal saat modal/halaman sekunder masih terbuka
+  if (!state.setupCompleted && setupStep > 1) {
+    setupStep = Math.max(1, setupStep - 1);
+    render();
+    replaceNavEntry(setupStep > 1 ? 1 : 0);
+    return;
+  }
+  if (activeModal !== null) {
+    activeModal = null;
+    render();
+    replaceNavEntry(state.activeTab === 'monthly' ? 0 : 1);
+    return;
+  }
+  if (state.activeTab !== 'monthly') {
+    state = { ...state, activeTab: 'monthly' };
+    saveAppState(state);
+    applyThemeAttributes(state);
+    render();
+    replaceNavEntry(0);
+  }
+});
+
+let nativeBackListenerBound = false;
+
+function handleNativeHardwareBackButton() {
+  if (activeModal) {
+    activeModal = null;
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    replaceNavEntry(
+      !state.setupCompleted ? (setupStep > 1 ? 1 : 0) : state.activeTab === 'monthly' ? 0 : 1
+    );
+    return;
+  }
+
+  if (!state.setupCompleted) {
+    if (setupStep > 1) {
+      setupStep = Math.max(1, setupStep - 1);
+      render();
+      replaceNavEntry(setupStep > 1 ? 1 : 0);
+      return;
+    }
+    try {
+      window.Capacitor?.Plugins?.App?.exitApp?.();
+    } catch {
+      // Abaikan jika exitApp tidak tersedia
+    }
+    return;
+  }
+
+  if (state.activeTab !== 'monthly') {
+    updateState({ activeTab: 'monthly' });
+    replaceNavEntry(0);
+    return;
+  }
+
+  try {
+    window.Capacitor?.Plugins?.App?.exitApp?.();
+  } catch {
+    // Abaikan jika exitApp tidak tersedia
+  }
+}
+
+function initAndroidBackButtonHandler() {
+  if (nativeBackListenerBound || !isNativeAndroidApp()) return true;
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== 'function') {
+    return false;
+  }
+  nativeBackListenerBound = true;
+  try {
+    appPlugin.addListener('backButton', () => {
+      handleNativeHardwareBackButton();
+    });
+  } catch {
+    nativeBackListenerBound = false;
+    return false;
+  }
+  return true;
+}
+
+function markDateEditsReadAndOpenModal(person, dateKey, { skipHistoryPush = false } = {}) {
+  if (!person || !dateKey) return;
+  const { year, monthIndex, day } = parseDateKey(dateKey);
+  const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+  let nextReadMap = state.readEditsByDate;
+  let nextReadChangeKeys =
+    state.readChangeKeys && typeof state.readChangeKeys === 'object'
+      ? state.readChangeKeys
+      : {};
+  let hasChanges = false;
+
+  if ((detail.published || isMonthPublished(year, monthIndex, hubData)) && detail.edits.length > 0) {
+    const rKey = makeReadKey(person.nik, dateKey);
+    const prevRead = Number(state.readEditsByDate?.[rKey] || 0);
+    if (detail.edits.length > prevRead) {
+      nextReadMap = {
+        ...state.readEditsByDate,
+        [rKey]: detail.edits.length,
+      };
+      hasChanges = true;
+    }
+
+    const updatedChangeKeys = { ...nextReadChangeKeys };
+    let addedNewKey = false;
+    for (const edit of detail.edits) {
+      const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+      if (entryKey && !updatedChangeKeys[entryKey]) {
+        updatedChangeKeys[entryKey] = true;
+        addedNewKey = true;
+      }
+    }
+    if (addedNewKey) {
+      nextReadChangeKeys = updatedChangeKeys;
+      hasChanges = true;
+    }
+  }
+
+  activeModal = { type: 'dayDetail', payload: dateKey };
+  if (!skipHistoryPush) {
+    pushNavEntry();
+  }
+  if (hasChanges) {
+    updateState({
+      readEditsByDate: nextReadMap,
+      readChangeKeys: nextReadChangeKeys,
+    });
+    scheduleNativeWidgetRefresh('read-date', { immediate: true });
+    queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
+      immediate: true,
+    }).catch((err) => {
+      console.error('[myShift Sync] Gagal mengirim status baca ke Firestore:', err?.message || err);
+    });
+  } else {
+    renderModal(person);
+  }
+  if (!isModalBackgroundSyncing) {
+    clearScheduleNotificationsIfAllRead(person, { allowBaseline: true, dateKey });
+  }
+}
+
+async function markAllMonthlyChangesRead(person) {
+  if (!person) return;
+  const filtered = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
+  if (filtered.length === 0) return;
+
+  const editsByDateCount = {};
+  for (const e of filtered) {
+    editsByDateCount[e.dateKey] = (editsByDateCount[e.dateKey] || 0) + 1;
+  }
+
+  const nextReadMap = { ...(state.readEditsByDate || {}) };
+  const nextReadChangeKeys = { ...(state.readChangeKeys || {}) };
+  let hasChanges = false;
+
+  for (const [dateKey, totalCount] of Object.entries(editsByDateCount)) {
+    const rKey = makeReadKey(person.nik, dateKey);
+    const prevRead = Number(nextReadMap[rKey] || 0);
+    if (totalCount > prevRead) {
+      nextReadMap[rKey] = totalCount;
+      hasChanges = true;
+    }
+  }
+
+  for (const edit of filtered) {
+    const entryKey = edit?.dedupKey || buildChangelogEntryDedupKey(edit);
+    if (entryKey && !nextReadChangeKeys[entryKey]) {
+      nextReadChangeKeys[entryKey] = true;
+      hasChanges = true;
+    }
+  }
+
+  if (!hasChanges) {
+    clearScheduleNotificationsIfAllRead(person, { allowBaseline: true });
+    showToast('info', 'Semua perubahan bulan ini sudah ditandai dibaca.');
+    return;
+  }
+
+  updateState({
+    readEditsByDate: nextReadMap,
+    readChangeKeys: nextReadChangeKeys,
+  });
+  scheduleNativeWidgetRefresh('mark-all-read', { immediate: true });
+  clearScheduleNotificationsIfAllRead(person, { allowBaseline: true });
+
+  const synced = await queueSyncChangelogReadState(person.nik, nextReadChangeKeys, APP_VERSION, {
+    immediate: true,
+  });
+  if (synced) {
+    showToast('success', 'Semua perubahan bulan ini ditandai sudah dibaca.');
+  } else {
+    showToast('info', 'Ditandai dibaca secara lokal — menunggu sinkronisasi jaringan.');
+  }
+}
+
+/* ==========================================================================
+   Toast Notification System (Single Active Slot Below Header)
+   ========================================================================== */
+
+function showToast(type, message, options = null) {
+  if (!toastRootEl) return;
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+  }
+
+  const iconMap = {
+    success: 'toast-success',
+    info: 'toast-info',
+    warning: 'toast-warning',
+    error: 'toast-error',
+  };
+
+  const iconName = iconMap[type] || 'toast-info';
+  const normalizedTarget = options
+    ? normalizeNotificationTarget(options, options.nik || state.lockedNik)
+    : null;
+  pendingToastTarget = normalizedTarget;
+  const actionLabel =
+    options && typeof options.actionLabel === 'string' && options.actionLabel
+      ? options.actionLabel
+      : 'Lihat';
+
+  if (normalizedTarget) {
+    toastRootEl.innerHTML = `
+      <button type="button" class="toast-card toast-${escapeHtml(type)} is-clickable" data-toast-open-target="1" role="status">
+        ${iconSvg(iconName, 19)}
+        <span class="toast-msg">${escapeHtml(message)}</span>
+        <span class="toast-action-chip">${escapeHtml(actionLabel)}</span>
+      </button>
+    `;
+  } else {
+    toastRootEl.innerHTML = `
+      <div class="toast-card toast-${escapeHtml(type)}" role="status">
+        ${iconSvg(iconName, 19)}
+        <span class="toast-msg">${escapeHtml(message)}</span>
+      </div>
+    `;
+  }
+
+  toastTimer = setTimeout(() => {
+    pendingToastTarget = null;
+    if (toastRootEl) toastRootEl.innerHTML = '';
+    toastTimer = null;
+  }, normalizedTarget ? 5400 : 3200);
+}
+
+/* ==========================================================================
+   Navigation & Google Apps Script Hub Sync (With Diff Alert & Anti-Spam)
+   ========================================================================== */
+
+function navigateMonth(delta) {
+  let targetYear = state.viewYear;
+  let targetMonth = state.viewMonth + delta;
+
+  if (targetMonth < 0) {
+    targetYear -= 1;
+    targetMonth = 11;
+  } else if (targetMonth > 11) {
+    targetYear += 1;
+    targetMonth = 0;
+  }
+
+  if (targetYear < MIN_YEAR || (targetYear === MIN_YEAR && targetMonth < MIN_MONTH)) {
+    showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
+    return;
+  }
+
+  if (targetYear > MAX_PICKER_YEAR) {
+    showToast('info', `Pratinjau kalender tersedia hingga Desember ${MAX_PICKER_YEAR}.`);
+    return;
+  }
+
+  updateState({ viewYear: targetYear, viewMonth: targetMonth });
+}
+
+function navigateYearlyYear(delta) {
+  const nextYear = state.yearlyViewYear + delta;
+  if (nextYear < MIN_YEAR) {
+    showToast('warning', 'Jadwal tahunan hanya tersedia mulai tahun 2027.');
+    return;
+  }
+  if (nextYear > MAX_PICKER_YEAR) {
+    showToast('info', `Pratinjau tahunan tersedia hingga ${MAX_PICKER_YEAR}.`);
+    return;
+  }
+  updateState({ yearlyViewYear: nextYear });
+}
+
+async function syncWithGas({ silent = false, skipDiffToast = false, manual = false, force = false } = {}) {
+  if (activeSyncPromise) {
+    return activeSyncPromise;
+  }
+
+  if (!silent && !force && lastSyncCompletedAt > 0) {
+    const elapsed = Date.now() - lastSyncCompletedAt;
+    if (elapsed < SYNC_COOLDOWN_MS) {
+      isPtrSyncing = false;
+      updatePtrVisual(0, false);
+      const waitSec = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000));
+      showToast('warning', `Tunggu ${waitSec} detik sebelum memuat ulang jadwal.`);
+      return;
+    }
+  }
+
+  isSyncing = true;
+  if (!silent) {
+    showToast('info', 'Memperbarui data jadwal...');
+  }
+  render();
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
+
+  activeSyncPromise = (async () => {
+    try {
+      const response = await fetch(GAS_ENDPOINT_URL, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const payload = await response.json();
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        payload.ok === false ||
+        !Array.isArray(payload.roles) ||
+        !Array.isArray(payload.schedules)
+      ) {
+        throw new Error('Respons data jadwal tidak valid');
+      }
+
+      const prevHub = hubData;
+      const prevSig = getHubDataSignature(prevHub);
+      const nextHub = normalizeHubData(payload, 'live');
+      const nextSig = getHubDataSignature(nextHub);
+
+      saveGasCache(payload);
+      hubData = nextHub;
+      isUsingCacheFallback = false;
+
+      if (
+        state.setupCompleted &&
+        state.lockedNik &&
+        !hubData.personnel.some((p) => p.nik === onboardingSelectedNik)
+      ) {
+        onboardingSelectedNik = hubData.personnel[0]?.nik || '';
+      }
+
+      const activePerson = state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null;
+      const personDiff =
+        state.setupCompleted && activePerson
+          ? detectPersonScheduleChanges(activePerson, prevHub, nextHub)
+          : { count: 0, changedDates: [] };
+
+      if (personDiff.count > 0) {
+        const notifCopy = formatShiftChangeNotificationCopy(
+          personDiff.changedDates,
+          activePerson.nik
+        );
+        if (notifCopy) {
+          const alreadyNotifiedOrTapped =
+            (notifCopy.dedupKey && hasNotificationDedupKey(notifCopy.dedupKey)) ||
+            areDatesRecentlySuppressedFromTap(activePerson.nik, notifCopy.dates);
+          if (notifCopy.dedupKey) {
+            recordNotificationDedupKey(notifCopy.dedupKey);
+          }
+          if (!skipDiffToast) {
+            showToast('info', notifCopy.body, {
+              dateKey: notifCopy.primaryDateKey,
+              dates: notifCopy.dates,
+              period: notifCopy.period,
+              count: notifCopy.count,
+              openHistory: notifCopy.count > 1,
+              dedupKey: notifCopy.dedupKey,
+              nik: activePerson.nik,
+              actionLabel: 'Lihat',
+            });
+          }
+        }
+      } else if (!silent) {
+        if (nextSig !== prevSig) {
+          showToast('success', 'Jadwal terbaru berhasil dimuat.');
+        } else {
+          showToast('info', 'Jadwal sudah paling baru.');
+        }
+      }
+      if (state.setupCompleted && state.lockedNik) {
+        await syncReadStateWithScheduleRefresh(state.lockedNik).catch(() => {});
+      }
+    } catch (err) {
+      isUsingCacheFallback = true;
+      if (!silent) {
+        const msg =
+          err && err.name === 'AbortError'
+            ? 'Koneksi lambat. Menampilkan data tersimpan di HP.'
+            : 'Tidak bisa terhubung ke pusat data. Menampilkan data tersimpan di HP.';
+        showToast('warning', msg);
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      isSyncing = false;
+      isPtrSyncing = false;
+      activeSyncPromise = null;
+      if (!silent) {
+        lastSyncCompletedAt = Date.now();
+      }
+      render();
+      syncLocalShiftReminders();
+      syncNativeWidgetSnapshot();
+      scheduleNativeWidgetRefresh('gas-sync', { immediate: true });
+      checkHMinus1Reminder();
+      clearScheduleNotificationsIfAllRead(
+        state.lockedNik ? getPersonnelByNik(state.lockedNik, hubData) : null
+      );
+    }
+  })();
+
+  return activeSyncPromise;
+}
+
+/* ==========================================================================
+   Native APK Update Checker & Installer (via /version.json)
+   ========================================================================== */
+
+function syncApkCheckButtonDom() {
+  const btn = document.getElementById('btn-check-apk-update');
+  if (!btn) return;
+  const labelEl = document.getElementById('apk-check-btn-label');
+  if (isCheckingApkUpdate) {
+    btn.classList.add('is-checking');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    if (labelEl) {
+      const dotsEl = labelEl.querySelector('.apk-check-dots');
+      if (dotsEl) {
+        dotsEl.textContent = '.'.repeat(apkCheckDotCount);
+      } else {
+        labelEl.innerHTML = `<span>Memeriksa update</span><span class="apk-check-dots" aria-hidden="true">${'.'.repeat(apkCheckDotCount)}</span>`;
+      }
+    }
+  } else {
+    btn.classList.remove('is-checking');
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    if (labelEl) {
+      labelEl.textContent = 'Cek Update Aplikasi';
+    }
+  }
+}
+
+function startApkUpdateCheckUi() {
+  if (apkCheckDotTimer) {
+    clearInterval(apkCheckDotTimer);
+    apkCheckDotTimer = null;
+  }
+  isCheckingApkUpdate = true;
+  apkCheckDotCount = 1;
+  syncApkCheckButtonDom();
+  apkCheckDotTimer = setInterval(() => {
+    if (!isCheckingApkUpdate || state.activeTab !== 'settings') {
+      stopApkUpdateCheckUi(false);
+      return;
+    }
+    apkCheckDotCount = (apkCheckDotCount % 3) + 1;
+    const dotsEl = document.querySelector('#btn-check-apk-update .apk-check-dots');
+    if (dotsEl) {
+      dotsEl.textContent = '.'.repeat(apkCheckDotCount);
+    }
+  }, 360);
+}
+
+function stopApkUpdateCheckUi(syncDom = true) {
+  if (apkCheckDotTimer) {
+    clearInterval(apkCheckDotTimer);
+    apkCheckDotTimer = null;
+  }
+  isCheckingApkUpdate = false;
+  apkCheckDotCount = 1;
+  if (syncDom) {
+    syncApkCheckButtonDom();
+  }
+}
+
+function extractNumericVersionCode(rawInput) {
+  if (typeof rawInput === 'number') {
+    return Number.isFinite(rawInput) && rawInput > 0 ? Math.trunc(rawInput) : 0;
+  }
+  const text = String(rawInput || '');
+  if (!text) return 0;
+  const vcMatch = text.match(/version\s*code\s*[:=]\s*(\d+)/i);
+  if (vcMatch) {
+    const num = Number(vcMatch[1]);
+    if (Number.isFinite(num) && num > 0) return Math.trunc(num);
+  }
+  const buildMatch = text.match(/\bbuild\s*[:#-]?\s*(\d{2,6})\b/i);
+  if (buildMatch) {
+    const num = Number(buildMatch[1]);
+    if (Number.isFinite(num) && num > 0) return Math.trunc(num);
+  }
+  return 0;
+}
+
+function normalizeSemverLabel(rawVersion) {
+  const clean = String(rawVersion || '').trim().replace(/^v+/i, '');
+  const match = clean.match(/(\d+(?:\.\d+){1,3})/);
+  return match ? match[1] : clean;
+}
+
+function compareSemverVersion(aRaw, bRaw) {
+  const aParts = normalizeSemverLabel(aRaw)
+    .split('.')
+    .map((n) => Number(n));
+  const bParts = normalizeSemverLabel(bRaw)
+    .split('.')
+    .map((n) => Number(n));
+  const len = Math.max(aParts.length, bParts.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const av = Number.isFinite(aParts[i]) ? aParts[i] : 0;
+    const bv = Number.isFinite(bParts[i]) ? bParts[i] : 0;
+    if (av > bv) return 1;
+    if (av < bv) return -1;
+  }
+  return 0;
+}
+
+function parseReleaseNotesLines(rawInput) {
+  const rawList = Array.isArray(rawInput) ? rawInput : String(rawInput || '').split(/\r?\n/);
+  const seen = new Set();
+  const result = [];
+
+  for (const rawLine of rawList) {
+    const trimmed = String(rawLine || '').trim();
+    if (!trimmed || /^#{1,6}\s*/.test(trimmed)) continue;
+
+    const cleaned = trimmed
+      .replace(/^[-*•\u2022]+\s*/, '')
+      .replace(/^\d+[.)]\s*/, '')
+      .replace(/\*\*|`/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) continue;
+
+    if (
+      /^version\s*(?:code|name)\s*[:=]/i.test(cleaned) ||
+      /^web\s*version\s*[:=]/i.test(cleaned) ||
+      /^rilis\s+apk\s+android\s+myshift\b/i.test(cleaned) ||
+      /^myshift(?:\s+android)?(?:\s+v?\d+\.\d+\.\d+)?(?:\s*[-–—:]\s*schedule\s+shift\s+urea\s*1b)?$/i.test(
+        cleaned
+      ) ||
+      /^v?\d+\.\d+\.\d+(?:\s*\(\s*build\s*\d+\s*\))?$/i.test(cleaned) ||
+      /^(?:changelog|catatan\s+rilis|release\s+notes|apa\s+yang\s+baru)\s*:?$/i.test(cleaned)
+    ) {
+      continue;
+    }
+
+    const concise = cleaned.length > 110 ? `${cleaned.slice(0, 107).trimEnd()}...` : cleaned;
+    const dedupKey = concise.toLowerCase();
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    result.push(concise);
+    if (result.length >= 4) break;
+  }
+
+  return result;
+}
+
+async function fetchGitHubLatestReleaseCandidate() {
+  try {
+    const res = await fetch(GITHUB_RELEASES_LATEST_API_URL, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (res.status === 403 || res.status === 429) {
+      return { ok: false, rateLimited: true, error: `HTTP ${res.status}` };
+    }
+    if (!res.ok) {
+      return { ok: false, rateLimited: false, error: `HTTP ${res.status}` };
+    }
+    const release = await res.json();
+    if (!release || typeof release !== 'object' || release.draft) {
+      return { ok: false, rateLimited: false, error: 'invalid-release-payload' };
+    }
+    const versionName = normalizeSemverLabel(release.tag_name || release.name || '');
+    const versionCode =
+      extractNumericVersionCode(release.body) ||
+      extractNumericVersionCode(release.name) ||
+      extractNumericVersionCode(release.tag_name);
+    if (!versionName && versionCode <= 0) {
+      return { ok: false, rateLimited: false, error: 'missing-release-version' };
+    }
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const apkAsset =
+      assets.find((a) => String(a?.name || '').toLowerCase() === 'myshift.apk') ||
+      assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'));
+    const apkUrl = String(apkAsset?.browser_download_url || '').trim() || GITHUB_LATEST_APK_URL;
+    return {
+      ok: true,
+      source: 'github',
+      versionCode,
+      versionName: versionName || '',
+      apkUrl,
+      releasesUrl: String(release.html_url || '').trim() || GITHUB_RELEASES_PAGE_URL,
+      releaseNotes: parseReleaseNotesLines(release.body),
+      mandatory: false,
+    };
+  } catch (err) {
+    return { ok: false, rateLimited: false, error: err?.message || 'network-error' };
+  }
+}
+
+async function fetchVersionManifestCandidate(now) {
+  try {
+    const res = await fetch(`./version.json?t=${now}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    const remote = await res.json();
+    if (!remote || typeof remote !== 'object') {
+      return { ok: false, error: 'invalid-manifest-payload' };
+    }
+    const versionCode = extractNumericVersionCode(remote.versionCode);
+    const versionName = normalizeSemverLabel(remote.versionName || '');
+    if (versionCode <= 0 && !versionName) {
+      return { ok: false, error: 'missing-manifest-version' };
+    }
+    return {
+      ok: true,
+      source: 'manifest',
+      versionCode,
+      versionName,
+      apkUrl: String(remote.apkUrl || '').trim() || GITHUB_LATEST_APK_URL,
+      releasesUrl: String(remote.releasesUrl || '').trim() || GITHUB_RELEASES_PAGE_URL,
+      releaseNotes: parseReleaseNotesLines(remote.releaseNotes),
+      mandatory: Boolean(remote.mandatory),
+    };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'network-error' };
+  }
+}
+
+async function checkForApkUpdate({ manual = false } = {}) {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
+    if (manual) {
+      showToast('info', 'Pemeriksaan update APK hanya tersedia di aplikasi Android.');
+    }
+    return false;
+  }
+
+  if (manual && isCheckingApkUpdate) {
+    return false;
+  }
+
+  const now = Date.now();
+  if (!manual && lastApkCheckAt > 0 && now - lastApkCheckAt < 15 * 60 * 1000) {
+    return false;
+  }
+
+  if (manual) {
+    startApkUpdateCheckUi();
+  }
+
+  try {
+    const [localInfo, githubRes, manifestRes] = await Promise.all([
+      nativePlugin.getAppVersionInfo(),
+      fetchGitHubLatestReleaseCandidate(),
+      fetchVersionManifestCandidate(now),
+    ]);
+
+    if (localInfo && typeof localInfo === 'object') {
+      nativeApkInfo = localInfo;
+    }
+
+    const candidates = [githubRes, manifestRes].filter((c) => c && c.ok);
+    if (candidates.length === 0) {
+      if (manual) {
+        if (githubRes?.rateLimited) {
+          showToast('warning', 'Batas permintaan GitHub tercapai. Coba lagi beberapa menit lagi.');
+        } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          showToast('warning', 'Tidak dapat memeriksa pembaruan saat offline.');
+        } else {
+          showToast('warning', 'Gagal memeriksa pembaruan aplikasi saat ini.');
+        }
+      }
+      return false;
+    }
+
+    lastApkCheckAt = Date.now();
+
+    const localCode = Number(localInfo?.versionCode || 0);
+    const localName = normalizeSemverLabel(localInfo?.versionName || '');
+
+    // Gabungkan metadata bila GitHub Release cocok versi dengan version.json tetapi belum memuat tag versionCode
+    if (
+      githubRes?.ok &&
+      manifestRes?.ok &&
+      githubRes.versionCode <= 0 &&
+      manifestRes.versionCode > 0 &&
+      githubRes.versionName &&
+      manifestRes.versionName &&
+      compareSemverVersion(githubRes.versionName, manifestRes.versionName) === 0
+    ) {
+      githubRes.versionCode = manifestRes.versionCode;
+    }
+
+    candidates.sort((a, b) => {
+      const codeDiff = (Number(b.versionCode) || 0) - (Number(a.versionCode) || 0);
+      if (codeDiff !== 0) return codeDiff;
+      const semverDiff = compareSemverVersion(b.versionName, a.versionName);
+      if (semverDiff !== 0) return semverDiff;
+      return a.source === 'github' ? -1 : 1;
+    });
+
+    const bestRemote = candidates[0];
+    const remoteCode = Number(bestRemote.versionCode || 0);
+    const hasNumericUpdate = remoteCode > 0 && localCode > 0 ? remoteCode > localCode : false;
+    const hasSemverFallbackUpdate =
+      remoteCode <= 0 &&
+      Boolean(bestRemote.versionName) &&
+      compareSemverVersion(bestRemote.versionName, localName) > 0;
+
+    if (!hasNumericUpdate && !hasSemverFallbackUpdate) {
+      if (manual) {
+        showToast('success', 'Aplikasi Android myShift sudah versi terbaru.');
+      }
+      return false;
+    }
+
+    if (
+      githubRes?.ok &&
+      manifestRes?.ok &&
+      bestRemote.source === 'manifest' &&
+      bestRemote.versionName &&
+      githubRes.versionName &&
+      compareSemverVersion(githubRes.versionName, bestRemote.versionName) === 0
+    ) {
+      if (githubRes.apkUrl) bestRemote.apkUrl = githubRes.apkUrl;
+      if (githubRes.releasesUrl) bestRemote.releasesUrl = githubRes.releasesUrl;
+      if ((!bestRemote.releaseNotes || bestRemote.releaseNotes.length === 0) && githubRes.releaseNotes.length > 0) {
+        bestRemote.releaseNotes = githubRes.releaseNotes;
+      }
+    }
+
+    const dismissKey =
+      remoteCode > 0 ? `code:${remoteCode}` : `name:${bestRemote.versionName || 'unknown'}`;
+    apkUpdateInfo = bestRemote;
+
+    if (
+      manual ||
+      (state.setupCompleted &&
+        !activeModal &&
+        !pendingNotificationTarget &&
+        dismissKey !== apkUpdateDismissedVersionCode)
+    ) {
+      apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+      activeModal = {
+        type: 'apkUpdate',
+        payload: {
+          remote: bestRemote,
+          local: localInfo,
+          dismissKey,
+        },
+      };
+      pushNavEntry();
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    }
+    return true;
+  } catch {
+    if (manual) {
+      showToast('warning', 'Tidak dapat memeriksa pembaruan saat offline.');
+    }
+    return false;
+  } finally {
+    if (manual) {
+      stopApkUpdateCheckUi(true);
+    }
+  }
+}
+
+async function startNativeApkUpdateDownload() {
+  const nativePlugin = getMyShiftNativePlugin();
+  const remote = activeModal?.payload?.remote || apkUpdateInfo;
+  if (!nativePlugin || typeof nativePlugin.downloadAndInstallApk !== 'function' || !remote) {
+    return;
+  }
+  const apkUrl =
+    String(remote.apkUrl || '').trim() ||
+    'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
+
+  apkUpdateDownloadState = { status: 'downloading', percent: 0, error: '' };
+  renderModal(getPersonnelByNik(state.lockedNik, hubData));
+
+  try {
+    const res = await nativePlugin.downloadAndInstallApk({ url: apkUrl });
+    if (res && res.status === 'needs_permission') {
+      apkUpdateDownloadState = { status: 'needs_permission', percent: 0, error: '' };
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+      return;
+    }
+    apkUpdateDownloadState = { status: 'launched', percent: 100, error: '' };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    showToast('success', 'Installer pembaruan dibuka. Ketuk Pasang pada layar Android.');
+  } catch (err) {
+    apkUpdateDownloadState = {
+      status: 'error',
+      percent: 0,
+      error: err?.message || 'Gagal mengunduh berkas pembaruan APK.',
+    };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+  }
+}
+
+/* ==========================================================================
+   Wizard & Personnel Picker List Helpers
+   ========================================================================== */
+
+function renderWizardPersonnelListHtml() {
+  const listAll = Array.isArray(hubData?.personnel) ? hubData.personnel : [];
+  const query = onboardingSearch.trim().toLowerCase();
+  const filtered = listAll.filter(
+    (p) =>
+      (p.nama || '').toLowerCase().includes(query) ||
+      String(p.nik || '').includes(query)
+  );
+
+  if (listAll.length === 0) {
+    return `
+      <div class="wizard-empty-guard">
+        <div>Daftar personil belum termuat.</div>
+        <button type="button" id="btn-wizard-reload-data" class="btn-secondary" ${isSyncing ? 'disabled' : ''}>
+          ${iconSvg('refresh', 16)}
+          <span>${isSyncing ? 'Memuat Data...' : 'Muat Ulang Data'}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (filtered.length === 0) {
+    return `<div class="wizard-empty-guard">Nama atau NIK tidak ditemukan.</div>`;
+  }
+
+  return filtered
+    .map((p) => {
+      const isSel = p.nik === onboardingSelectedNik;
+      return `
+        <button
+          type="button"
+          class="personnel-option-btn ${isSel ? 'is-selected' : ''}"
+          data-select-onboarding-nik="${escapeHtml(p.nik)}"
+          role="option"
+          aria-selected="${isSel ? 'true' : 'false'}"
+        >
+          <div>
+            <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
+            <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
+          </div>
+          ${isSel ? iconSvg('check', 18) : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function renderSwitchPersonListHtml(currentNik) {
+  const q = modalSearchQuery.trim().toLowerCase();
+  const list = (hubData.personnel || []).filter(
+    (p) => (p.nama || '').toLowerCase().includes(q) || String(p.nik || '').includes(q)
+  );
+
+  if (list.length === 0) {
+    return `<div class="wizard-empty-guard">Tidak ada hasil cocok.</div>`;
+  }
+
+  return list
+    .map((p) => {
+      const isCurrent = p.nik === currentNik;
+      return `
+        <button type="button" class="personnel-option-btn ${isCurrent ? 'is-selected' : ''}" data-switch-nik="${escapeHtml(p.nik)}">
+          <div>
+            <div class="personnel-option-name">${escapeHtml(p.nama)}</div>
+            <div class="personnel-option-meta mono">NIK ${escapeHtml(p.nik)}</div>
+          </div>
+          ${isCurrent ? iconSvg('check', 18) : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+/* ==========================================================================
+   Setup Wizard 4 Halaman Full-Screen (100dvh, Aman Keyboard & Safe Area)
+   ========================================================================== */
+
+function renderSetupWizard() {
+  const stepTitles = [
+    'Selamat Datang',
+    'Pilih Personil',
+    'Tema',
+    'Notifikasi & Pengingat',
+  ];
+  const progressBars = [1, 2, 3, 4]
+    .map((n) => `<span class="wizard-progress-seg ${n <= setupStep ? 'is-active' : ''}"></span>`)
+    .join('');
+
+  let bodyHtml = '';
+  let footerHtml = '';
+
+  if (setupStep === 1) {
+    bodyHtml = `
+      <div class="wizard-hero-card">
+        <div class="wizard-hero-icon">
+          <img src="./assets/icons/icon.svg?v=1.1.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+        </div>
+        <div>
+          <h1 class="wizard-heading">Selamat datang di myShift</h1>
+          <p class="wizard-lead" style="margin-top:8px;">
+            Schedule Shift Urea 1B — Cek jadwal shift bulanan, tahunan, dan riwayat perubahan.
+          </p>
+        </div>
+        <div class="wizard-feature-list">
+          <div class="wizard-feature-row">
+            ${iconSvg('tab-calendar', 20)}
+            <span>Jadwal shift bulanan terhubung ke spreadsheet schedule shift</span>
+          </div>
+          <div class="wizard-feature-row">
+            ${iconSvg('tab-yearly', 20)}
+            <span>Jadwal shift tahunan beserta tanggal merah</span>
+          </div>
+          <div class="wizard-feature-row">
+            ${iconSvg('bell', 20)}
+            <span>Info perubahan jadwal dan pengingat jadwal shift H-1</span>
+          </div>
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-emerald" data-wizard-next="2">
+        <span>Mulai Pengaturan</span>
+        ${iconSvg('btn-arrow-right', 18)}
+      </button>
+    `;
+  } else if (setupStep === 2) {
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Pilih 1 nama personil yang jadwalnya akan dipantau di HP ini.
+        </p>
+      </div>
+
+      <div class="wizard-step2-wrap">
+        <div class="search-input-wrap">
+          <span class="search-input-icon">${iconSvg('search', 16)}</span>
+          <input
+            id="onboarding-search"
+            type="search"
+            class="text-input"
+            placeholder="Cari nama atau NIK..."
+            value="${escapeHtml(onboardingSearch)}"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </div>
+
+        <div id="wizard-personnel-list" class="wizard-personnel-list" role="listbox" aria-label="Daftar personil">
+          ${renderWizardPersonnelListHtml()}
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="1">
+        ${iconSvg('btn-arrow-left', 18)}
+        <span>Kembali</span>
+      </button>
+      <button type="button" class="btn-emerald" data-wizard-next="3" ${onboardingSelectedNik ? '' : 'disabled'}>
+        <span>Lanjut</span>
+        ${iconSvg('btn-arrow-right', 18)}
+      </button>
+    `;
+  } else if (setupStep === 3) {
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Tema</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Pilih mode Otomatis, Terang, atau Gelap.
+        </p>
+      </div>
+
+      <div class="segmented-control" role="group" aria-label="Pilihan tema">
+        <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
+        <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
+      </div>
+
+      <div class="theme-preview-card" aria-label="Pratinjau langsung tema">
+        <div class="theme-preview-header">
+          <span>Pratinjau Langsung</span>
+        </div>
+        <div class="theme-preview-row">
+          <div class="theme-preview-cell">
+            <span class="day-num">1</span>
+            ${renderShiftPill('P', 'P')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">2</span>
+            ${renderShiftPill('S', 'S')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">3</span>
+            ${renderShiftPill('M', 'M')}
+          </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">4</span>
+            ${renderShiftPill('OFF', 'OFF')}
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-secondary);">
+          Setelan tema bisa diubah kapan saja lewat tab Pengaturan.
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="2">
+        ${iconSvg('btn-arrow-left', 18)}
+        <span>Kembali</span>
+      </button>
+      <button type="button" class="btn-emerald" data-wizard-next="4">
+        <span>Lanjut</span>
+        ${iconSvg('btn-arrow-right', 18)}
+      </button>
+    `;
+  } else {
+    const permStatus = getNotificationPermissionStatus();
+    const permLabel = getNotificationStatusLabel(permStatus);
+
+    bodyHtml = `
+      <div>
+        <h1 class="wizard-heading" style="font-size:21px;">Notifikasi &amp; Pengingat</h1>
+        <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
+          Aktifkan info perubahan jadwal dan pengingat jadwal shift besok.
+        </p>
+      </div>
+
+      <div class="toggle-card">
+        <div class="toggle-card-info">
+          <div class="toggle-card-title">Info Perubahan Jadwal</div>
+          <div class="toggle-card-desc">Kabar langsung ke HP saat jadwal Anda berubah atau diperbarui.</div>
+        </div>
+        <button
+          type="button"
+          class="switch-btn ${state.notifyOnScheduleChange ? 'is-on' : ''}"
+          data-toggle-notify="change"
+          role="switch"
+          aria-checked="${state.notifyOnScheduleChange ? 'true' : 'false'}"
+          aria-label="Info perubahan jadwal"
+        >
+          <span class="switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="toggle-card">
+        <div class="toggle-card-info">
+          <div class="toggle-card-title">Pengingat Shift H-1</div>
+          <div class="toggle-card-desc">Pengingat H-1 sebelum jadwal shift dimulai.</div>
+        </div>
+        <button
+          type="button"
+          class="switch-btn ${state.notifyHMinus1 ? 'is-on' : ''}"
+          data-toggle-notify="h1"
+          role="switch"
+          aria-checked="${state.notifyHMinus1 ? 'true' : 'false'}"
+          aria-label="Pengingat shift H-1"
+        >
+          <span class="switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="notif-status-box">
+        <div class="about-version-row">
+          <span>Izin Notifikasi HP</span>
+          <span class="about-source-pill ${permStatus === 'granted' ? 'is-live' : 'is-cache'}">${escapeHtml(permLabel)}</span>
+        </div>
+        <button
+          type="button"
+          id="btn-request-notif-permission"
+          class="btn-secondary"
+          style="width:100%;"
+          ${permStatus === 'unsupported' ? 'disabled' : ''}
+        >
+          ${iconSvg('bell', 17)}
+          <span>${permStatus === 'granted' ? 'Izin Notifikasi Sudah Aktif' : 'Aktifkan Izin Notifikasi'}</span>
+        </button>
+        <div style="font-size:12px;line-height:1.5;color:var(--text-secondary);">
+          Catatan: Aktifkan izin notifikasi di atas agar info perubahan jadwal dan pengingat H-1 berjalan lancar di HP Anda.
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button type="button" class="btn-secondary" data-wizard-prev="3">
+        ${iconSvg('btn-arrow-left', 18)}
+        <span>Kembali</span>
+      </button>
+      <button type="button" id="btn-onboarding-save" class="btn-emerald" ${onboardingSelectedNik ? '' : 'disabled'}>
+        ${iconSvg('btn-check', 18)}
+        <span>Selesai &amp; Masuk</span>
+      </button>
+    `;
+  }
+
+  return `
+    <div class="wizard-screen" aria-label="Setup Awal Aplikasi">
+      <div class="wizard-topbar">
+        <div class="wizard-step-meta">
+          <span>Langkah ${setupStep} dari 4</span>
+          <span>${escapeHtml(stepTitles[setupStep - 1] || '')}</span>
+        </div>
+        <div class="wizard-progress-track" aria-hidden="true">${progressBars}</div>
+      </div>
+
+      <div class="wizard-body">${bodyHtml}</div>
+
+      <div class="wizard-footer">
+        <div class="wizard-footer-inner">${footerHtml}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   Header & Tab Renderers
+   ========================================================================== */
+
+function renderBackHomeButtonHtml() {
+  return `
+    <button
+      type="button"
+      id="btn-back-home"
+      class="icon-btn-circle"
+      aria-label="Kembali ke Shift Bulanan"
+      title="Kembali"
+    >
+      ${iconSvg('arrow-left', 18)}
+    </button>
+  `;
+}
+
+function renderHeader(person) {
+  if (state.activeTab === 'yearly') {
+    const year = state.yearlyViewYear;
+    const isMinYear = year <= MIN_YEAR;
+    const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
+
+    return `
+      <header class="top-header">
+        <div class="top-header-inner">
+          <div class="header-left">${renderBackHomeButtonHtml()}</div>
+
+          <div class="header-center">
+            <div class="year-picker-bar">
+              <button
+                type="button"
+                id="btn-prev-year"
+                class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
+                aria-label="Tahun sebelumnya"
+                aria-disabled="${isMinYear ? 'true' : 'false'}"
+              >
+                ${iconSvg('chevron-left', 17)}
+              </button>
+              <span class="mp-year-label" style="padding:0 8px;">${year}</span>
+              <button type="button" id="btn-next-year" class="month-nav-btn" aria-label="Tahun berikutnya">
+                ${iconSvg('chevron-right', 17)}
+              </button>
+            </div>
+          </div>
+
+          <div class="header-right">
+            <div class="select-wrap">
+              <select id="select-yearly-group" class="group-select" aria-label="Pilih grup shift tahunan">
+                ${SHIFT_GROUPS.map(
+                  (g) => `<option value="${g}" ${g === activeGroup ? 'selected' : ''}>Grup ${g}</option>`
+                ).join('')}
+              </select>
+              <span class="select-chevron">${iconSvg('chevron-down', 15)}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+    `;
+  }
+
+  if (state.activeTab === 'settings') {
+    return `
+      <header class="top-header">
+        <div class="top-header-inner">
+          <div class="header-left">${renderBackHomeButtonHtml()}</div>
+          <div class="header-center">
+            <h1 class="header-page-title">Pengaturan</h1>
+          </div>
+          <div class="header-right" aria-hidden="true"></div>
+        </div>
+      </header>
+    `;
+  }
+
+  const isHistoryView = state.activeTab === 'history';
+  const isAtMinMonth = state.viewYear === MIN_YEAR && state.viewMonth === MIN_MONTH;
+  const monthTitle = formatMonthPickerLabel(state.viewYear, state.viewMonth);
+  const hasUnread = hasUnreadChangesInMonth(person, state.viewYear, state.viewMonth);
+
+  const leftButtonHtml = isHistoryView
+    ? renderBackHomeButtonHtml()
+    : `
+        <button
+          type="button"
+          id="btn-open-history"
+          class="icon-btn-circle"
+          aria-label="Buka riwayat perubahan"
+          title="Riwayat perubahan"
+        >
+          ${iconSvg('tab-history', 18)}
+          ${hasUnread ? '<span class="header-badge-dot" aria-hidden="true"></span>' : ''}
+        </button>
+      `;
+
+  return `
+    <header class="top-header">
+      <div class="top-header-inner">
+        <div class="header-left">${leftButtonHtml}</div>
+
+        <div class="header-center">
+          <div class="month-picker-bar">
+            <button
+              type="button"
+              id="btn-prev-month"
+              class="month-nav-btn ${isAtMinMonth ? 'is-locked' : ''}"
+              aria-label="Bulan sebelumnya"
+              aria-disabled="${isAtMinMonth ? 'true' : 'false'}"
+            >
+              ${iconSvg('chevron-left', 18)}
+            </button>
+            <button
+              type="button"
+              id="btn-open-month-picker"
+              class="month-label-btn"
+              aria-label="Pilih bulan dan tahun"
+            >
+              ${escapeHtml(monthTitle)}
+            </button>
+            <button
+              type="button"
+              id="btn-next-month"
+              class="month-nav-btn"
+              aria-label="Bulan berikutnya"
+            >
+              ${iconSvg('chevron-right', 18)}
+            </button>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button
+            type="button"
+            id="btn-sync"
+            class="icon-btn-circle ${isSyncing ? 'is-spinning' : ''}"
+            aria-label="Perbarui jadwal"
+            title="Perbarui jadwal"
+            ${isSyncing ? 'disabled aria-busy="true"' : ''}
+          >
+            ${iconSvg('refresh', 18)}
+          </button>
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+function renderMonthlyTab(person) {
+  const year = state.viewYear;
+  const monthIndex = state.viewMonth;
+  const published = isMonthPublished(year, monthIndex, hubData);
+  const daysInMonth = getDaysInMonth(year, monthIndex);
+  const firstWeekday = getDayOfWeekIndex(year, monthIndex, 1);
+  const todayKey = getRealTodayKey();
+
+  const currentMap = getMonthScheduleMap(person, year, monthIndex, hubData);
+
+  // Soft Preview bulan sebelumnya & berikutnya
+  const prevYear = monthIndex === 0 ? year - 1 : year;
+  const prevMonth = monthIndex === 0 ? 11 : monthIndex - 1;
+  const canShowPrevAdjacent = prevYear >= MIN_YEAR; // Januari 2027 tidak menampilkan sisa Desember 2026
+  const prevDaysInMonth = getDaysInMonth(prevYear, prevMonth);
+  const prevMap = canShowPrevAdjacent
+    ? getMonthScheduleMap(person, prevYear, prevMonth, hubData)
+    : {};
+
+  const nextYear = monthIndex === 11 ? year + 1 : year;
+  const nextMonth = monthIndex === 11 ? 0 : monthIndex + 1;
+  const nextMap = getMonthScheduleMap(person, nextYear, nextMonth, hubData);
+
+  const cellsHtml = [];
+
+  // Leading cells
+  for (let i = 0; i < firstWeekday; i++) {
+    if (!canShowPrevAdjacent) {
+      cellsHtml.push(`<div class="day-cell is-empty" aria-hidden="true"></div>`);
+    } else {
+      const prevDay = prevDaysInMonth - firstWeekday + 1 + i;
+      const prevDetail = prevMap[prevDay];
+      const shiftHtml = prevDetail?.code
+        ? renderShiftPill(
+            prevDetail.code,
+            prevDetail.category,
+            prevDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+          )
+        : '';
+      cellsHtml.push(`
+        <div class="day-cell is-adjacent" aria-hidden="true">
+          <div class="day-cell-top"><span class="day-num">${prevDay}</span></div>
+          <div class="day-cell-shift">${shiftHtml}</div>
+        </div>
+      `);
+    }
+  }
+
+  // Active month cells
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateKey = makeDateKey(year, monthIndex, d);
+    const isToday = dateKey === todayKey;
+    const detail = currentMap[d];
+    const isHoliday = Boolean(detail?.isHoliday);
+
+    const hasUnread = Boolean(
+      published && detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
+    );
+    const goldClass = published && detail?.isGold ? 'is-gold' : '';
+    const shiftPill = published
+      ? renderShiftPill(detail?.code, detail?.category, goldClass)
+      : renderShiftPill(null, 'NONE');
+    const holidayLabelSuffix =
+      isHoliday && detail?.holidayName ? `, libur ${escapeHtml(detail.holidayName)}` : '';
+
+    cellsHtml.push(`
+      <button
+        type="button"
+        class="day-cell is-interactive ${isToday ? 'is-today' : ''} ${isHoliday ? 'is-holiday' : ''}"
+        data-open-day="${dateKey}"
+        aria-label="Tanggal ${formatDateDDMMYYYY(dateKey)}, shift ${published && detail?.code ? detail.code : 'belum tersedia'}${holidayLabelSuffix}"
+      >
+        <div class="day-cell-top">
+          <span class="day-num">${d}</span>
+          ${hasUnread ? '<span class="day-change-dot" title="Perubahan jadwal belum dibaca"></span>' : ''}
+        </div>
+        <div class="day-cell-shift">${shiftPill}</div>
+      </button>
+    `);
+  }
+
+  // Trailing cells to complete final week row
+  const totalSoFar = firstWeekday + daysInMonth;
+  const trailingCount = (7 - (totalSoFar % 7)) % 7;
+  for (let i = 1; i <= trailingCount; i++) {
+    const nextDetail = nextMap[i];
+    const shiftHtml = nextDetail?.code
+      ? renderShiftPill(
+          nextDetail.code,
+          nextDetail.category,
+          nextDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+        )
+      : '';
+    cellsHtml.push(`
+      <div class="day-cell is-adjacent" aria-hidden="true">
+        <div class="day-cell-top"><span class="day-num">${i}</span></div>
+        <div class="day-cell-shift">${shiftHtml}</div>
+      </div>
+    `);
+  }
+
+  const weekdayHeaders = WEEKDAYS_SHORT_ID.map(
+    (day, idx) => `<div class="weekday-cell ${idx === 0 || idx === 6 ? 'is-weekend' : ''}">${day}</div>`
+  ).join('');
+
+  const assignment = getActiveAssignmentForMonth(person, year, monthIndex, hubData);
+  const activeGroup = assignment?.group || person?.grup || '-';
+  const activeRoleCode = assignment?.roleCode || '';
+  const activeRoleFull = assignment?.roleLabel || 'Posisi belum tersedia';
+
+  const sourceBannerHtml = isUsingCacheFallback
+    ? `
+      <div class="cache-status-strip" role="status">
+        <span class="cache-status-dot" aria-hidden="true"></span>
+        <span>Menampilkan data tersimpan${hubData.lastSyncFormatted && hubData.lastSyncFormatted !== '-' ? ` (Diperbarui ${escapeHtml(hubData.lastSyncFormatted)})` : ''}</span>
+      </div>
+    `
+    : '';
+
+  const ptrActive = Boolean(isPtrSyncing && isSyncing);
+  return `
+    <div id="ptr-indicator" class="ptr-indicator${ptrActive ? ' is-visible is-syncing is-spinning' : ''}" aria-hidden="true">
+      <span class="ptr-pill">
+        ${iconSvg('refresh', 15)}
+        <span id="ptr-label">${ptrActive ? 'Memperbarui...' : 'Tarik untuk perbarui'}</span>
+      </span>
+    </div>
+    <div id="monthly-ptr-stage" class="monthly-ptr-stage">
+      <section class="calendar-shell" aria-label="Kalender jadwal bulanan">
+        <div class="calendar-weekdays">${weekdayHeaders}</div>
+        ${
+          published
+            ? `<div class="calendar-grid">${cellsHtml.join('')}</div>`
+            : `
+              <div class="empty-month-state">
+                ${iconSvg('tab-calendar', 28)}
+                <h2 class="empty-month-title">Jadwal ${escapeHtml(formatMonthPickerLabel(year, monthIndex))} Belum Tersedia</h2>
+                <p class="empty-month-desc">
+                  Jadwal resmi bulan ini belum tersedia. Ketuk tombol muat ulang di kanan atas untuk mengecek lagi.
+                </p>
+              </div>
+            `
+        }
+        <div class="calendar-footer-meta" aria-label="Informasi grup dan posisi bulan aktif">
+          <span class="calendar-footer-group">
+            ${iconSvg('group', 16)}
+            <span>Grup ${escapeHtml(activeGroup)}</span>
+          </span>
+          <span class="calendar-footer-role">
+            ${iconSvg(getRoleIconName(activeRoleCode), 16)}
+            <span class="calendar-footer-role-text">${escapeHtml(activeRoleFull)}</span>
+          </span>
+        </div>
+      </section>
+
+      ${sourceBannerHtml}
+
+      <section class="surface-card" style="margin-top:12px;">
+        <div class="card-title-row" style="margin-bottom:10px;">
+          <h2 class="card-title">${iconSvg('palette', 17)}<span>Keterangan Kode Shift</span></h2>
+        </div>
+        <div class="legend-grid">
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-P">P</span> Pagi</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-S">S</span> Sore</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-M">M</span> Malam</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
+          <span class="legend-item"><span class="shift-pill is-compact shift-cat-P is-gold">P</span> Libur Nasional / OFF Masuk</span>
+          <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderHistoryTab(person) {
+  // getChangelogForMonth sudah terurut descending (terbaru di atas) & bebas duplikat/no-op
+  const filtered = getChangelogForMonth(person, state.viewYear, state.viewMonth, hubData);
+
+  const editsByDate = {};
+  for (const e of filtered) {
+    if (!editsByDate[e.dateKey]) editsByDate[e.dateKey] = [];
+    editsByDate[e.dateKey].push(e);
+  }
+
+  const syncBannerHtml = isModalBackgroundSyncing
+    ? `
+      <div class="modal-sync-banner" role="status" aria-live="polite">
+        <span class="modal-sync-spinner" aria-hidden="true"></span>
+        <span>Memperbarui data jadwal...</span>
+      </div>
+    `
+    : '';
+
+  const unreadDateSet = new Set();
+  for (const [dateKey, dateEdits] of Object.entries(editsByDate)) {
+    if (isDateChangesUnread(state, person.nik, dateKey, dateEdits)) {
+      unreadDateSet.add(dateKey);
+    }
+  }
+  const unreadItemsCount = unreadDateSet.size;
+  const shownDotForDate = new Set();
+
+  const historyToolbarHtml =
+    filtered.length > 0 && unreadItemsCount > 0
+      ? `
+        <div class="history-toolbar">
+          <span class="history-toolbar-info">
+            <span class="day-change-dot" style="margin-top:0;"></span>
+            <span>${unreadItemsCount} perubahan belum dibaca</span>
+          </span>
+          <button type="button" id="btn-mark-all-history-read" class="history-mark-all-btn">
+            <span>Tandai Semua Dibaca</span>
+          </button>
+        </div>
+      `
+      : '';
+
+  return `
+    ${syncBannerHtml}
+    ${historyToolbarHtml}
+    ${
+      filtered.length === 0
+        ? `
+          <div class="surface-card empty-month-state">
+            ${iconSvg('tab-history', 28)}
+            <h2 class="empty-month-title">Belum Ada Riwayat Perubahan</h2>
+            <p class="empty-month-desc">
+              Bulan ${escapeHtml(formatMonthPickerLabel(state.viewYear, state.viewMonth))} belum memiliki riwayat perubahan jadwal.
+            </p>
+          </div>
+        `
+        : `
+          <div class="history-list">
+            ${filtered
+              .map((item) => {
+                const isDateUnread = unreadDateSet.has(item.dateKey);
+                const showUnreadDot = isDateUnread && !shownDotForDate.has(item.dateKey);
+                if (showUnreadDot) {
+                  shownDotForDate.add(item.dateKey);
+                }
+                const hasRawDiff =
+                  (item.oldRaw && item.oldRaw !== item.oldCode) ||
+                  (item.newRaw && item.newRaw !== item.newCode);
+                return `
+                  <button type="button" class="history-item-btn" data-open-day="${escapeHtml(item.dateKey)}">
+                    <div class="history-item-left">
+                      <div class="history-date-title">
+                        <span class="mono">${formatDateShortUpper(item.dateKey)}</span>
+                        ${showUnreadDot ? '<span class="day-change-dot" style="margin-top:0;" title="Belum dibaca"></span>' : ''}
+                      </div>
+                      <div class="history-timestamp">
+                        ${iconSvg('clock', 13)}
+                        <span class="mono">Diubah ${escapeHtml(item.editedAt)}</span>
+                      </div>
+                      ${
+                        hasRawDiff
+                          ? `<div class="history-raw-note mono">${escapeHtml(item.oldRaw)} → ${escapeHtml(item.newRaw)}</div>`
+                          : ''
+                      }
+                    </div>
+                    <div class="history-transition">
+                      ${renderShiftPill(item.oldCode, item.oldCategory)}
+                      ${iconSvg('arrow-right', 15)}
+                      ${renderShiftPill(item.newCode, item.newCategory)}
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+    }
+  `;
+}
+
+function renderYearlyTab(person) {
+  const year = state.yearlyViewYear;
+  const todayKey = getRealTodayKey();
+  const activeGroup = sanitizeGroup(state.yearlySelectedGroup, person.nik, hubData);
+  const holidayMap = getHolidayMapForYear(year, hubData);
+
+  const monthsHtml = MONTH_UPPER_FULL_ID.map((monthUpperName, mIdx) => {
+    const daysInMonth = getDaysInMonth(year, mIdx);
+    const firstWeekday = getDayOfWeekIndex(year, mIdx, 1);
+    const monthHolidays = getHolidaysForMonth(year, mIdx, hubData);
+
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push(`<div class="mini-day-cell is-empty" aria-hidden="true"></div>`);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = makeDateKey(year, mIdx, d);
+      const isToday = dateKey === todayKey;
+      const holidayName = holidayMap[dateKey];
+      const code = getYearlyDayShiftCode(activeGroup, year, mIdx, d);
+      const cls = getShiftCategoryClass(code);
+      const titleText = holidayName
+        ? `${formatDateShortUpper(dateKey)}: ${code} (${holidayName})`
+        : `${formatDateShortUpper(dateKey)}: ${code}`;
+
+      cells.push(`
+        <div
+          class="mini-day-cell ${cls} ${isToday ? 'is-today' : ''} ${holidayName ? 'is-holiday' : ''}"
+          title="${escapeHtml(titleText)}"
+        >
+          <span class="mini-day-num">${d}</span>
+          <span class="mini-day-code">${escapeHtml(code)}</span>
+        </div>
+      `);
+    }
+
+    const holidaysHtml =
+      monthHolidays.length === 0
+        ? `<div class="mini-holiday-empty">Tidak ada tanggal merah</div>`
+        : monthHolidays
+            .map(
+              (h) => `
+                <div class="holiday-item">
+                  <span class="holiday-date">${formatDateShortUpper(h.dateKey)}</span>
+                  <span class="holiday-name">${escapeHtml(h.name)}</span>
+                </div>
+              `
+            )
+            .join('');
+
+    return `
+      <article class="mini-month-card">
+        <h2 class="mini-month-title">${escapeHtml(monthUpperName)}</h2>
+        <div class="mini-weekdays">
+          <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
+        </div>
+        <div class="mini-days-grid">${cells.join('')}</div>
+        <div class="mini-month-holidays">
+          <div class="mini-holiday-heading">Tanggal Merah</div>
+          ${holidaysHtml}
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  return `
+    <section class="year-grid" aria-label="Ringkasan rotasi kalender tahunan ${year}">
+      ${monthsHtml}
+    </section>
+  `;
+}
+
+function renderSettingsTab(person) {
+  const sourceLabel =
+    hubData.sourceMode === 'live' && !isUsingCacheFallback
+      ? 'Server Pusat'
+      : hubData.sourceMode === 'cache' || isUsingCacheFallback
+        ? 'Data Tersimpan'
+        : 'Data Awal';
+  const permStatus = getNotificationPermissionStatus();
+  const permLabel = getNotificationStatusLabel(permStatus);
+
+  return `
+    <div class="settings-grid">
+      <section class="surface-card">
+        <h2 class="settings-group-title">${iconSvg('user', 17)}<span>Personil Aktif</span></h2>
+        <div class="profile-summary-box">
+          <div>
+            <div class="profile-summary-name">${escapeHtml(person.nama)}</div>
+            <div class="profile-summary-meta mono">NIK ${escapeHtml(person.nik)}</div>
+          </div>
+          <button type="button" id="btn-open-switch-person" class="btn-secondary">Ganti</button>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <h2 class="settings-group-title">${iconSvg('theme', 17)}<span>Tema</span></h2>
+        <div class="segmented-control" role="group" aria-label="Pilih tema tampilan">
+          <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
+          <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
+          <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <h2 class="settings-group-title">${iconSvg('bell', 17)}<span>Notifikasi &amp; Pengingat</span></h2>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
+            <div class="toggle-card-info">
+              <div class="toggle-card-title" style="font-size:13.5px;">Info Perubahan Jadwal</div>
+              <div class="toggle-card-desc">Kirim kabar ke HP saat jadwal Anda berubah</div>
+            </div>
+            <button
+              type="button"
+              class="switch-btn ${state.notifyOnScheduleChange ? 'is-on' : ''}"
+              data-toggle-notify="change"
+              role="switch"
+              aria-checked="${state.notifyOnScheduleChange ? 'true' : 'false'}"
+              aria-label="Info perubahan jadwal"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="toggle-card" style="background:var(--bg-surface-elevated);padding:11px 12px;">
+            <div class="toggle-card-info">
+              <div class="toggle-card-title" style="font-size:13.5px;">Pengingat Shift H-1</div>
+              <div class="toggle-card-desc">Pengingat H-1 sebelum jadwal shift dimulai.</div>
+            </div>
+            <button
+              type="button"
+              class="switch-btn ${state.notifyHMinus1 ? 'is-on' : ''}"
+              data-toggle-notify="h1"
+              role="switch"
+              aria-checked="${state.notifyHMinus1 ? 'true' : 'false'}"
+              aria-label="Pengingat shift H-1"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="about-version-row" style="font-size:13px;padding-top:2px;">
+            <span>Izin Notifikasi HP</span>
+            <span class="about-source-pill ${permStatus === 'granted' ? 'is-live' : 'is-cache'}">${escapeHtml(permLabel)}</span>
+          </div>
+
+          <button
+            type="button"
+            id="btn-request-notif-permission"
+            class="btn-secondary"
+            style="width:100%;"
+            ${permStatus === 'unsupported' ? 'disabled' : ''}
+          >
+            ${iconSvg('bell', 16)}
+            <span>${permStatus === 'granted' ? 'Kirim Notifikasi Uji Coba' : 'Aktifkan Izin Notifikasi'}</span>
+          </button>
+
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div class="notif-troubleshoot-box">
+                  <div class="about-version-row" style="font-size:12.5px;">
+                    <span>Baterai Latar Belakang</span>
+                    <span class="about-source-pill ${androidDiagnostics?.ignoringBatteryOptimizations ? 'is-live' : 'is-cache'}">
+                      ${androidDiagnostics?.ignoringBatteryOptimizations ? 'Tanpa Pembatasan' : 'Perlu Dicek'}
+                    </span>
+                  </div>
+                  <div class="notif-troubleshoot-actions">
+                    <button type="button" id="btn-open-native-notif-settings" class="btn-secondary" style="width:100%;">
+                      <span>Setelan Notifikasi HP</span>
+                    </button>
+                    <button type="button" id="btn-open-battery-settings" class="btn-secondary" style="width:100%;">
+                      <span>Buka Info Aplikasi (Baterai)</span>
+                    </button>
+                  </div>
+                  <div class="notif-troubleshoot-tip">
+                    Agar notifikasi masuk tepat waktu saat aplikasi ditutup, buka Info Aplikasi &gt; Baterai &gt; pilih Tanpa Pembatasan.
+                  </div>
+                </div>
+              `
+              : ''
+          }
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <h2 class="settings-group-title">${iconSvg('toast-info', 17)}<span>Tentang Aplikasi</span></h2>
+        <div class="about-footer-box">
+          <div class="about-version-row">
+            <span>myShift — Schedule Shift Urea 1B</span>
+            <span class="mono">${escapeHtml(APP_VERSION)}</span>
+          </div>
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div class="about-version-row">
+                  <span>Versi APK</span>
+                  <span class="mono about-apk-build">${escapeHtml(formatNativeApkVersionLabel(nativeApkInfo))}</span>
+                </div>
+              `
+              : ''
+          }
+          <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
+            <span>Sumber Data</span>
+            <span class="about-source-pill ${isUsingCacheFallback ? 'is-cache' : 'is-live'}">${escapeHtml(sourceLabel)}</span>
+          </div>
+          <div class="about-version-row" style="font-weight:500;color:var(--text-secondary);">
+            <span>Pembaruan terakhir</span>
+            <span class="mono">${escapeHtml(hubData.lastSyncFormatted || '-')}</span>
+          </div>
+          ${
+            isNativeAndroidApp()
+              ? `
+                <div style="margin-top:6px;">
+                  <button
+                    type="button"
+                    id="btn-check-apk-update"
+                    class="btn-secondary btn-apk-check ${isCheckingApkUpdate ? 'is-checking' : ''}"
+                    style="width:100%;"
+                    ${isCheckingApkUpdate ? 'disabled aria-busy="true"' : ''}
+                  >
+                    <span class="apk-check-icon-wrap" aria-hidden="true">${iconSvg('refresh', 16)}</span>
+                    <span id="apk-check-btn-label" class="apk-check-label">${
+                      isCheckingApkUpdate
+                        ? `<span>Memeriksa update</span><span class="apk-check-dots" aria-hidden="true">${'.'.repeat(apkCheckDotCount)}</span>`
+                        : 'Cek Update Aplikasi'
+                    }</span>
+                  </button>
+                </div>
+              `
+              : ''
+          }
+          <div style="margin-top:6px;">
+            <button type="button" id="btn-reopen-setup" class="btn-secondary" style="width:100%;">
+              <span>Buka Ulang Setup Awal</span>
+            </button>
+          </div>
+          ${
+            getRealWibNow().year < MIN_YEAR
+              ? `<div class="about-active-note">Jadwal aktif dimulai Januari 2027.</div>`
+              : ''
+          }
+          <div class="about-credit">© 2026 — Developed by FIKRI</div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderBottomNav() {
+  const tabs = [
+    { id: 'monthly', label: 'Shift Bulanan', icon: 'tab-calendar' },
+    { id: 'yearly', label: 'Shift Tahunan', icon: 'tab-yearly' },
+    { id: 'settings', label: 'Pengaturan', icon: 'tab-settings' },
+  ];
+
+  return `
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <div class="bottom-nav-inner">
+        ${tabs
+          .map(
+            (t) => `
+              <button
+                type="button"
+                class="nav-tab-btn ${state.activeTab === t.id ? 'is-active' : ''}"
+                data-tab="${t.id}"
+                aria-current="${state.activeTab === t.id ? 'page' : 'false'}"
+              >
+                ${iconSvg(t.icon, 21)}
+                <span class="nav-tab-label">${escapeHtml(t.label)}</span>
+              </button>
+            `
+          )
+          .join('')}
+      </div>
+    </nav>
+  `;
+}
+
+/* ==========================================================================
+   Modal Portal & Renderers (Mounted Directly Under document.body)
+   ========================================================================== */
+
+function mountModalPortal(html) {
+  if (!modalRootEl) return;
+  if (modalRootEl.parentElement !== document.body) {
+    document.body.appendChild(modalRootEl);
+  }
+  modalRootEl.innerHTML = html;
+}
+
+function renderModal(person) {
+  if (!activeModal) {
+    mountModalPortal('');
+    return;
+  }
+  if ((activeModal.type === 'dayDetail' || activeModal.type === 'switchPerson') && !person) {
+    mountModalPortal('');
+    return;
+  }
+
+  let bodyHtml = '';
+  let panelExtraClass = '';
+
+  if (activeModal.type === 'monthPicker') {
+    const isMinYear = monthPickerYear <= MIN_YEAR;
+    const { currentRealYearMonth } = getRealCurrentContext();
+
+    bodyHtml = `
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">${iconSvg('tab-calendar', 18)}<span>Pilih Bulan &amp; Tahun</span></h2>
+          <p class="modal-subtitle">Jadwal tersedia mulai ${escapeHtml(formatMonthPickerLabel(MIN_YEAR, MIN_MONTH))}</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
+      </div>
+      <div class="modal-body">
+        <div class="mp-year-row">
+          <button
+            type="button"
+            class="month-nav-btn ${isMinYear ? 'is-locked' : ''}"
+            data-mp-year-delta="-1"
+            aria-label="Tahun sebelumnya"
+          >
+            ${iconSvg('chevron-left', 18)}
+          </button>
+          <span class="mp-year-label">${monthPickerYear}</span>
+          <button
+            type="button"
+            class="month-nav-btn"
+            data-mp-year-delta="1"
+            aria-label="Tahun berikutnya"
+          >
+            ${iconSvg('chevron-right', 18)}
+          </button>
+        </div>
+        <div class="mp-months-grid">
+          ${MONTH_UPPER_SHORT_ID.map((label, mIdx) => {
+            const isActive = monthPickerYear === state.viewYear && mIdx === state.viewMonth;
+            const isRealCurrent = makeMonthKey(monthPickerYear, mIdx) === currentRealYearMonth;
+            return `
+              <button
+                type="button"
+                class="mp-month-btn ${isActive ? 'is-active' : ''} ${isRealCurrent ? 'is-real-current' : ''}"
+                data-mp-select-month="${mIdx}"
+              >
+                ${escapeHtml(label)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (activeModal.type === 'dayDetail') {
+    const dateKey = activeModal.payload;
+    const { year, monthIndex, day } = parseDateKey(dateKey);
+    const detail = getDayScheduleDetail(person, year, monthIndex, day, hubData);
+    const cleanDesc = formatCleanShiftDescription(detail.code, detail.description);
+
+    bodyHtml = `
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">${iconSvg('tab-calendar', 18)}<span class="mono">${formatDateDDMMYYYY(dateKey)}</span></h2>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
+      </div>
+      <div class="modal-body">
+        ${
+          isModalBackgroundSyncing
+            ? `
+              <div class="modal-sync-banner" role="status" aria-live="polite">
+                <span class="modal-sync-spinner" aria-hidden="true"></span>
+                <span>Memperbarui data jadwal...</span>
+              </div>
+            `
+            : ''
+        }
+        ${
+          !detail.published
+            ? `<div class="surface-card" style="text-align:center;color:var(--text-secondary);">Jadwal untuk bulan ini belum tersedia.</div>`
+            : `
+              <div class="detail-kv-list">
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Status Shift</span>
+                  <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                    ${renderShiftPill(detail.code, detail.category, detail.isGold ? 'is-lg is-gold' : 'is-lg')}
+                    ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
+                  </span>
+                </div>
+                ${
+                  detail.isHoliday && detail.holidayName
+                    ? `
+                      <div class="detail-kv-row">
+                        <span class="detail-kv-key">Hari Libur</span>
+                        <span class="detail-kv-val" style="color:var(--holiday-text);">${escapeHtml(detail.holidayName)}</span>
+                      </div>
+                    `
+                    : ''
+                }
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Jam Kerja</span>
+                  <span class="detail-kv-val mono">${escapeHtml(detail.hours || '-')}</span>
+                </div>
+                <div class="detail-kv-row">
+                  <span class="detail-kv-key">Jadwal Awal</span>
+                  <span class="detail-kv-val">
+                    ${renderShiftPill(detail.baselineCode, detail.baselineCategory)}
+                  </span>
+                </div>
+                ${
+                  detail.rawValue
+                    ? `
+                      <div class="detail-kv-row">
+                        <span class="detail-kv-key">Data Asli</span>
+                        <span class="detail-kv-val mono">${escapeHtml(detail.rawValue)}</span>
+                      </div>
+                    `
+                    : ''
+                }
+              </div>
+
+              <div class="changelog-section-title">
+                ${iconSvg('tab-history', 15)}
+                <span>Riwayat Perubahan (${detail.edits.length})</span>
+              </div>
+
+              ${
+                detail.edits.length === 0
+                  ? `<div class="changelog-entry"><span class="changelog-entry-note">Belum ada perubahan sejak jadwal awal dibuat.</span></div>`
+                  : `
+                    <div class="changelog-timeline">
+                      ${detail.edits
+                        .map((e) => {
+                          const hasRawDiff =
+                            (e.oldRaw && e.oldRaw !== e.oldCode) ||
+                            (e.newRaw && e.newRaw !== e.newCode);
+                          return `
+                            <div class="changelog-entry">
+                              <div class="changelog-entry-top">
+                                <span class="changelog-entry-time mono">Diubah ${escapeHtml(e.editedAt)}</span>
+                                <span class="history-transition">
+                                  ${renderShiftPill(e.oldCode, e.oldCategory, 'is-compact')}
+                                  ${iconSvg('arrow-right', 14)}
+                                  ${renderShiftPill(e.newCode, e.newCategory, 'is-compact')}
+                                </span>
+                              </div>
+                              ${
+                                hasRawDiff
+                                  ? `<div class="changelog-entry-note mono">Data asli: ${escapeHtml(e.oldRaw)} → ${escapeHtml(e.newRaw)}</div>`
+                                  : ''
+                              }
+                              ${e.note ? `<div class="changelog-entry-note">${escapeHtml(e.note)}</div>` : ''}
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  `
+              }
+            `
+        }
+      </div>
+    `;
+  } else if (activeModal.type === 'switchPerson') {
+    const existingInput = document.getElementById('modal-person-search');
+    const existingList = document.getElementById('modal-personnel-list');
+    if (existingInput && existingList) {
+      existingList.innerHTML = renderSwitchPersonListHtml(person.nik);
+      return;
+    }
+
+    panelExtraClass = 'is-fixed-picker';
+    bodyHtml = `
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">${iconSvg('user', 18)}<span>Ganti Personil</span></h2>
+          <p class="modal-subtitle">Menampilkan daftar personil</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Tutup">${iconSvg('close', 18)}</button>
+      </div>
+      <div class="modal-body is-picker-body">
+        <div class="search-input-wrap">
+          <span class="search-input-icon">${iconSvg('search', 16)}</span>
+          <input
+            id="modal-person-search"
+            type="search"
+            class="text-input"
+            placeholder="Cari nama atau NIK..."
+            value="${escapeHtml(modalSearchQuery)}"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </div>
+        <div id="modal-personnel-list" class="personnel-picker-list">
+          ${renderSwitchPersonListHtml(person.nik)}
+        </div>
+      </div>
+    `;
+  } else if (activeModal.type === 'apkUpdate') {
+    const remote = activeModal.payload?.remote || apkUpdateInfo || {};
+    const local = activeModal.payload?.local || {};
+    const notes = Array.isArray(remote.releaseNotes) ? remote.releaseNotes : [];
+    const dlState = apkUpdateDownloadState || { status: 'idle', percent: 0, error: '' };
+    const isDownloading = dlState.status === 'downloading';
+    const pct = dlState.percent >= 0 ? Math.min(100, Math.max(0, dlState.percent)) : 0;
+    const releasesUrl =
+      String(remote.releasesUrl || '').trim() ||
+      'https://github.com/crocolatozz/myshift/releases';
+    const mandatory = Boolean(remote.mandatory);
+
+    bodyHtml = `
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">${iconSvg('toast-info', 18)}<span>Update Aplikasi Tersedia</span></h2>
+          <p class="modal-subtitle">Versi baru myShift Android siap dipasang</p>
+        </div>
+        ${
+          mandatory || isDownloading
+            ? ''
+            : `<button type="button" class="modal-close-btn" id="btn-apk-update-later" aria-label="Tutup">${iconSvg('close', 18)}</button>`
+        }
+      </div>
+      <div class="modal-body">
+        <div class="apk-update-meta-card">
+          <div class="about-version-row" style="font-size:13px;">
+            <span>Versi Terpasang</span>
+            <span class="mono">v${escapeHtml(local.versionName || APP_VERSION.replace(/^v/i, ''))}</span>
+          </div>
+          <div class="about-version-row" style="font-size:13px;">
+            <span>Versi Terbaru</span>
+            <span class="about-source-pill is-live mono">v${escapeHtml(remote.versionName || '-')}</span>
+          </div>
+          ${
+            notes.length > 0
+              ? `
+                <ul class="apk-notes-list">
+                  ${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
+                </ul>
+              `
+              : `<p class="apk-notes-fallback">Pembaruan stabilitas, performa, dan sinkronisasi jadwal terbaru.</p>`
+          }
+        </div>
+
+        ${
+          isDownloading
+            ? `
+              <div class="apk-progress-box">
+                <div class="apk-progress-row">
+                  <span>Mengunduh paket pembaruan...</span>
+                  <span id="apk-progress-label" class="mono">${dlState.percent >= 0 ? `${pct}%` : '...'}</span>
+                </div>
+                <div class="apk-progress-track">
+                  <div id="apk-progress-fill" class="apk-progress-fill" style="width:${dlState.percent >= 0 ? pct : 35}%;"></div>
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          dlState.status === 'needs_permission'
+            ? `
+              <div class="apk-update-error">
+                Izinkan pemasangan aplikasi dari sumber ini pada setelan Android agar myShift dapat memasang pembaruan langsung.
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          dlState.status === 'error' && dlState.error
+            ? `<div class="apk-update-error">${escapeHtml(dlState.error)}</div>`
+            : ''
+        }
+
+        <div class="apk-modal-actions">
+          ${
+            dlState.status === 'needs_permission'
+              ? `
+                <button type="button" id="btn-apk-open-unknown-sources" class="btn-emerald" style="width:100%;">
+                  <span>Buka Setelan Izin</span>
+                </button>
+                <button type="button" id="btn-apk-update-now" class="btn-secondary" style="width:100%;">
+                  <span>Coba Unduh Lagi</span>
+                </button>
+              `
+              : `
+                <button type="button" id="btn-apk-update-now" class="btn-emerald" style="width:100%;" ${isDownloading ? 'disabled' : ''}>
+                  <span>${isDownloading ? 'Mengunduh APK...' : dlState.status === 'error' ? 'Coba Unduh Lagi' : 'Update Sekarang'}</span>
+                </button>
+              `
+          }
+          ${
+            dlState.status === 'error'
+              ? `
+                <a href="${escapeHtml(releasesUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="width:100%;text-decoration:none;">
+                  <span>Buka Halaman Rilis GitHub</span>
+                </a>
+              `
+              : ''
+          }
+          ${
+            mandatory || isDownloading
+              ? ''
+              : `
+                <button type="button" id="btn-apk-update-later" class="btn-secondary" style="width:100%;">
+                  <span>Nanti Saja</span>
+                </button>
+              `
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  mountModalPortal(`
+    <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel ${panelExtraClass}">
+        <div class="modal-drag-handle" aria-hidden="true">
+          <span class="modal-drag-bar"></span>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>
+  `);
+}
+
+/* ==========================================================================
+   Main Render Cycle & Splash Reveal
+   ========================================================================== */
+
+function revealAppFromSplash() {
+  if (splashDismissed) return;
+  splashDismissed = true;
+  const splashEl = document.getElementById('app-splash');
+  if (!splashEl) return;
+  requestAnimationFrame(() => {
+    splashEl.classList.add('is-hidden');
+    const removeSplash = () => {
+      splashEl.remove();
+    };
+    splashEl.addEventListener('transitionend', removeSplash, { once: true });
+    setTimeout(removeSplash, 260);
+  });
+}
+
+function render() {
+  applyThemeAttributes(state);
+
+  document.documentElement.classList.remove('is-landing-page');
+  document.body.classList.remove('is-landing-page');
+
+  // 1. Setup Wizard 4 Langkah Full-Screen jika setupCompleted belum tersimpan
+  if (!state.setupCompleted || !state.lockedNik) {
+    activeModal = null;
+    document.documentElement.classList.add('is-wizard-page');
+    document.body.classList.add('no-top-header', 'is-wizard-page');
+    document.body.classList.remove('is-history-page');
+    appEl.innerHTML = renderSetupWizard();
+    if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
+    renderModal(null);
+    return;
+  }
+
+  const person = getPersonnelByNik(state.lockedNik, hubData);
+  if (!person) {
+    activeModal = null;
+    document.documentElement.classList.add('is-wizard-page');
+    document.body.classList.add('no-top-header', 'is-wizard-page');
+    document.body.classList.remove('is-history-page');
+    appEl.innerHTML = renderSetupWizard();
+    if (bottomNavRootEl) bottomNavRootEl.innerHTML = '';
+    renderModal(null);
+    return;
+  }
+
+  const isHistoryView = state.activeTab === 'history';
+  document.documentElement.classList.remove('is-wizard-page');
+  document.body.classList.remove('no-top-header', 'is-wizard-page');
+  document.body.classList.toggle('is-history-page', isHistoryView);
+
+  let tabContent = '';
+  if (state.activeTab === 'monthly') tabContent = renderMonthlyTab(person);
+  else if (isHistoryView) tabContent = renderHistoryTab(person);
+  else if (state.activeTab === 'yearly') tabContent = renderYearlyTab(person);
+  else tabContent = renderSettingsTab(person);
+
+  appEl.innerHTML = `
+    ${renderHeader(person)}
+    <main class="main-content">${tabContent}</main>
+  `;
+
+  if (bottomNavRootEl) {
+    bottomNavRootEl.innerHTML = isHistoryView ? '' : renderBottomNav();
+  }
+
+  renderModal(person);
+}
+
+/* ==========================================================================
+   Delegated Event Listeners (Zero Dead Clicks)
+   ========================================================================== */
+
+if (appEl) {
+appEl.addEventListener('change', (e) => {
+  const target = e.target;
+  if (target instanceof HTMLSelectElement && target.id === 'select-yearly-group') {
+    const validGroup = sanitizeGroup(target.value, state.lockedNik, hubData);
+    updateState({ yearlySelectedGroup: validGroup });
+  }
+});
+
+appEl.addEventListener('input', (e) => {
+  const target = e.target;
+  if (!(target instanceof HTMLInputElement)) return;
+
+  if (target.id === 'onboarding-search') {
+    onboardingSearch = target.value;
+    const listEl = document.getElementById('wizard-personnel-list');
+    if (listEl) {
+      listEl.innerHTML = renderWizardPersonnelListHtml();
+      listEl.scrollTop = 0;
+    }
+  }
+});
+
+appEl.addEventListener('click', (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+
+  // Setup Wizard navigation & controls
+  const nextStepBtn = target.closest('[data-wizard-next]');
+  if (nextStepBtn) {
+    const targetStep = Number(nextStepBtn.getAttribute('data-wizard-next'));
+    if (targetStep === 3 && !onboardingSelectedNik) {
+      showToast('warning', 'Silakan pilih 1 personil terlebih dahulu.');
+      return;
+    }
+    if (targetStep >= 1 && targetStep <= 4) {
+      setupStep = targetStep;
+      pushNavEntry();
+      render();
+    }
+    return;
+  }
+
+  const prevStepBtn = target.closest('[data-wizard-prev]');
+  if (prevStepBtn) {
+    const targetStep = Number(prevStepBtn.getAttribute('data-wizard-prev'));
+    navigateBackViaHistoryOrFallback(() => {
+      setupStep = Math.max(1, Math.min(4, targetStep || setupStep - 1));
+      render();
+    });
+    return;
+  }
+
+  if (target.closest('#btn-wizard-reload-data')) {
+    syncWithGas({ silent: false });
+    return;
+  }
+
+  // Onboarding / Setup personnel selection (update DOM list without remounting search input)
+  const onboardBtn = target.closest('[data-select-onboarding-nik]');
+  if (onboardBtn) {
+    onboardingSelectedNik = onboardBtn.getAttribute('data-select-onboarding-nik') || '';
+    const listEl = document.getElementById('wizard-personnel-list');
+    if (listEl) {
+      const prevScroll = listEl.scrollTop;
+      listEl.innerHTML = renderWizardPersonnelListHtml();
+      listEl.scrollTop = prevScroll;
+    }
+    const nextBtn = appEl.querySelector('[data-wizard-next="3"]');
+    if (nextBtn instanceof HTMLButtonElement) {
+      nextBtn.disabled = !onboardingSelectedNik;
+    }
+    return;
+  }
+
+  // Finish Setup Wizard
+  if (target.closest('#btn-onboarding-save')) {
+    if (!onboardingSelectedNik) {
+      showToast('warning', 'Silakan pilih 1 personil terlebih dahulu.');
+      return;
+    }
+    const chosen = getPersonnelByNik(onboardingSelectedNik, hubData);
+    if (!chosen) return;
+    const prevNik = state.lockedNik || '';
+    updateState({
+      setupCompleted: true,
+      lockedNik: chosen.nik,
+      activeTab: 'monthly',
+      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
+    });
+    replaceNavEntry(0);
+    activateProfileRealtimeAndPush(chosen.nik, prevNik);
+    syncLocalShiftReminders();
+    showToast('success', `Profil ${chosen.nama} (NIK ${chosen.nik}) siap digunakan.`);
+    checkHMinus1Reminder();
+    if (pendingNotificationTarget) {
+      const target = pendingNotificationTarget;
+      pendingNotificationTarget = null;
+      handleNotificationTargetInvocation(target);
+    } else if (isNativeAndroidApp()) {
+      setTimeout(() => {
+        checkForApkUpdate({ manual: false }).catch(() => {});
+      }, 600);
+    }
+    return;
+  }
+
+  // Theme toggles (Setup Wizard & Settings) — explicit value binding
+  const themeBtn = target.closest('[data-set-theme]');
+  if (themeBtn) {
+    const mode = themeBtn.getAttribute('data-set-theme');
+    if (mode === 'auto' || mode === 'light' || mode === 'dark') {
+      updateState({ themeMode: mode });
+    }
+    return;
+  }
+
+  // Notification toggle switches (Setup Wizard & Settings)
+  const notifToggleBtn = target.closest('[data-toggle-notify]');
+  if (notifToggleBtn) {
+    const kind = notifToggleBtn.getAttribute('data-toggle-notify');
+    if (kind === 'change') {
+      const nextEnabled = !state.notifyOnScheduleChange;
+      updateState({ notifyOnScheduleChange: nextEnabled });
+      if (state.setupCompleted) {
+        if (nextEnabled && getNotificationPermissionStatus() === 'default') {
+          requestNotificationPermissionSafely();
+        } else {
+          syncPushTargetFromState();
+        }
+      }
+    } else if (kind === 'h1') {
+      updateState({ notifyHMinus1: !state.notifyHMinus1 });
+      if (state.setupCompleted) {
+        syncLocalShiftReminders();
+      }
+    }
+    return;
+  }
+
+  // Request Notification permission safely
+  if (target.closest('#btn-request-notif-permission')) {
+    requestNotificationPermissionSafely();
+    return;
+  }
+
+  // Android Native Notification & Battery Shortcuts + APK Check
+  if (target.closest('#btn-open-native-notif-settings')) {
+    getMyShiftNativePlugin()?.openAppNotificationSettings?.().catch(() => {});
+    return;
+  }
+  if (target.closest('#btn-open-battery-settings')) {
+    getMyShiftNativePlugin()?.openBatteryOptimizationSettings?.().catch(() => {});
+    return;
+  }
+  if (target.closest('#btn-check-apk-update')) {
+    checkForApkUpdate({ manual: true });
+    return;
+  }
+
+  // Reopen Setup Wizard from Settings
+  if (target.closest('#btn-reopen-setup')) {
+    setupStep = 1;
+    onboardingSearch = '';
+    onboardingSelectedNik = state.lockedNik || hubData.personnel[0]?.nik || '';
+    unsubscribeChangelogReadState();
+    postActiveNikToServiceWorker('');
+    updateState({ setupCompleted: false });
+    replaceNavEntry(0);
+    return;
+  }
+
+  // Top Header controls
+  if (target.closest('#btn-open-history')) {
+    const wasMonthly = state.activeTab === 'monthly';
+    updateState({ activeTab: 'history' });
+    if (wasMonthly) {
+      pushNavEntry(1);
+    } else {
+      replaceNavEntry(1);
+    }
+    return;
+  }
+  if (target.closest('#btn-back-home')) {
+    navigateBackToHome();
+    return;
+  }
+  if (target.closest('#btn-sync')) {
+    syncWithGas({ silent: false, manual: true });
+    return;
+  }
+  if (target.closest('#btn-prev-month')) {
+    navigateMonth(-1);
+    return;
+  }
+  if (target.closest('#btn-next-month')) {
+    navigateMonth(1);
+    return;
+  }
+  if (target.closest('#btn-open-month-picker')) {
+    monthPickerYear = state.viewYear;
+    activeModal = { type: 'monthPicker' };
+    pushNavEntry();
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    return;
+  }
+
+  if (target.closest('#btn-mark-all-history-read')) {
+    const person = getPersonnelByNik(state.lockedNik, hubData);
+    if (person) {
+      markAllMonthlyChangesRead(person);
+    }
+    return;
+  }
+
+  // Open Day Detail Modal & immediately mark edits on that date as read
+  const dayBtn = target.closest('[data-open-day]');
+  if (dayBtn) {
+    const dateKey = dayBtn.getAttribute('data-open-day');
+    if (dateKey && state.lockedNik) {
+      markDateEditsReadAndOpenModal(getPersonnelByNik(state.lockedNik, hubData), dateKey);
+    }
+    return;
+  }
+
+  // Tab Shift Tahunan controls
+  if (target.closest('#btn-prev-year')) {
+    navigateYearlyYear(-1);
+    return;
+  }
+  if (target.closest('#btn-next-year')) {
+    navigateYearlyYear(1);
+    return;
+  }
+
+  // Tab Pengaturan controls
+  if (target.closest('#btn-open-switch-person')) {
+    modalSearchQuery = '';
+    activeModal = { type: 'switchPerson' };
+    pushNavEntry();
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+  }
+});
+}
+
+if (bottomNavRootEl) {
+  bottomNavRootEl.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+    const tabBtn = target.closest('[data-tab]');
+    if (tabBtn) {
+      const tabId = tabBtn.getAttribute('data-tab');
+      if (tabId && tabId !== state.activeTab) {
+        const prevTab = state.activeTab;
+        updateState({ activeTab: tabId });
+        if (tabId === 'monthly') {
+          if (window.history.state?.__myshift && Number(window.history.state.depth || 0) > 0) {
+            window.history.back();
+          } else {
+            replaceNavEntry(0);
+          }
+        } else if (prevTab === 'monthly') {
+          pushNavEntry(1);
+        } else {
+          replaceNavEntry(1);
+        }
+      }
+    }
+  });
+}
+
+/* Modal Events */
+if (modalRootEl) {
+modalRootEl.addEventListener('input', (e) => {
+  const target = e.target;
+  if (target instanceof HTMLInputElement && target.id === 'modal-person-search') {
+    modalSearchQuery = target.value;
+    const person = getPersonnelByNik(state.lockedNik, hubData);
+    const listEl = document.getElementById('modal-personnel-list');
+    if (listEl) {
+      listEl.innerHTML = renderSwitchPersonListHtml(person?.nik);
+      listEl.scrollTop = 0;
+    }
+  }
+});
+
+modalRootEl.addEventListener('click', (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+
+  if (target.id === 'modal-backdrop' || target.closest('[data-close-modal]')) {
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
+    return;
+  }
+
+  const mpDeltaBtn = target.closest('[data-mp-year-delta]');
+  if (mpDeltaBtn) {
+    const delta = Number(mpDeltaBtn.getAttribute('data-mp-year-delta'));
+    const nextYear = monthPickerYear + delta;
+    if (nextYear < MIN_YEAR) {
+      showToast('warning', 'Jadwal hanya tersedia mulai Januari 2027.');
+      return;
+    }
+    if (nextYear > MAX_PICKER_YEAR) {
+      showToast('info', `Tahun maksimal pemilih adalah ${MAX_PICKER_YEAR}.`);
+      return;
+    }
+    monthPickerYear = nextYear;
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    return;
+  }
+
+  const mpSelectBtn = target.closest('[data-mp-select-month]');
+  if (mpSelectBtn) {
+    const mIdx = Number(mpSelectBtn.getAttribute('data-mp-select-month'));
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+    });
+    updateState({ viewYear: monthPickerYear, viewMonth: mIdx });
+    return;
+  }
+
+  const switchBtn = target.closest('[data-switch-nik]');
+  if (switchBtn) {
+    const nik = switchBtn.getAttribute('data-switch-nik');
+    const chosen = getPersonnelByNik(nik, hubData);
+    if (!chosen) return;
+    const prevNik = state.lockedNik || '';
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+    });
+    updateState({
+      lockedNik: chosen.nik,
+      yearlySelectedGroup: sanitizeGroup(chosen.grup, chosen.nik, hubData),
+    });
+    activateProfileRealtimeAndPush(chosen.nik, prevNik);
+    syncLocalShiftReminders();
+    showToast('success', `Personil aktif diganti ke ${chosen.nama}.`);
+    return;
+  }
+
+  if (target.closest('#btn-apk-update-now')) {
+    startNativeApkUpdateDownload();
+    return;
+  }
+
+  if (target.closest('#btn-apk-open-unknown-sources')) {
+    getMyShiftNativePlugin()?.openUnknownAppSourcesSettings?.().catch(() => {});
+    apkUpdateDownloadState = { status: 'idle', percent: 0, error: '' };
+    renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    return;
+  }
+
+  if (target.closest('#btn-apk-update-later')) {
+    const remote = activeModal?.payload?.remote || apkUpdateInfo || {};
+    const code = Number(remote.versionCode || 0);
+    const dismissKey =
+      activeModal?.payload?.dismissKey ||
+      (code > 0 ? `code:${code}` : remote.versionName ? `name:${remote.versionName}` : '');
+    if (dismissKey) apkUpdateDismissedVersionCode = dismissKey;
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
+  }
+});
+}
+
+if (toastRootEl) {
+  toastRootEl.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const clickableToast = target ? target.closest('[data-toast-open-target]') : null;
+    if (!clickableToast) return;
+    const capturedTarget = pendingToastTarget;
+    pendingToastTarget = null;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    toastRootEl.innerHTML = '';
+    if (capturedTarget) {
+      handleNotificationTargetInvocation(capturedTarget);
+    }
+  });
+}
+
+/* Bottom Sheet Swipe-Down Gesture (Strict Control for Pop-Up Modals Only) */
+let sheetDragState = null;
+
+function areScrollAncestorsAtTop(startEl, stopEl) {
+  let node = startEl instanceof Element ? startEl : null;
+  while (node && node !== stopEl) {
+    const style = window.getComputedStyle(node);
+    const overflowY = style ? style.overflowY : '';
+    const isScrollable =
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      node.scrollHeight > node.clientHeight + 1;
+    if (isScrollable && node.scrollTop > 0) {
+      return false;
+    }
+    node = node.parentElement;
+  }
+  return true;
+}
+
+if (modalRootEl) {
+  modalRootEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!activeModal || e.touches.length !== 1) {
+        sheetDragState = null;
+        return;
+      }
+      const target = e.target instanceof Element ? e.target : null;
+      const panel = target ? target.closest('.modal-panel') : null;
+      if (!panel) {
+        sheetDragState = null;
+        return;
+      }
+      // Jangan ganggu klik tombol tutup atau ketikan langsung di kolom pencarian
+      if (target.closest('.modal-close-btn') || target.closest('input, textarea, select')) {
+        sheetDragState = null;
+        return;
+      }
+      const fromHeaderOrHandle = Boolean(
+        target.closest('.modal-drag-handle') ||
+          (target.closest('.modal-header') && !target.closest('button, a'))
+      );
+      if (!fromHeaderOrHandle && !areScrollAncestorsAtTop(target, panel)) {
+        sheetDragState = null;
+        return;
+      }
+
+      const touch = e.touches[0];
+      sheetDragState = {
+        panel,
+        backdrop: modalRootEl.querySelector('.modal-backdrop'),
+        startTarget: target,
+        fromHeaderOrHandle,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startTime: Date.now(),
+        lockedDrag: false,
+        lastDy: 0,
+      };
+    },
+    { passive: true }
+  );
+
+  modalRootEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!sheetDragState || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - sheetDragState.startX;
+      const dy = touch.clientY - sheetDragState.startY;
+
+      if (!sheetDragState.lockedDrag) {
+        if (dy < -6) {
+          // Tarik ke atas untuk scroll daftar: lepas kontrol segera
+          sheetDragState = null;
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 10) {
+          sheetDragState = null;
+          return;
+        }
+        if (dy > 8 && dy > Math.abs(dx) * 1.2) {
+          if (
+            !sheetDragState.fromHeaderOrHandle &&
+            !areScrollAncestorsAtTop(sheetDragState.startTarget, sheetDragState.panel)
+          ) {
+            sheetDragState = null;
+            return;
+          }
+          sheetDragState.lockedDrag = true;
+          sheetDragState.panel.style.transition = 'none';
+          sheetDragState.panel.style.animation = 'none';
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const clampedDy = Math.max(0, dy);
+      sheetDragState.lastDy = clampedDy;
+      sheetDragState.panel.style.transform = `translateY(${clampedDy}px)`;
+      if (sheetDragState.backdrop) {
+        const fade = Math.max(0.15, 1 - clampedDy / 360);
+        sheetDragState.backdrop.style.opacity = String(fade);
+      }
+    },
+    { passive: false }
+  );
+
+  const finishSheetSwipe = () => {
+    if (!sheetDragState) return;
+    const drag = sheetDragState;
+    sheetDragState = null;
+    if (!drag.lockedDrag) return;
+
+    const elapsed = Math.max(1, Date.now() - drag.startTime);
+    const velocity = drag.lastDy / elapsed;
+    const shouldDismiss = drag.lastDy >= 96 || (drag.lastDy >= 44 && velocity >= 0.55);
+
+    if (shouldDismiss && activeModal) {
+      drag.panel.style.transition = 'transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      drag.panel.style.transform = 'translateY(100%)';
+      if (drag.backdrop) {
+        drag.backdrop.style.transition = 'opacity 0.16s ease';
+        drag.backdrop.style.opacity = '0';
+      }
+      setTimeout(() => {
+        if (!activeModal) return;
+        navigateBackViaHistoryOrFallback(() => {
+          activeModal = null;
+          renderModal(getPersonnelByNik(state.lockedNik, hubData));
+        });
+      }, 145);
+    } else {
+      drag.panel.style.transition = 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+      drag.panel.style.transform = 'translateY(0)';
+      if (drag.backdrop) {
+        drag.backdrop.style.transition = 'opacity 0.2s ease';
+        drag.backdrop.style.opacity = '1';
+      }
+      setTimeout(() => {
+        if (drag.panel && drag.panel.isConnected) {
+          drag.panel.style.transition = '';
+          drag.panel.style.transform = '';
+        }
+        if (drag.backdrop && drag.backdrop.isConnected) {
+          drag.backdrop.style.transition = '';
+          drag.backdrop.style.opacity = '';
+        }
+      }, 210);
+    }
+  };
+
+  modalRootEl.addEventListener('touchend', finishSheetSwipe, { passive: true });
+  modalRootEl.addEventListener('touchcancel', finishSheetSwipe, { passive: true });
+}
+
+// Escape key closes active modal cleanly via history stack
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && activeModal) {
+    navigateBackViaHistoryOrFallback(() => {
+      activeModal = null;
+      renderModal(getPersonnelByNik(state.lockedNik, hubData));
+    });
+  }
+});
+
+/* Pull-to-Refresh Strictly on Tab Shift Bulanan (GPU-composited, zero layout reflow) */
+let ptrTouchState = null;
+let ptrVisualCache = { mode: 'idle', ready: false, label: '' };
+const PTR_THRESHOLD_PX = 48;
+const PTR_MAX_PULL_PX = 76;
+
+function getPageScrollTop() {
+  return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+}
+
+function canStartMonthlyPullToRefresh(target) {
+  if (!state.setupCompleted || state.activeTab !== 'monthly' || activeModal || isSyncing) {
+    return false;
+  }
+  if (getPageScrollTop() > 2) return false;
+  if (
+    target &&
+    (target.closest('.top-header') ||
+      target.closest('.bottom-nav') ||
+      target.closest('.modal-root') ||
+      target.closest('.toast-root'))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function updatePtrVisual(pullPx, isPulling) {
+  const indicator = document.getElementById('ptr-indicator');
+  const stage = document.getElementById('monthly-ptr-stage');
+  const label = document.getElementById('ptr-label');
+  if (!indicator) return;
+
+  if (isPtrSyncing && isSyncing) {
+    if (ptrVisualCache.mode !== 'syncing') {
+      ptrVisualCache = { mode: 'syncing', ready: true, label: 'Memperbarui...' };
+      indicator.classList.remove('is-pulling', 'is-ready');
+      indicator.classList.add('is-visible', 'is-syncing', 'is-spinning');
+      indicator.style.transform = 'translate3d(-50%, 6px, 0) scale(1)';
+      indicator.style.opacity = '1';
+      if (label) label.textContent = 'Memperbarui...';
+    }
+    if (stage) {
+      stage.classList.remove('is-pulling');
+      stage.style.transform = '';
+    }
+    return;
+  }
+
+  const visible = isPulling && pullPx > 4;
+  if (!visible) {
+    if (ptrVisualCache.mode !== 'idle') {
+      ptrVisualCache = { mode: 'idle', ready: false, label: 'Tarik untuk perbarui' };
+      indicator.classList.remove('is-pulling', 'is-visible', 'is-ready', 'is-syncing', 'is-spinning');
+      indicator.style.transform = '';
+      indicator.style.opacity = '';
+      if (label) label.textContent = 'Tarik untuk perbarui';
+    }
+    if (stage) {
+      stage.classList.remove('is-pulling');
+      stage.style.transform = '';
+    }
+    return;
+  }
+
+  const ready = pullPx >= PTR_THRESHOLD_PX;
+  const nextLabel = ready ? 'Lepas untuk perbarui' : 'Tarik untuk perbarui';
+  if (ptrVisualCache.mode !== 'pulling' || ptrVisualCache.ready !== ready) {
+    ptrVisualCache.mode = 'pulling';
+    ptrVisualCache.ready = ready;
+    indicator.classList.remove('is-syncing', 'is-spinning');
+    indicator.classList.add('is-pulling', 'is-visible');
+    indicator.classList.toggle('is-ready', ready);
+  }
+  if (label && ptrVisualCache.label !== nextLabel) {
+    ptrVisualCache.label = nextLabel;
+    label.textContent = nextLabel;
+  }
+
+  const progress = Math.min(1, pullPx / PTR_THRESHOLD_PX);
+  const pillY = Math.round(-22 + progress * 28 + Math.max(0, pullPx - PTR_THRESHOLD_PX) * 0.25);
+  const scale = (0.92 + progress * 0.08).toFixed(3);
+  indicator.style.transform = `translate3d(-50%, ${pillY}px, 0) scale(${scale})`;
+  indicator.style.opacity = String(Math.min(1, progress * 1.15).toFixed(2));
+
+  if (stage) {
+    stage.classList.add('is-pulling');
+    stage.style.transform = `translate3d(0, ${Math.round(pullPx * 0.42)}px, 0)`;
+  }
+}
+
+if (appEl) {
+  appEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) {
+        ptrTouchState = null;
+        return;
+      }
+      const target = e.target instanceof Element ? e.target : null;
+      if (!canStartMonthlyPullToRefresh(target)) {
+        ptrTouchState = null;
+        return;
+      }
+      const t = e.touches[0];
+      ptrTouchState = {
+        startX: t.clientX,
+        startY: t.clientY,
+        activePull: false,
+        pullPx: 0,
+      };
+    },
+    { passive: true }
+  );
+
+  appEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!ptrTouchState || e.touches.length !== 1) return;
+      if (state.activeTab !== 'monthly' || activeModal || isSyncing) {
+        updatePtrVisual(0, false);
+        ptrTouchState = null;
+        return;
+      }
+      const t = e.touches[0];
+      const dx = t.clientX - ptrTouchState.startX;
+      const dy = t.clientY - ptrTouchState.startY;
+      const scrollTop = getPageScrollTop();
+
+      if (!ptrTouchState.activePull) {
+        if (dy < -4 || scrollTop > 2 || Math.abs(dx) > Math.abs(dy) * 1.1) {
+          ptrTouchState = null;
+          return;
+        }
+        if (dy > 12 && dy > Math.abs(dx) * 1.35) {
+          ptrTouchState.activePull = true;
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const rawDelta = Math.max(0, dy - 12);
+      const damped = Math.min(
+        PTR_MAX_PULL_PX,
+        Math.round(PTR_MAX_PULL_PX * (1 - Math.exp(-rawDelta / 85)))
+      );
+      if (damped === ptrTouchState.pullPx) return;
+      ptrTouchState.pullPx = damped;
+      updatePtrVisual(damped, true);
+    },
+    { passive: false }
+  );
+
+  const finishMonthlyPull = () => {
+    if (!ptrTouchState) return;
+    const shouldRefresh = ptrTouchState.activePull && ptrTouchState.pullPx >= PTR_THRESHOLD_PX;
+    ptrTouchState = null;
+    if (shouldRefresh && state.activeTab === 'monthly' && !activeModal && !isSyncing) {
+      isPtrSyncing = true;
+      updatePtrVisual(PTR_THRESHOLD_PX, false);
+      syncWithGas({ silent: false, manual: true });
+    } else {
+      updatePtrVisual(0, false);
+    }
+  };
+
+  appEl.addEventListener('touchend', finishMonthlyPull, { passive: true });
+  appEl.addEventListener('touchcancel', finishMonthlyPull, { passive: true });
+}
+
+// Block iOS Safari pinch-zoom gestures without blocking vertical scroll or rapid button taps
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (state.themeMode === 'auto') {
+      applyThemeAttributes(state);
+      syncNativeThemeModeToWidget('auto');
+    }
+  });
+}
+
+// Service Worker registration & incoming push / notification click bridge (v0.8.0)
+const isViteDevServer =
+  typeof document !== 'undefined' &&
+  (Boolean(document.querySelector('script[src*="/@vite/client"]')) ||
+    /^ais-dev-/i.test(window.location.hostname || ''));
+
+if (isViteDevServer && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => {
+      if (!regs || !regs.length) return;
+      return Promise.all(regs.map((r) => r.unregister())).then(() => {
+        if (typeof caches !== 'undefined' && caches.keys) {
+          return caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))));
+        }
+      });
+    })
+    .catch(() => {});
+}
+
+if (
+  'serviceWorker' in navigator &&
+  !isViteDevServer &&
+  window.location.protocol === 'https:' &&
+  window.location.hostname !== 'localhost'
+) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const msg = event?.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'MYSHIFT_PUSH_RECEIVED' && msg.detail) {
+      handleIncomingPushMessage(msg.detail);
+    } else if (msg.type === 'MYSHIFT_OPEN_NOTIFICATION' && msg.detail) {
+      handleNotificationTargetInvocation(msg.detail);
+    } else if (msg.type === 'MYSHIFT_OPEN_DATE' && msg.dateKey) {
+      handleNotificationTargetInvocation({ dateKey: msg.dateKey, nik: msg.nik || '' });
+    }
+  });
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        reg?.update?.().catch(() => {});
+        if (!isNativeAndroidApp() && isStandalonePwa() && state.setupCompleted && state.lockedNik) {
+          syncPushTargetFromState();
+        }
+      })
+      .catch(() => {});
+  });
+}
+
+function bindNativePluginEvents() {
+  if (nativePluginListenersBound) return;
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.addListener !== 'function') return;
+  nativePluginListenersBound = true;
+
+  try {
+    nativePlugin.addListener('nativeNotificationTap', (payload) => {
+      handleNotificationTargetInvocation(payload);
+    });
+    nativePlugin.addListener('apkDownloadProgress', (evt) => {
+      if (!evt || typeof evt !== 'object') return;
+      const pct = Number(evt.percent);
+      apkUpdateDownloadState = {
+        ...apkUpdateDownloadState,
+        status: 'downloading',
+        percent: Number.isFinite(pct) ? pct : -1,
+      };
+      const labelEl = document.getElementById('apk-progress-label');
+      const fillEl = document.getElementById('apk-progress-fill');
+      if (labelEl) {
+        labelEl.textContent = pct >= 0 ? `${Math.min(100, Math.max(0, pct))}%` : '...';
+      }
+      if (fillEl && pct >= 0) {
+        fillEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      }
+    });
+  } catch {
+    nativePluginListenersBound = false;
+  }
+}
+
+async function consumePendingNativeLaunchPayload() {
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.consumePendingNotificationLaunch !== 'function') {
+    return;
+  }
+  try {
+    const res = await nativePlugin.consumePendingNotificationLaunch();
+    if (res && res.hasPayload && res.payload) {
+      handleNotificationTargetInvocation(res.payload);
+    }
+  } catch {
+    // Abaikan error bridge cold-start
+  }
+}
+
+// Initial boot, history stack initialization, FCM service, local shift reminders & background GAS sync
+const initialSearchParams = new URLSearchParams(window.location.search || '');
+const initialNotificationParams = {
+  openDate: initialSearchParams.get('openDate') || '',
+  date: initialSearchParams.get('date') || '',
+  dates: initialSearchParams.get('dates') || '',
+  openHistory: initialSearchParams.get('openHistory') || '',
+  period: initialSearchParams.get('period') || '',
+  count: initialSearchParams.get('count') || '',
+  nik: initialSearchParams.get('nik') || '',
+  notificationId: initialSearchParams.get('nid') || '',
+};
+const initialBootTarget = normalizeNotificationTarget(initialNotificationParams);
+if (
+  initialNotificationParams.openDate ||
+  initialNotificationParams.date ||
+  initialNotificationParams.dates ||
+  initialNotificationParams.openHistory ||
+  initialNotificationParams.period ||
+  initialNotificationParams.nid
+) {
+  try {
+    const cleanUrl = new URL(window.location.href);
+    ['openDate', 'date', 'dates', 'openHistory', 'period', 'count', 'nik', 'nid'].forEach((k) =>
+      cleanUrl.searchParams.delete(k)
+    );
+    window.history.replaceState(window.history.state, '', cleanUrl.toString());
+  } catch {
+    // Abaikan jika URL cleanup dibatasi
+  }
+}
+
+applyThemeAttributes(state);
+initHistoryStack();
+render();
+requestAnimationFrame(revealAppFromSplash);
+
+initFcmService({
+  onForegroundMessage: handleIncomingPushMessage,
+  onNotificationAction: handleNotificationTargetInvocation,
+  onReadStateResync: () => {
+    if (state.setupCompleted && state.lockedNik) {
+      hydrateReadStateFromFirestore(state.lockedNik);
+    }
+  },
+  appVersion: APP_VERSION,
+  isStandalone: isStandalonePwa(),
+});
+initLocalShiftNotificationTapHandler(handleNotificationTargetInvocation);
+
+if (isNativeAndroidApp()) {
+  if (!initAndroidBackButtonHandler()) {
+    window.addEventListener(
+      'load',
+      () => {
+        initAndroidBackButtonHandler();
+      },
+      { once: true }
+    );
+  }
+  bindNativePluginEvents();
+  refreshNativePermissionCache().catch(() => {});
+  refreshAndroidDiagnostics().catch(() => {});
+  refreshNativeApkVersionInfo().catch(() => {});
+  consumePendingNativeLaunchPayload().catch(() => {});
+  setTimeout(() => {
+    checkForApkUpdate({ manual: false }).catch(() => {});
+  }, 1800);
+
+  window.addEventListener('pagehide', () => {
+    stopApkUpdateCheckUi(false);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshNativePermissionCache().catch(() => {});
+      refreshAndroidDiagnostics().catch(() => {});
+      refreshNativeApkVersionInfo().catch(() => {});
+      consumePendingNativeLaunchPayload().catch(() => {});
+      if (state.setupCompleted && state.lockedNik) {
+        clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
+        syncNativeWidgetSnapshot();
+        scheduleNativeWidgetRefresh('resume', { immediate: true });
+        checkForApkUpdate({ manual: false }).catch(() => {});
+        const now = Date.now();
+        if (now - lastResumeSyncAttemptAt >= RESUME_GAS_REFRESH_MIN_MS) {
+          lastResumeSyncAttemptAt = now;
+          syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+        }
+      }
+    }
+  });
+} else {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
+      checkHMinus1Reminder();
+      clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
+      const now = Date.now();
+      if (now - lastResumeSyncAttemptAt >= RESUME_GAS_REFRESH_MIN_MS) {
+        lastResumeSyncAttemptAt = now;
+        syncWithGas({ silent: true, skipDiffToast: true }).catch(() => {});
+      }
+    }
+  });
+}
+
+if (state.setupCompleted && state.lockedNik) {
+  activateProfileRealtimeAndPush(state.lockedNik, '');
+  syncLocalShiftReminders();
+  syncNativeWidgetSnapshot();
+  scheduleNativeWidgetRefresh('boot', { immediate: true });
+  clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
+  if (initialBootTarget) {
+    handleNotificationTargetInvocation(initialBootTarget);
+  }
+} else if (initialBootTarget) {
+  pendingNotificationTarget = initialBootTarget;
+}
+syncWithGas({ silent: true });

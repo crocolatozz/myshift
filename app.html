@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>myShift — Schedule Shift Urea 1B</title>
+    <meta
+      name="description"
+      content="Cek jadwal shift bulanan, tahunan, dan riwayat perubahan"
+    />
+    <meta property="og:title" content="myShift — Schedule Shift Urea 1B" />
+    <meta
+      property="og:description"
+      content="Cek jadwal shift bulanan, tahunan, dan riwayat perubahan"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="myShift" />
+    <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090a0b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#090a0b" id="meta-theme-color" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-dark.svg?v=1.1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32-dark.png?v=1.1.0" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=1.1.0" />
+    <!-- Custom Splash Screen Khusus iOS PWA Ter-Install (Baseline iPhone 13: 1170x2532+, Ikon 264px @3x = 88px CSS) -->
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-light-1170x2532.png?v=1.1.0"
+      media="(prefers-color-scheme: light) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-dark-1170x2532.png?v=1.1.0"
+      media="(prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-light-1179x2556.png?v=1.1.0"
+      media="(prefers-color-scheme: light) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-dark-1179x2556.png?v=1.1.0"
+      media="(prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-light-1284x2778.png?v=1.1.0"
+      media="(prefers-color-scheme: light) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-dark-1284x2778.png?v=1.1.0"
+      media="(prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-light-1290x2796.png?v=1.1.0"
+      media="(prefers-color-scheme: light) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="./assets/splash/splash-dark-1290x2796.png?v=1.1.0"
+      media="(prefers-color-scheme: dark) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css?v=1.1.0" />
+    <script>
+      // Jalankan sinkron sebelum paint: custom #app-splash hanya aktif di iOS PWA ter-install
+      (function () {
+        try {
+          var isNativeCapacitor = Boolean(window.Capacitor);
+          var isStandalone =
+            isNativeCapacitor ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true;
+          var ua = (window.navigator && window.navigator.userAgent ? window.navigator.userAgent : '').toLowerCase();
+          var isIOS =
+            /iphone|ipad|ipod/.test(ua) ||
+            (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+          if (!isStandalone || !isIOS) {
+            document.documentElement.classList.add('skip-custom-splash');
+          }
+          var savedRaw =
+            window.localStorage.getItem('myshift_urea1b_state_v1_1_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v1_0_2') ||
+            window.localStorage.getItem('myshift_urea1b_state_v1_0_1') ||
+            window.localStorage.getItem('myshift_urea1b_state_v1_0_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_8') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_7') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_6') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_5') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_4') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_3') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_2') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_1') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_8_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_10') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_9') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_8') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_7') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_6') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_5') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_4') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_3') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_2') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_1') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_7_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_6_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_5_0') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_8') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_7') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_6') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_5') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_4') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_3') ||
+            window.localStorage.getItem('myshift_urea1b_state_v0_4_2');
+          var themeMode = 'auto';
+          if (savedRaw) {
+            var parsed = JSON.parse(savedRaw);
+            if (
+              parsed &&
+              parsed.setupCompleted === true &&
+              (parsed.themeMode === 'dark' || parsed.themeMode === 'light' || parsed.themeMode === 'auto')
+            ) {
+              themeMode = parsed.themeMode;
+            }
+          }
+          var eff =
+            themeMode === 'dark' || themeMode === 'light'
+              ? themeMode
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', eff);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app-splash" class="app-splash" aria-hidden="true">
+      <svg class="app-splash-icon" viewBox="0 0 512 512" width="88" height="88" fill="none">
+        <path
+          d="M 228 440 H 100 A 62 62 0 0 1 38 378 V 146 A 62 62 0 0 1 100 84 H 362 A 62 62 0 0 1 424 146 V 210"
+          stroke="var(--splash-frame, #e2e8f0)"
+          stroke-width="34"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M 132 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+        <path d="M 231 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+        <path d="M 330 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+        <rect x="102" y="174" width="148" height="42" rx="21" fill="#10b981" />
+        <rect x="270" y="174" width="96" height="42" rx="21" fill="#f59e0b" />
+        <rect x="102" y="244" width="126" height="42" rx="21" fill="#8b5cf6" />
+        <rect x="102" y="314" width="102" height="42" rx="21" fill="#f43f5e" />
+        <circle cx="366" cy="368" r="104" stroke="var(--splash-clock-ring, #cbd5e1)" stroke-width="34" />
+        <path d="M 366 314 V 368" stroke="var(--splash-clock-hour, #f8fafc)" stroke-width="30" stroke-linecap="round" />
+        <path d="M 366 368 L 410 392" stroke="var(--splash-clock-min, #94a3b8)" stroke-width="30" stroke-linecap="round" />
+      </svg>
+    </div>
+    <div id="app" class="app-root"></div>
+    <div id="bottom-nav-root" class="bottom-nav-root"></div>
+    <div id="modal-root" class="modal-root" aria-live="polite"></div>
+    <div id="toast-root" class="toast-root" aria-live="assertive" aria-atomic="true"></div>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
