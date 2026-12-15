@@ -1,16 +1,16 @@
 {
-  "versionCode": 25,
-  "versionName": "1.1.0",
-  "webVersion": "v1.1.0",
+  "versionCode": 26,
+  "versionName": "1.2.0",
+  "webVersion": "v1.2.0",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Deduplikasi unread riwayat per tanggal unik dengan titik merah hanya pada baris edit terbaru serta aksi tandai dibaca penuh per tanggal",
-    "Penyelarasan refresh penuh widget Android pada setiap pembaruan jadwal di APK (commit sinkron dan refresh paksa)",
-    "Penandaan angka tanggal merah hari libur nasional, dukungan parser OFF Masuk (O/P, OP, OS, OI, OII, O(P), O(4P), O(KORLAP)), dan modifier pil emas isGold",
-    "Ekspansi parity test parser lintas platform dan unit test WidgetStorageTest v1.1.0"
+    "Tambahan toggle Kode Shift Gold di Pengaturan Tema (default nonaktif) yang tersinkron langsung ke Shift Bulanan dan Widget Android",
+    "Penyelarasan tampilan preview widget 4x3 dan 4x4 agar identik dengan widget terpasang di mode Terang maupun Gelap",
+    "Penyempurnaan empty state dan loading fallback widget kalender Android dengan ikon statis yang informatif",
+    "Pembaruan Setup Wizard langkah 1-4 beserta pratinjau langsung 5 kolom (termasuk SPPD) dan splash screen PWA saat aplikasi tertidur"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-12T11:56:47.956Z"
+  "updatedAt": "2026-12-15T13:22:29.366Z"
 }
