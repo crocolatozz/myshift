@@ -6,4 +6,16 @@
     <color name="ic_launcher_clock_ring">#CBD5E1</color>
     <color name="ic_launcher_clock_hour">#F8FAFC</color>
     <color name="ic_launcher_clock_min">#94A3B8</color>
+
+    <!-- Dark Mode Widget Preview Parity Colors -->
+    <color name="widget_preview_text_primary">#F8FAFC</color>
+    <color name="widget_preview_text_muted">#64748B</color>
+    <color name="widget_preview_text_adjacent">#475569</color>
+    <color name="widget_preview_holiday_text">#FB7185</color>
+    <color name="widget_preview_btn_tint_active">#E2E8F0</color>
+    <color name="widget_preview_btn_tint_disabled">#475569</color>
+    <color name="widget_preview_pill_p_text">#A7F3D0</color>
+    <color name="widget_preview_pill_s_text">#FFEDD5</color>
+    <color name="widget_preview_pill_m_text">#F3E8FF</color>
+    <color name="widget_preview_pill_off_text">#FFE4E6</color>
 </resources>

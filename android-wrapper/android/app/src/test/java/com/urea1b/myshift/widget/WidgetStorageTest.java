@@ -190,6 +190,27 @@ public class WidgetStorageTest {
         assertTrue(snapDays.getJSONObject(2).getBoolean("gold"));
     }
 
+    @Test
+    public void v120_goldShiftDefaultOffAndStaleSyncingGuard() {
+        assertFalse(WidgetStorage.isGoldShiftEnabled(testContext));
+        WidgetStorage.setGoldShiftEnabled(testContext, true);
+        assertTrue(WidgetStorage.isGoldShiftEnabled(testContext));
+        WidgetStorage.setGoldShiftEnabled(testContext, false);
+        assertFalse(WidgetStorage.isGoldShiftEnabled(testContext));
+
+        assertFalse(WidgetStorage.isSyncing(testContext));
+        WidgetStorage.setSyncing(testContext, true);
+        assertTrue(WidgetStorage.isSyncing(testContext));
+
+        // Simulate stale syncing flag > 30s -> must self-clear and return false
+        fakePrefs.edit().putLong("syncing_started_at", System.currentTimeMillis() - 60_000L).commit();
+        assertFalse(WidgetStorage.isSyncing(testContext));
+        assertFalse(fakePrefs.getBoolean("is_syncing", true));
+
+        WidgetStorage.setSyncing(testContext, false);
+        assertFalse(WidgetStorage.isSyncing(testContext));
+    }
+
     private static final class FakeSharedPreferences implements SharedPreferences {
         private final Map<String, Object> data = new HashMap<>();
 

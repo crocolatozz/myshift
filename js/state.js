@@ -1,6 +1,6 @@
 /**
- * State & LocalStorage Persistence Manager (v1.1.0)
- * Mengelola status setup wizard, profil terkunci, preferensi tema & notifikasi,
+ * State & LocalStorage Persistence Manager (v1.2.0)
+ * Mengelola status setup wizard, profil terkunci, preferensi tema, kode shift gold & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
 
@@ -14,8 +14,9 @@ import {
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_1_0';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_2_0';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v1_1_0',
   'myshift_urea1b_state_v1_0_2',
   'myshift_urea1b_state_v1_0_1',
   'myshift_urea1b_state_v1_0_0',
@@ -54,8 +55,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_1_0';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_2_0';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v1_1_0',
   'myshift_urea1b_gas_cache_v1_0_2',
   'myshift_urea1b_gas_cache_v1_0_1',
   'myshift_urea1b_gas_cache_v1_0_0',
@@ -93,8 +95,9 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_1_0';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_2_0';
 const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v1_1_0',
   'myshift_urea1b_notif_dedup_v1_0_2',
   'myshift_urea1b_notif_dedup_v1_0_1',
   'myshift_urea1b_notif_dedup_v1_0_0',
@@ -119,6 +122,7 @@ export function createDefaultState() {
     setupCompleted: false,
     lockedNik: null,
     themeMode: 'auto', // 'auto' | 'dark' | 'light'
+    goldShiftEnabled: false,
     notifyOnScheduleChange: true,
     notifyHMinus1: true,
     lastHMinus1NotifiedDateKey: null,
@@ -256,6 +260,7 @@ export function loadAppState(hubData = null) {
       setupCompleted,
       lockedNik: validNik,
       themeMode,
+      goldShiftEnabled: Boolean(parsed.goldShiftEnabled === true),
       notifyOnScheduleChange:
         typeof parsed.notifyOnScheduleChange === 'boolean' ? parsed.notifyOnScheduleChange : true,
       notifyHMinus1: typeof parsed.notifyHMinus1 === 'boolean' ? parsed.notifyHMinus1 : true,

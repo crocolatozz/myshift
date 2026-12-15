@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v1.1.0)
+ * Main Application Controller (Pure Vanilla ES Module, v1.2.0)
  */
 
 import {
@@ -78,6 +78,7 @@ import {
   makeReadKey,
   recordNotificationDedupKey,
   recordTappedNotificationDates,
+  resolveEffectiveTheme,
   sanitizeGroup,
   saveAppState,
   saveGasCache,
@@ -94,6 +95,12 @@ const GITHUB_RELEASES_PAGE_URL =
   'https://github.com/crocolatozz/myshift/releases';
 const GITHUB_LATEST_APK_URL =
   'https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk';
+const PWA_SPLASH_VARIANTS = [
+  { width: 1170, height: 2532, suffix: '1170x2532' },
+  { width: 1179, height: 2556, suffix: '1179x2556' },
+  { width: 1284, height: 2778, suffix: '1284x2778' },
+  { width: 1290, height: 2796, suffix: '1290x2796' },
+];
 
 let hubData = loadGasCache();
 let state = loadAppState(hubData);
@@ -133,6 +140,9 @@ let notifTapSyncSeq = 0;
 let readStateSyncSeq = 0;
 let widgetRefreshDebounceTimer = null;
 let lastWidgetRefreshSentAt = 0;
+let pwaSleepSplashEl = null;
+let pwaSleepSplashImgEl = null;
+let lastPreloadedSleepSplashUrl = '';
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -193,18 +203,29 @@ function updateState(patch, shouldRender = true) {
   state = { ...state, ...patch };
   saveAppState(state);
   applyThemeAttributes(state);
-  if (patch && Object.prototype.hasOwnProperty.call(patch, 'themeMode')) {
+  if (!isNativeAndroidApp()) {
+    preloadPwaSleepSplash();
+  }
+  const hasThemePatch = Boolean(patch && Object.prototype.hasOwnProperty.call(patch, 'themeMode'));
+  const hasGoldPatch = Boolean(patch && Object.prototype.hasOwnProperty.call(patch, 'goldShiftEnabled'));
+  if (hasThemePatch) {
     syncNativeThemeModeToWidget(state.themeMode);
+  }
+  if (hasGoldPatch) {
+    syncNativeGoldShiftEnabledToWidget(state.goldShiftEnabled);
   }
   if (
     patch &&
-    (Object.prototype.hasOwnProperty.call(patch, 'lockedNik') ||
+    (hasGoldPatch ||
+      Object.prototype.hasOwnProperty.call(patch, 'lockedNik') ||
       Object.prototype.hasOwnProperty.call(patch, 'setupCompleted') ||
       Object.prototype.hasOwnProperty.call(patch, 'readChangeKeys') ||
       Object.prototype.hasOwnProperty.call(patch, 'readEditsByDate'))
   ) {
     syncNativeWidgetSnapshot();
-    scheduleNativeWidgetRefresh('state-update');
+    scheduleNativeWidgetRefresh(hasGoldPatch ? 'gold-toggle' : 'state-update', {
+      immediate: hasGoldPatch,
+    });
   }
   if (shouldRender) render();
 }
@@ -519,6 +540,16 @@ function syncNativeThemeModeToWidget(themeMode) {
   }
 }
 
+function syncNativeGoldShiftEnabledToWidget(enabled) {
+  try {
+    const nativePlugin = getMyShiftNativePlugin();
+    if (!nativePlugin || typeof nativePlugin.setNativeGoldShiftEnabled !== 'function') return;
+    nativePlugin.setNativeGoldShiftEnabled({ enabled: Boolean(enabled) }).catch(() => {});
+  } catch {
+    // Abaikan jika bridge widget native tidak tersedia
+  }
+}
+
 function syncNativeWidgetSnapshot(personOverride = null) {
   try {
     const nativePlugin = getMyShiftNativePlugin();
@@ -548,6 +579,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
           groupLabel: '',
           roleLabel: '',
           themeMode,
+          goldShiftEnabled: Boolean(state.goldShiftEnabled),
           lastSyncLabel: '',
           readKeys: [],
           unreadDates: [],
@@ -646,6 +678,7 @@ function syncNativeWidgetSnapshot(personOverride = null) {
         groupLabel: String(activeAssign?.group || person.grup || ''),
         roleLabel: String(activeAssign?.roleLabel || ''),
         themeMode,
+        goldShiftEnabled: Boolean(state.goldShiftEnabled),
         lastSyncLabel,
         readKeys: Array.from(readKeySet),
         unreadDates: Array.from(unreadDateSet).sort(),
@@ -771,8 +804,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=1.1.0',
-    badge: './assets/icons/favicon-32.png?v=1.1.0',
+    icon: './assets/icons/icon-192.png?v=1.2.0',
+    badge: './assets/icons/favicon-32.png?v=1.2.0',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -2154,13 +2187,15 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=1.1.0" alt="Ikon myShift" width="72" height="72" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=1.2.0" alt="Ikon myShift" width="68" height="68" class="install-brand-img" />
         </div>
         <div>
-          <h1 class="wizard-heading">Selamat datang di myShift</h1>
-          <p class="wizard-lead" style="margin-top:8px;">
-            Schedule Shift Urea 1B — Cek jadwal shift bulanan, tahunan, dan riwayat perubahan.
-          </p>
+          <h1 class="wizard-heading wizard-heading-welcome">
+            ${iconSvg('tab-settings', 20)}
+            <span>Selamat datang di myShift</span>
+            ${iconSvg('waving-hand', 20)}
+          </h1>
+          <p class="wizard-subtitle">Aplikasi monitoring schedule shift Urea 1B</p>
         </div>
         <div class="wizard-feature-list">
           <div class="wizard-feature-row">
@@ -2175,6 +2210,10 @@ function renderSetupWizard() {
             ${iconSvg('bell', 20)}
             <span>Info perubahan jadwal dan pengingat jadwal shift H-1</span>
           </div>
+          <div class="wizard-feature-row">
+            ${iconSvg('widget', 20)}
+            <span>Widget kalender home screen Android dengan tema otomatis</span>
+          </div>
         </div>
       </div>
     `;
@@ -2187,7 +2226,7 @@ function renderSetupWizard() {
   } else if (setupStep === 2) {
     bodyHtml = `
       <div>
-        <h1 class="wizard-heading" style="font-size:21px;">Pilih Personil</h1>
+        <h1 class="wizard-heading wizard-heading-with-icon">${iconSvg('user', 20)}<span>Pilih Personil</span></h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
           Pilih 1 nama personil yang jadwalnya akan dipantau di HP ini.
         </p>
@@ -2228,7 +2267,7 @@ function renderSetupWizard() {
   } else if (setupStep === 3) {
     bodyHtml = `
       <div>
-        <h1 class="wizard-heading" style="font-size:21px;">Tema</h1>
+        <h1 class="wizard-heading wizard-heading-with-icon">${iconSvg('theme', 20)}<span>Tema</span></h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
           Pilih mode Otomatis, Terang, atau Gelap.
         </p>
@@ -2261,6 +2300,10 @@ function renderSetupWizard() {
             <span class="day-num">4</span>
             ${renderShiftPill('OFF', 'OFF')}
           </div>
+          <div class="theme-preview-cell">
+            <span class="day-num">5</span>
+            ${renderShiftPill('SPPD', 'CYAN', 'is-preview-sppd')}
+          </div>
         </div>
         <div style="font-size:12.5px;color:var(--text-secondary);">
           Setelan tema bisa diubah kapan saja lewat tab Pengaturan.
@@ -2283,7 +2326,7 @@ function renderSetupWizard() {
 
     bodyHtml = `
       <div>
-        <h1 class="wizard-heading" style="font-size:21px;">Notifikasi &amp; Pengingat</h1>
+        <h1 class="wizard-heading wizard-heading-with-icon">${iconSvg('bell', 20)}<span>Notifikasi &amp; Pengingat</span></h1>
         <p class="wizard-lead" style="margin-top:4px;font-size:13.5px;">
           Aktifkan info perubahan jadwal dan pengingat jadwal shift besok.
         </p>
@@ -2526,6 +2569,7 @@ function renderMonthlyTab(person) {
   const year = state.viewYear;
   const monthIndex = state.viewMonth;
   const published = isMonthPublished(year, monthIndex, hubData);
+  const showGoldShift = Boolean(state.goldShiftEnabled);
   const daysInMonth = getDaysInMonth(year, monthIndex);
   const firstWeekday = getDayOfWeekIndex(year, monthIndex, 1);
   const todayKey = getRealTodayKey();
@@ -2558,7 +2602,7 @@ function renderMonthlyTab(person) {
         ? renderShiftPill(
             prevDetail.code,
             prevDetail.category,
-            prevDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+            prevDetail.isGold && showGoldShift ? 'is-compact is-gold' : 'is-compact'
           )
         : '';
       cellsHtml.push(`
@@ -2580,7 +2624,7 @@ function renderMonthlyTab(person) {
     const hasUnread = Boolean(
       published && detail && isDateChangesUnread(state, person.nik, dateKey, detail.edits)
     );
-    const goldClass = published && detail?.isGold ? 'is-gold' : '';
+    const goldClass = published && showGoldShift && detail?.isGold ? 'is-gold' : '';
     const shiftPill = published
       ? renderShiftPill(detail?.code, detail?.category, goldClass)
       : renderShiftPill(null, 'NONE');
@@ -2612,7 +2656,7 @@ function renderMonthlyTab(person) {
       ? renderShiftPill(
           nextDetail.code,
           nextDetail.category,
-          nextDetail.isGold ? 'is-compact is-gold' : 'is-compact'
+          nextDetail.isGold && showGoldShift ? 'is-compact is-gold' : 'is-compact'
         )
       : '';
     cellsHtml.push(`
@@ -2690,7 +2734,7 @@ function renderMonthlyTab(person) {
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-OFF">OFF</span> Libur</span>
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-I">I</span> Lembur Pagi</span>
           <span class="legend-item"><span class="shift-pill is-compact shift-cat-II">II</span> Lembur Malam</span>
-          <span class="legend-item"><span class="shift-pill is-compact shift-cat-P is-gold">P</span> Libur Nasional / OFF Masuk</span>
+          ${showGoldShift ? '<span class="legend-item"><span class="shift-pill is-compact shift-cat-P is-gold">P</span> Libur Nasional / OFF Masuk</span>' : ''}
           <span class="legend-item"><span class="day-change-dot" style="margin-top:0;"></span> Perubahan belum dibaca</span>
         </div>
       </section>
@@ -2901,6 +2945,22 @@ function renderSettingsTab(person) {
           <button type="button" class="segmented-btn ${state.themeMode === 'auto' ? 'is-active' : ''}" data-set-theme="auto">Otomatis</button>
           <button type="button" class="segmented-btn ${state.themeMode === 'light' ? 'is-active' : ''}" data-set-theme="light">Terang</button>
           <button type="button" class="segmented-btn ${state.themeMode === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Gelap</button>
+        </div>
+        <div class="toggle-card" style="margin-top:12px;background:var(--bg-surface-elevated);padding:11px 12px;">
+          <div class="toggle-card-info">
+            <div class="toggle-card-title" style="font-size:13.5px;">Kode Shift Gold</div>
+            <div class="toggle-card-desc">Tandai shift masuk saat libur nasional atau OFF masuk</div>
+          </div>
+          <button
+            type="button"
+            class="switch-btn ${state.goldShiftEnabled ? 'is-on' : ''}"
+            data-toggle-gold-shift
+            role="switch"
+            aria-checked="${state.goldShiftEnabled ? 'true' : 'false'}"
+            aria-label="Tampilkan kode shift gold"
+          >
+            <span class="switch-knob"></span>
+          </button>
         </div>
       </section>
 
@@ -3185,7 +3245,7 @@ function renderModal(person) {
                 <div class="detail-kv-row">
                   <span class="detail-kv-key">Status Shift</span>
                   <span class="detail-kv-val" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-                    ${renderShiftPill(detail.code, detail.category, detail.isGold ? 'is-lg is-gold' : 'is-lg')}
+                    ${renderShiftPill(detail.code, detail.category, state.goldShiftEnabled && detail.isGold ? 'is-lg is-gold' : 'is-lg')}
                     ${cleanDesc ? `<span>${escapeHtml(cleanDesc)}</span>` : ''}
                   </span>
                 </div>
@@ -3434,6 +3494,82 @@ function renderModal(person) {
    Main Render Cycle & Splash Reveal
    ========================================================================== */
 
+function resolveBestPwaSplashAssetUrl() {
+  const effectiveTheme = resolveEffectiveTheme(state.themeMode) === 'light' ? 'light' : 'dark';
+  const dpr = Math.max(1, Number(window.devicePixelRatio || 1));
+  const rawW = Math.round((window.screen?.width || window.innerWidth || 393) * dpr);
+  const rawH = Math.round((window.screen?.height || window.innerHeight || 852) * dpr);
+  const targetW = Math.min(rawW, rawH);
+  const targetH = Math.max(rawW, rawH);
+
+  let best = PWA_SPLASH_VARIANTS[1];
+  let bestDist = Infinity;
+  for (const variant of PWA_SPLASH_VARIANTS) {
+    const dist = Math.abs(variant.width - targetW) + Math.abs(variant.height - targetH);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = variant;
+    }
+  }
+  return `./assets/splash/splash-${effectiveTheme}-${best.suffix}.png?v=1.2.0`;
+}
+
+function ensurePwaSleepSplashElement() {
+  if (isNativeAndroidApp() || typeof document === 'undefined' || !document.body) return null;
+  if (!pwaSleepSplashEl) {
+    const existing = document.getElementById('app-sleep-splash');
+    if (existing) {
+      pwaSleepSplashEl = existing;
+      pwaSleepSplashImgEl = existing.querySelector('img');
+    } else {
+      const overlay = document.createElement('div');
+      overlay.id = 'app-sleep-splash';
+      overlay.className = 'app-sleep-splash';
+      overlay.setAttribute('aria-hidden', 'true');
+      const img = document.createElement('img');
+      img.className = 'app-sleep-splash-img';
+      img.alt = '';
+      img.decoding = 'sync';
+      overlay.appendChild(img);
+      document.body.appendChild(overlay);
+      pwaSleepSplashEl = overlay;
+      pwaSleepSplashImgEl = img;
+    }
+  }
+  return pwaSleepSplashEl;
+}
+
+function preloadPwaSleepSplash() {
+  if (isNativeAndroidApp()) return;
+  const overlay = ensurePwaSleepSplashElement();
+  const nextUrl = resolveBestPwaSplashAssetUrl();
+  if (pwaSleepSplashImgEl && pwaSleepSplashImgEl.getAttribute('src') !== nextUrl) {
+    pwaSleepSplashImgEl.setAttribute('src', nextUrl);
+  }
+  if (lastPreloadedSleepSplashUrl !== nextUrl && typeof Image !== 'undefined') {
+    lastPreloadedSleepSplashUrl = nextUrl;
+    const preloader = new Image();
+    preloader.decoding = 'sync';
+    preloader.src = nextUrl;
+  }
+  return overlay;
+}
+
+function showPwaSleepSplash() {
+  if (isNativeAndroidApp()) return;
+  const overlay = preloadPwaSleepSplash();
+  if (overlay) {
+    overlay.classList.add('is-active');
+  }
+}
+
+function hidePwaSleepSplash() {
+  if (isNativeAndroidApp()) return;
+  if (pwaSleepSplashEl) {
+    pwaSleepSplashEl.classList.remove('is-active');
+  }
+}
+
 function revealAppFromSplash() {
   if (splashDismissed) return;
   splashDismissed = true;
@@ -3620,6 +3756,12 @@ appEl.addEventListener('click', (e) => {
     if (mode === 'auto' || mode === 'light' || mode === 'dark') {
       updateState({ themeMode: mode });
     }
+    return;
+  }
+
+  // Gold shift indicator toggle (Settings -> Tema)
+  if (target.closest('[data-toggle-gold-shift]')) {
+    updateState({ goldShiftEnabled: !state.goldShiftEnabled });
     return;
   }
 
@@ -4243,6 +4385,9 @@ if (window.matchMedia) {
     if (state.themeMode === 'auto') {
       applyThemeAttributes(state);
       syncNativeThemeModeToWidget('auto');
+      if (!isNativeAndroidApp()) {
+        preloadPwaSleepSplash();
+      }
     }
   });
 }
@@ -4438,7 +4583,30 @@ if (isNativeAndroidApp()) {
     }
   });
 } else {
+  preloadPwaSleepSplash();
+  window.addEventListener('pagehide', () => {
+    showPwaSleepSplash();
+  });
+  window.addEventListener('pageshow', () => {
+    hidePwaSleepSplash();
+  });
+  window.addEventListener('focus', () => {
+    if (document.visibilityState !== 'hidden') {
+      hidePwaSleepSplash();
+    }
+  });
+  document.addEventListener('freeze', () => {
+    showPwaSleepSplash();
+  });
+  document.addEventListener('resume', () => {
+    hidePwaSleepSplash();
+  });
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      showPwaSleepSplash();
+      return;
+    }
+    hidePwaSleepSplash();
     if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
       checkHMinus1Reminder();
       clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));

@@ -260,6 +260,26 @@ export function iconSvg(name, size = 18) {
         </svg>
       `);
 
+    case 'waving-hand':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <path d="M8.4 13.6L5.5 8.9a1.45 1.45 0 0 1 2.45-1.56l1.95 3.1V4.6a1.45 1.45 0 0 1 2.9 0v5.15V3.9a1.45 1.45 0 0 1 2.9 0v6.25V5.7a1.45 1.45 0 0 1 2.9 0v7.55c0 4.05-2.95 7.25-7.05 7.25-2.65 0-4.95-1.3-6.4-3.45l-1.9-2.8a1.45 1.45 0 0 1 2.35-1.7l1.8 2.35" fill="#fbbf24" fill-opacity="0.28" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4.2 5.4c.4-1.2 1.2-2.1 2.3-2.6M19.8 5.4c-.4-1.2-1.2-2.1-2.3-2.6" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      `);
+
+    case 'widget':
+      return wrap(`
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none">
+          <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-width="1.85"/>
+          <path d="M3.5 8.5H20.5" stroke="#0ea5e9" stroke-width="1.7"/>
+          <rect x="6.5" y="11" width="4.5" height="3" rx="1" fill="#10b981"/>
+          <rect x="13" y="11" width="4.5" height="3" rx="1" fill="#f59e0b"/>
+          <rect x="6.5" y="15.5" width="4.5" height="2.6" rx="1" fill="#8b5cf6"/>
+          <rect x="13" y="15.5" width="4.5" height="2.6" rx="1" fill="#38bdf8"/>
+        </svg>
+      `);
+
     // Toast Contextual SVGs
     case 'toast-success':
       return wrap(`

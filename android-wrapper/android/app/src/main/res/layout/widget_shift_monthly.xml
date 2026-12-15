@@ -2984,6 +2984,14 @@
         android:padding="12dp"
         android:visibility="gone">
 
+        <ImageView
+            android:id="@+id/widget_empty_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginBottom="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_calendar_empty" />
+
         <TextView
             android:id="@+id/widget_empty_title"
             android:layout_width="wrap_content"
@@ -3000,7 +3008,46 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Ketuk judul bulan untuk kembali atau buka myShift."
+            android:text="Ketuk judul bulan untuk kembali ke bulan ini."
+            android:textColor="#94A3B8"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_loading_state"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_loading_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginBottom="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_calendar_loading" />
+
+        <TextView
+            android:id="@+id/widget_loading_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Memuat Jadwal"
+            android:textColor="#F8FAFC"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_loading_desc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Menyiapkan data shift terbaru..."
             android:textColor="#94A3B8"
             android:textSize="11sp" />
     </LinearLayout>

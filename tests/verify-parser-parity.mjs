@@ -111,7 +111,7 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.1.0', 'APP_VERSION must be v1.1.0');
+assert.equal(APP_VERSION, 'v1.2.0', 'APP_VERSION must be v1.2.0');
 assert.ok(isWorkingShiftCategory('P') && isWorkingShiftCategory('II') && !isWorkingShiftCategory('ND') && !isWorkingShiftCategory('OFF'));
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
@@ -186,6 +186,7 @@ assert.equal(
   'Legacy readEditsByDate fallback applies only when no individual dedupKey for that date is in readChangeKeys'
 );
 
+assert.equal(APP_VERSION, 'v1.2.0', 'APP_VERSION must match v1.2.0');
 console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${(fixtures.goldCases || []).length} gold, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
@@ -237,6 +238,34 @@ assert.ok(
   'syncWithGas must couple read-state sync + notification clear and NOT trigger local OS showSystemNotification'
 );
 
+assert.ok(
+  appJsSrc.includes('data-toggle-gold-shift') &&
+    appJsSrc.includes('syncNativeGoldShiftEnabledToWidget') &&
+    appJsSrc.includes('showGoldShift') &&
+    appJsSrc.includes('wizard-heading-welcome') &&
+    appJsSrc.includes("iconSvg('waving-hand', 20)") &&
+    appJsSrc.includes("iconSvg('widget', 20)") &&
+    appJsSrc.includes('wizard-heading-with-icon') &&
+    appJsSrc.includes("renderShiftPill('SPPD', 'CYAN', 'is-preview-sppd')") &&
+    appJsSrc.includes('preloadPwaSleepSplash') &&
+    appJsSrc.includes('app-sleep-splash'),
+  'js/app.js must implement v1.2.0 gold shift toggle/sync, onboarding wizard updates, 5-column SPPD preview, and PWA sleep splash'
+);
+
+const stateJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'state.js'), 'utf8');
+assert.ok(
+  stateJsSrc.includes('myshift_urea1b_state_v1_2_0') &&
+    stateJsSrc.includes('goldShiftEnabled: false') &&
+    stateJsSrc.includes('Boolean(parsed.goldShiftEnabled === true)'),
+  'js/state.js must use v1_2_0 storage keys and default goldShiftEnabled to false'
+);
+
+const iconsJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'icons.js'), 'utf8');
+assert.ok(
+  iconsJsSrc.includes("case 'waving-hand':") && iconsJsSrc.includes("case 'widget':"),
+  'js/icons.js must define inline SVG waving-hand and widget icons'
+);
+
 const cssStylesSrc = fs.readFileSync(path.join(repoRoot, 'css', 'styles.css'), 'utf8');
 assert.ok(
   cssStylesSrc.includes('--shift-s-bg: #fef3c7;') &&
@@ -254,16 +283,21 @@ assert.ok(
     cssStylesSrc.includes('.day-cell:not(.is-adjacent).is-holiday .day-num') &&
     !cssStylesSrc.includes('.shift-cat-YELLOW') &&
     cssStylesSrc.includes('.apk-notes-fallback') &&
-    cssStylesSrc.includes('.about-active-note'),
-  'css/styles.css must define Light S amber, SAKIT red, CYAN, Gold modifier, holiday day-num color, .apk-notes-fallback, and .about-active-note'
+    cssStylesSrc.includes('.about-active-note') &&
+    cssStylesSrc.includes('.app-sleep-splash') &&
+    cssStylesSrc.includes('.wizard-heading-welcome') &&
+    cssStylesSrc.includes('.wizard-heading-with-icon') &&
+    cssStylesSrc.includes('repeat(5, minmax(0, 1fr))') &&
+    cssStylesSrc.includes('.shift-pill.is-preview-sppd'),
+  'css/styles.css must define v1.2.0 tokens, sleep splash, wizard heading classes, and 5-column SPPD preview'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.1.0'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.0'") &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.1.0 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.2.0 cache and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -274,9 +308,12 @@ assert.ok(
   nativePluginSrc.includes('clearScheduleNotifications') &&
     nativePluginSrc.includes('getActiveNotifications') &&
     nativePluginSrc.includes('WidgetStorage.setHolidays') &&
+    nativePluginSrc.includes('setNativeGoldShiftEnabled') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 26') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.0"') &&
     nativePluginSrc.includes('call.getBoolean("force", false)') &&
     !nativePluginSrc.includes('cancelAll('),
-  'MyShiftNativePlugin.java must implement targeted clearScheduleNotifications, holidays sync, force widget refresh, and no cancelAll()'
+  'MyShiftNativePlugin.java must implement v1.2.0 gold shift bridge, version fallback 26/1.2.0, targeted clearScheduleNotifications, holidays sync, and no cancelAll()'
 );
 
 const pillSLightXml = fs.readFileSync(
@@ -367,7 +404,12 @@ assert.ok(
     widgetProviderSrc.includes('enqueueDebounced') &&
     widgetProviderSrc.includes('formatPillTextWithRightFade') &&
     widgetProviderSrc.includes('ForegroundColorSpan'),
-  'v1.1.0 ShiftMonthlyWidgetProvider.java must support holiday red date numbers, gold pill drawables, SAKIT, Light S, ND & CYAN pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade'
+  'v1.2.0 ShiftMonthlyWidgetProvider.java must support loading state, gold toggle gating, holiday red date numbers, gold pill drawables, SAKIT, Light S, ND & CYAN pill styles, local APK unreadDates sync, debounced auto-sync, and right-edge text fade'
+);
+assert.ok(
+  widgetProviderSrc.includes('widget_loading_state') &&
+    widgetProviderSrc.includes('WidgetStorage.isGoldShiftEnabled'),
+  'ShiftMonthlyWidgetProvider.java must handle widget_loading_state and WidgetStorage.isGoldShiftEnabled'
 );
 
 const widgetStorageSrc = fs.readFileSync(
@@ -381,13 +423,15 @@ assert.ok(
   widgetStorageSrc.includes('KEY_UNREAD_DATES') &&
     widgetStorageSrc.includes('KEY_HAS_APK_UNREAD_STATE') &&
     widgetStorageSrc.includes('KEY_HOLIDAYS') &&
+    widgetStorageSrc.includes('KEY_GOLD_SHIFT_ENABLED') &&
+    widgetStorageSrc.includes('KEY_SYNCING_STARTED_AT') &&
     widgetStorageSrc.includes('getHolidayDateSet') &&
     widgetStorageSrc.includes('setHolidays') &&
     widgetStorageSrc.includes('getUnreadDates') &&
     widgetStorageSrc.includes('setUnreadDates') &&
     widgetStorageSrc.includes('.commit()') &&
     !widgetStorageSrc.includes('.apply()'),
-  'WidgetStorage.java must persist unread_dates and national_holidays synchronously with .commit()'
+  'WidgetStorage.java must persist unread_dates, national_holidays, gold_shift_enabled, and syncing state synchronously with .commit()'
 );
 
 const widgetStorageTestPath = path.join(
@@ -469,7 +513,36 @@ for (const layoutName of [
       !xmlSrc.includes('widget_btn_refresh'),
     `${layoutName} must use borderless cells, centered date numbers with right-side dot RelativeLayout, tuned pill minHeight (${expectedMinHeight}), and right-edge text fading`
   );
+  if (layoutName.includes('preview')) {
+    assert.ok(
+      xmlSrc.includes('@color/widget_preview_holiday_text') &&
+        !xmlSrc.includes('#FFFFFF') &&
+        !xmlSrc.includes('#ffffff'),
+      `${layoutName} preview must use theme-qualified colors/drawables without hardcoded #FFFFFF`
+    );
+  } else {
+    assert.ok(
+      xmlSrc.includes('widget_empty_icon') &&
+        xmlSrc.includes('widget_loading_state') &&
+        xmlSrc.includes('Ketuk judul bulan untuk kembali ke bulan ini.') &&
+        !xmlSrc.includes('atau buka myShift'),
+      `${layoutName} must define static empty icon, loading fallback container, and clean empty-state copy`
+    );
+  }
 }
+
+assert.ok(
+  fs.existsSync(
+    path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable-night/widget_preview_bg.xml')
+  ) &&
+    fs.existsSync(
+      path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/ic_widget_calendar_empty.xml')
+    ) &&
+    fs.existsSync(
+      path.join(repoRoot, 'android-wrapper/android/app/src/main/res/drawable/ic_widget_calendar_loading.xml')
+    ),
+  'Android widget drawable-night preview and static empty/loading vector assets must exist'
+);
 
 // 3. Test Java WidgetShiftParser.java directly via javac + java when JDK is installed
 function hasJavaCompiler() {

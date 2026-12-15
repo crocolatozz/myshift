@@ -28,6 +28,9 @@ public final class WidgetStorage {
     private static final String KEY_VIEW_YEAR = "view_year";
     private static final String KEY_VIEW_MONTH = "view_month";
     private static final String KEY_SYNCING = "is_syncing";
+    private static final String KEY_SYNCING_STARTED_AT = "syncing_started_at";
+    private static final long SYNCING_STALE_TIMEOUT_MS = 30_000L;
+    private static final String KEY_GOLD_SHIFT_ENABLED = "gold_shift_enabled";
     private static final String KEY_READ_KEYS = "read_keys";
     private static final String KEY_UNREAD_DATES = "unread_dates";
     private static final String KEY_HAS_APK_UNREAD_STATE = "has_apk_unread_state";
@@ -104,12 +107,35 @@ public final class WidgetStorage {
         prefs(ctx).edit().putString(KEY_LAST_SYNC, WidgetShiftParser.formatCompactSync(label)).commit();
     }
 
+    public static boolean isGoldShiftEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_GOLD_SHIFT_ENABLED, false);
+    }
+
+    public static void setGoldShiftEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_GOLD_SHIFT_ENABLED, enabled).commit();
+    }
+
     public static boolean isSyncing(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_SYNCING, false);
+        SharedPreferences sp = prefs(ctx);
+        if (!sp.getBoolean(KEY_SYNCING, false)) {
+            return false;
+        }
+        long startedAt = sp.getLong(KEY_SYNCING_STARTED_AT, 0L);
+        long now = System.currentTimeMillis();
+        if (startedAt <= 0L || now < startedAt || (now - startedAt) > SYNCING_STALE_TIMEOUT_MS) {
+            sp.edit()
+                .putBoolean(KEY_SYNCING, false)
+                .putLong(KEY_SYNCING_STARTED_AT, 0L)
+                .commit();
+            return false;
+        }
+        return true;
     }
 
     public static void setSyncing(Context ctx, boolean syncing) {
-        prefs(ctx).edit().putBoolean(KEY_SYNCING, syncing).commit();
+        SharedPreferences.Editor editor = prefs(ctx).edit().putBoolean(KEY_SYNCING, syncing);
+        editor.putLong(KEY_SYNCING_STARTED_AT, syncing ? System.currentTimeMillis() : 0L);
+        editor.commit();
     }
 
     public static boolean shouldTriggerAutoSync(Context ctx, long cooldownMs) {

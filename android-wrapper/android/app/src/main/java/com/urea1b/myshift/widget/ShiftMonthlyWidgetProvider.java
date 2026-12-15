@@ -308,33 +308,61 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         PendingIntent openAppPi = createOpenAppPendingIntent(context);
         views.setOnClickPendingIntent(R.id.widget_grid_container, openAppPi);
         views.setOnClickPendingIntent(R.id.widget_empty_state, openAppPi);
+        views.setOnClickPendingIntent(R.id.widget_loading_state, openAppPi);
 
         String activeNik = WidgetStorage.getActiveNik(context);
         String periodKey = WidgetShiftParser.makeMonthKey(year, monthIndex);
         JSONObject snapshot = activeNik.isEmpty() ? null : WidgetStorage.getPeriodSnapshot(context, periodKey);
+        boolean goldEnabled = WidgetStorage.isGoldShiftEnabled(context);
 
-        if (activeNik.isEmpty() || snapshot == null) {
+        if (activeNik.isEmpty()) {
             views.setViewVisibility(R.id.widget_grid_container, View.GONE);
+            views.setViewVisibility(R.id.widget_loading_state, View.GONE);
             views.setViewVisibility(R.id.widget_empty_state, View.VISIBLE);
+            views.setImageViewResource(
+                R.id.widget_empty_icon,
+                isDark ? R.drawable.ic_widget_calendar_empty_dark : R.drawable.ic_widget_calendar_empty_light
+            );
             views.setTextColor(R.id.widget_empty_title, textPrimary);
             views.setTextColor(R.id.widget_empty_desc, textSecondary);
-            if (activeNik.isEmpty()) {
-                views.setTextViewText(R.id.widget_empty_title, "Profil Belum Dipilih");
-                views.setTextViewText(
-                    R.id.widget_empty_desc,
-                    "Ketuk untuk membuka myShift dan memilih personil Anda."
+            views.setTextViewText(R.id.widget_empty_title, "Profil Belum Dipilih");
+            views.setTextViewText(
+                R.id.widget_empty_desc,
+                "Ketuk untuk membuka myShift dan memilih personil Anda."
+            );
+        } else if (snapshot == null) {
+            views.setViewVisibility(R.id.widget_grid_container, View.GONE);
+            if (WidgetStorage.isSyncing(context)) {
+                views.setViewVisibility(R.id.widget_empty_state, View.GONE);
+                views.setViewVisibility(R.id.widget_loading_state, View.VISIBLE);
+                views.setImageViewResource(
+                    R.id.widget_loading_icon,
+                    isDark ? R.drawable.ic_widget_calendar_loading_dark : R.drawable.ic_widget_calendar_loading_light
                 );
+                views.setTextColor(R.id.widget_loading_title, textPrimary);
+                views.setTextColor(R.id.widget_loading_desc, textSecondary);
+                views.setTextViewText(R.id.widget_loading_title, "Memuat Jadwal");
+                views.setTextViewText(R.id.widget_loading_desc, "Menyiapkan data shift terbaru...");
             } else {
+                views.setViewVisibility(R.id.widget_loading_state, View.GONE);
+                views.setViewVisibility(R.id.widget_empty_state, View.VISIBLE);
+                views.setImageViewResource(
+                    R.id.widget_empty_icon,
+                    isDark ? R.drawable.ic_widget_calendar_empty_dark : R.drawable.ic_widget_calendar_empty_light
+                );
+                views.setTextColor(R.id.widget_empty_title, textPrimary);
+                views.setTextColor(R.id.widget_empty_desc, textSecondary);
                 String shortLabel = WidgetShiftParser.formatShortMonthName(monthIndex) + " " + year;
                 views.setTextViewText(R.id.widget_empty_title, "Jadwal " + shortLabel + " Belum Tersedia");
                 views.setTextViewText(
                     R.id.widget_empty_desc,
-                    "Ketuk judul bulan untuk kembali ke bulan ini atau buka myShift."
+                    "Ketuk judul bulan untuk kembali ke bulan ini."
                 );
             }
         } else {
             views.setViewVisibility(R.id.widget_grid_container, View.VISIBLE);
             views.setViewVisibility(R.id.widget_empty_state, View.GONE);
+            views.setViewVisibility(R.id.widget_loading_state, View.GONE);
 
             Set<String> storedHolidayDates = WidgetStorage.getHolidayDateSet(context);
             Map<Integer, DayEntry> currentDays = parseSnapshotDays(snapshot, year, monthIndex, storedHolidayDates);
@@ -393,6 +421,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                             dotId,
                             prevDay,
                             entry,
+                            goldEnabled,
                             isDark,
                             isCompact,
                             textAdjacent
@@ -425,6 +454,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         showUnread,
                         isToday,
                         isHoliday,
+                        goldEnabled,
                         isDark,
                         isCompact,
                         textPrimary,
@@ -446,6 +476,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
                         dotId,
                         nextDay,
                         entry,
+                        goldEnabled,
                         isDark,
                         isCompact,
                         textAdjacent
@@ -509,6 +540,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         int dotId,
         int dayNum,
         DayEntry entry,
+        boolean goldEnabled,
         boolean isDark,
         boolean isCompact,
         int textAdjacent
@@ -521,7 +553,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(pillId, View.VISIBLE);
 
         if (entry != null && entry.code != null && !"—".equals(entry.code)) {
-            boolean isGold = entry.gold && WidgetShiftParser.isWorkingShiftCategory(entry.category);
+            boolean isGold = goldEnabled && entry.gold && WidgetShiftParser.isWorkingShiftCategory(entry.category);
             int pillColor = resolvePillTextColor(entry.category, isDark, isGold);
             views.setTextViewText(pillId, formatPillTextWithRightFade(entry.code, pillColor, isCompact));
             views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(entry.code, isCompact));
@@ -546,6 +578,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
         boolean showUnread,
         boolean isToday,
         boolean isHoliday,
+        boolean goldEnabled,
         boolean isDark,
         boolean isCompact,
         int textPrimary,
@@ -571,7 +604,7 @@ public class ShiftMonthlyWidgetProvider extends AppWidgetProvider {
 
         String code = entry != null && entry.code != null ? entry.code : "—";
         String cat = entry != null && entry.category != null ? entry.category : "NONE";
-        boolean isGold = entry != null && entry.gold && WidgetShiftParser.isWorkingShiftCategory(cat);
+        boolean isGold = goldEnabled && entry != null && entry.gold && WidgetShiftParser.isWorkingShiftCategory(cat);
         int pillColor = resolvePillTextColor(cat, isDark, isGold);
         views.setTextViewText(pillId, formatPillTextWithRightFade(code, pillColor, isCompact));
         views.setTextViewTextSize(pillId, TypedValue.COMPLEX_UNIT_SP, resolvePillFontSizeSp(code, isCompact));

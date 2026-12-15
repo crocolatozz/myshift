@@ -62,9 +62,20 @@ public class ShiftWidgetSyncWorker extends Worker {
     }
 
     public static void enqueueImmediate(Context context) {
+        if (context == null) {
+            return;
+        }
         try {
+            Context appCtx = context.getApplicationContext();
+            if (!WidgetStorage.getActiveNik(appCtx).isEmpty()) {
+                WidgetStorage.setSyncing(appCtx, true);
+                int[] viewPeriod = WidgetStorage.getViewPeriod(appCtx);
+                if (WidgetStorage.getPeriodSnapshot(appCtx, WidgetShiftParser.makeMonthKey(viewPeriod[0], viewPeriod[1])) == null) {
+                    ShiftMonthlyWidgetProvider.refreshAllWidgets(appCtx);
+                }
+            }
             OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ShiftWidgetSyncWorker.class).build();
-            WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
+            WorkManager.getInstance(appCtx).enqueueUniqueWork(
                 WORK_NAME_IMMEDIATE,
                 ExistingWorkPolicy.REPLACE,
                 request
@@ -86,6 +97,11 @@ public class ShiftWidgetSyncWorker extends Worker {
                 return;
             }
             WidgetStorage.markAutoSyncTriggered(appCtx);
+            int[] viewPeriod = WidgetStorage.getViewPeriod(appCtx);
+            if (WidgetStorage.getPeriodSnapshot(appCtx, WidgetShiftParser.makeMonthKey(viewPeriod[0], viewPeriod[1])) == null) {
+                WidgetStorage.setSyncing(appCtx, true);
+                ShiftMonthlyWidgetProvider.refreshAllWidgets(appCtx);
+            }
             Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build();
@@ -112,6 +128,7 @@ public class ShiftWidgetSyncWorker extends Worker {
             return Result.success();
         }
 
+        WidgetStorage.setSyncing(context, true);
         try {
             JSONObject payload = fetchGasPayload();
             if (payload != null && payload.optBoolean("ok", true)) {

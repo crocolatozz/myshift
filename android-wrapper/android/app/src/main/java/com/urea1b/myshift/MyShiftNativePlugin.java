@@ -38,8 +38,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.1.0";
-    private static final int FALLBACK_VERSION_CODE = 25;
+    private static final String FALLBACK_VERSION_NAME = "1.2.0";
+    private static final int FALLBACK_VERSION_CODE = 26;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -366,6 +366,15 @@ public class MyShiftNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setNativeGoldShiftEnabled(PluginCall call) {
+        Context ctx = getContext();
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        WidgetStorage.setGoldShiftEnabled(ctx, enabled);
+        ShiftMonthlyWidgetProvider.refreshAllWidgets(ctx);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void syncWidgetState(PluginCall call) {
         Context ctx = getContext();
         String nik = call.getString("nik", "");
@@ -376,6 +385,9 @@ public class MyShiftNativePlugin extends Plugin {
         String lastSyncLabel = call.getString("lastSyncLabel", "");
 
         WidgetStorage.setThemeMode(ctx, themeMode);
+        if (call.getData().has("goldShiftEnabled")) {
+            WidgetStorage.setGoldShiftEnabled(ctx, Boolean.TRUE.equals(call.getBoolean("goldShiftEnabled", false)));
+        }
         WidgetStorage.setActiveProfile(ctx, nik, personName, groupLabel, roleLabel);
         WidgetStorage.setLastSyncLabel(ctx, lastSyncLabel);
 
@@ -437,6 +449,7 @@ public class MyShiftNativePlugin extends Plugin {
         JSObject snapshots = call.getObject("snapshots");
         if (snapshots != null) {
             WidgetStorage.saveSnapshots(ctx, snapshots);
+            WidgetStorage.setSyncing(ctx, false);
         }
         if (unreadDatesArray != null) {
             WidgetStorage.setUnreadDates(ctx, unreadDates);
