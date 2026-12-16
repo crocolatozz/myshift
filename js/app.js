@@ -2169,6 +2169,54 @@ function renderSwitchPersonListHtml(currentNik) {
    Setup Wizard 4 Halaman Full-Screen (100dvh, Aman Keyboard & Safe Area)
    ========================================================================== */
 
+function buildWizardConfettiSvgMarkup() {
+  return `
+    <svg class="wizard-confetti-svg" viewBox="0 0 520 68" fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <rect x="26" y="14" width="13" height="5" rx="2.5" transform="rotate(-24 26 14)" fill="var(--confetti-emerald, #059669)" opacity="0.88" />
+      <circle cx="58" cy="44" r="3.4" fill="var(--confetti-amber, #d97706)" opacity="0.82" />
+      <path d="M84 18c8-7 16 5 24-2" stroke="var(--confetti-violet, #7c3aed)" stroke-width="3.2" stroke-linecap="round" opacity="0.8" />
+      <polygon points="128,42 134,48 128,54 122,48" fill="var(--confetti-rose, #e11d48)" opacity="0.84" />
+      <rect x="158" y="12" width="11" height="4.5" rx="2.25" transform="rotate(28 158 12)" fill="var(--confetti-sky, #0284c7)" opacity="0.84" />
+      <circle cx="196" cy="34" r="2.8" fill="var(--confetti-emerald, #059669)" opacity="0.76" />
+      <rect x="226" y="10" width="14" height="5" rx="2.5" transform="rotate(-14 226 10)" fill="var(--confetti-amber, #d97706)" opacity="0.88" />
+      <polygon points="268,28 273,33 268,38 263,33" fill="var(--confetti-violet, #7c3aed)" opacity="0.8" />
+      <path d="M300 18c9 6 17-7 26 0" stroke="var(--confetti-emerald, #059669)" stroke-width="3.2" stroke-linecap="round" opacity="0.82" />
+      <circle cx="352" cy="40" r="3.2" fill="var(--confetti-sky, #0284c7)" opacity="0.84" />
+      <rect x="380" y="13" width="13" height="5" rx="2.5" transform="rotate(22 380 13)" fill="var(--confetti-rose, #e11d48)" opacity="0.86" />
+      <polygon points="424,42 430,48 424,54 418,48" fill="var(--confetti-amber, #d97706)" opacity="0.82" />
+      <path d="M448 22c7-8 15 4 22-3" stroke="var(--confetti-sky, #0284c7)" stroke-width="3" stroke-linecap="round" opacity="0.78" />
+      <rect x="482" y="34" width="12" height="4.8" rx="2.4" transform="rotate(-30 482 34)" fill="var(--confetti-violet, #7c3aed)" opacity="0.85" />
+      <circle cx="496" cy="14" r="2.8" fill="var(--confetti-emerald, #059669)" opacity="0.82" />
+      <circle cx="144" cy="24" r="2.4" fill="var(--confetti-rose, #e11d48)" opacity="0.72" />
+      <rect x="314" y="45" width="10" height="4.2" rx="2.1" transform="rotate(-18 314 45)" fill="var(--confetti-amber, #d97706)" opacity="0.74" />
+    </svg>
+  `;
+}
+
+function buildWizardBrandIconSvgMarkup() {
+  return `
+    <svg class="wizard-brand-svg" viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="Ikon myShift">
+      <path
+        d="M 228 440 H 100 A 62 62 0 0 1 38 378 V 146 A 62 62 0 0 1 100 84 H 362 A 62 62 0 0 1 424 146 V 210"
+        stroke="var(--wizard-icon-frame, #0f172a)"
+        stroke-width="34"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path d="M 132 36 V 118" stroke="var(--wizard-icon-tabs, #1e293b)" stroke-width="34" stroke-linecap="round" />
+      <path d="M 231 36 V 118" stroke="var(--wizard-icon-tabs, #1e293b)" stroke-width="34" stroke-linecap="round" />
+      <path d="M 330 36 V 118" stroke="var(--wizard-icon-tabs, #1e293b)" stroke-width="34" stroke-linecap="round" />
+      <rect x="102" y="174" width="148" height="42" rx="21" fill="#10b981" />
+      <rect x="270" y="174" width="96" height="42" rx="21" fill="#f59e0b" />
+      <rect x="102" y="244" width="126" height="42" rx="21" fill="#8b5cf6" />
+      <rect x="102" y="314" width="102" height="42" rx="21" fill="#f43f5e" />
+      <circle cx="366" cy="368" r="104" stroke="var(--wizard-icon-ring, #0f172a)" stroke-width="34" />
+      <path d="M 366 314 V 368" stroke="var(--wizard-icon-hour, #1e293b)" stroke-width="30" stroke-linecap="round" />
+      <path d="M 366 368 L 410 392" stroke="var(--wizard-icon-min, #334155)" stroke-width="30" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
 function renderSetupWizard() {
   const stepTitles = [
     'Selamat Datang',
@@ -2186,8 +2234,11 @@ function renderSetupWizard() {
   if (setupStep === 1) {
     bodyHtml = `
       <div class="wizard-hero-card">
+        <div class="wizard-confetti-stage" aria-hidden="true">
+          ${buildWizardConfettiSvgMarkup()}
+        </div>
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=1.2.1" alt="Ikon myShift" width="68" height="68" class="install-brand-img" />
+          ${buildWizardBrandIconSvgMarkup()}
         </div>
         <div class="wizard-welcome-head">
           <h1 class="wizard-heading wizard-heading-welcome">

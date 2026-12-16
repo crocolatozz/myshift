@@ -181,6 +181,9 @@ function lpAccentSvg(name, size = 18, subtleBox = false) {
     case 'offline':
       inner = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none"><path d="M12 3.2L5 6.4v5.2c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6.4l-7-3.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9.2 12.2l2 2 3.8-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       break;
+    case 'widget':
+      inner = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none"><rect x="3.5" y="4" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.2h17M8.5 13h2.2M13.3 13h2.2M8.5 16.5h2.2M13.3 16.5h2.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+      break;
     default:
       return '';
   }
@@ -444,7 +447,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
               Cek Jadwal Shift <span class="lp-nowrap">Urea 1B</span> Lebih Cepat &amp; <span class="lp-nowrap">Praktis<span class="lp-hero-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8 12.4l2.7 2.7 5.5-5.8" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
             </h1>
             <p class="lp-hero-desc">
-              Pantau kalender shift bulanan, rotasi tahunan, perubahan jadwal shift, dan pengingat shift H-1 langsung dari HP.
+              Pantau kalender shift bulanan, rotasi tahunan, perubahan jadwal, pengingat shift H-1, hingga widget home screen langsung dari HP.
             </p>
             <div class="lp-hero-actions">
               ${heroCtaHtml}
@@ -462,7 +465,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                 <span>Tampilan Aplikasi</span>
               </h2>
               <p class="lp-section-lead">
-                Pratinjau myShift dalam mode Gelap dan Terang.
+                Pratinjau antarmuka myShift dan widget home screen dalam mode Gelap dan Terang.
               </p>
             </div>
             <div class="lp-theme-switch" role="group" aria-label="Pratinjau tema kartu tampilan">
@@ -550,6 +553,24 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                   altLight: 'Tampilan Pengaturan myShift mode terang',
                 })}
               </article>
+
+              <article class="lp-gallery-card" data-preview-slot="home-widget">
+                <div class="lp-gallery-meta">
+                  <h3 class="lp-gallery-title">
+                    ${lpAccentSvg('widget', 16)}
+                    <span>Widget Home Screen</span>
+                  </h3>
+                  <p class="lp-gallery-desc">
+                    Pantau jadwal shift bulanan langsung dari layar utama Android tanpa membuka aplikasi.
+                  </p>
+                </div>
+                ${renderPreviewScreenshotPairHtml({
+                  darkSrc: 'widget-dark.webp',
+                  lightSrc: 'widget-light.webp',
+                  altDark: 'Tampilan Widget Home Screen Android myShift mode gelap',
+                  altLight: 'Tampilan Widget Home Screen Android myShift mode terang',
+                })}
+              </article>
             </div>
 
             <div class="lp-carousel-bar">
@@ -558,6 +579,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                 <button type="button" class="lp-carousel-dot" data-lp-carousel-dot="1" aria-label="Slide 2: Detail Tanggal" aria-selected="false"></button>
                 <button type="button" class="lp-carousel-dot" data-lp-carousel-dot="2" aria-label="Slide 3: Shift Tahunan" aria-selected="false"></button>
                 <button type="button" class="lp-carousel-dot" data-lp-carousel-dot="3" aria-label="Slide 4: Tema & Pengingat" aria-selected="false"></button>
+                <button type="button" class="lp-carousel-dot" data-lp-carousel-dot="4" aria-label="Slide 5: Widget Home Screen" aria-selected="false"></button>
               </div>
               <div class="lp-carousel-nav">
                 <button type="button" class="lp-carousel-btn" data-lp-carousel-prev aria-label="Tampilan sebelumnya" disabled>
@@ -597,7 +619,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
                 <h3 class="lp-feature-title">Kalender Shift Bulanan</h3>
               </div>
               <p class="lp-feature-desc">
-                Terhubung langsung ke spreadsheet jadwal shift lengkap dengan kode shift, lembur, dan cuti.
+                Terhubung langsung ke spreadsheet jadwal shift lengkap dengan kode shift, lembur, cuti, dan widget home screen.
               </p>
             </article>
             <article class="lp-feature-item">

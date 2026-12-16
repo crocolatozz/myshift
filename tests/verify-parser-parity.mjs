@@ -289,6 +289,9 @@ assert.ok(
     appJsSrc.includes("iconSvg('waving-hand', '1.05em')") &&
     appJsSrc.includes("iconSvg('widget', 20)") &&
     appJsSrc.includes('wizard-heading-with-icon') &&
+    appJsSrc.includes('buildWizardConfettiSvgMarkup') &&
+    appJsSrc.includes('buildWizardBrandIconSvgMarkup') &&
+    appJsSrc.includes('wizard-confetti-stage') &&
     appJsSrc.includes("renderShiftPill('SPPD', 'CYAN', 'is-preview-sppd')") &&
     appJsSrc.includes('TENTATIVE_HOLIDAY_FOOTNOTE') &&
     appJsSrc.includes('hasTentativeMonthHoliday') &&
@@ -296,10 +299,16 @@ assert.ok(
     appJsSrc.includes('bindSleepSplashWakeRecovery') &&
     appJsSrc.includes('isFocusedInteractiveControlForBlur') &&
     appJsSrc.includes('app-sleep-splash'),
-  'js/app.js must implement v1.2.1 tentative holiday footnotes, Step 1 em waving-hand without gear icon, gold shift sync, and reliable PWA sleep splash'
+  'js/app.js must implement v1.2.1 tentative holiday footnotes, Step 1 static confetti + light-aware inline icon, gold shift sync, and reliable PWA sleep splash'
 );
 const wizardStep1Match = appJsSrc.match(/if \(setupStep === 1\) \{[\s\S]*?\} else if \(setupStep === 2\)/);
 assert.ok(wizardStep1Match && !wizardStep1Match[0].includes("iconSvg('tab-settings'"), 'Wizard Step 1 heading must NOT render tab-settings gear icon');
+assert.ok(
+  wizardStep1Match &&
+    !wizardStep1Match[0].includes('<animate') &&
+    !wizardStep1Match[0].includes('icon.svg'),
+  'Wizard Step 1 confetti must be strictly static without <animate> and must use theme-aware inline SVG icon'
+);
 
 const stateJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'state.js'), 'utf8');
 assert.ok(
@@ -339,21 +348,39 @@ assert.ok(
     cssStylesSrc.includes('.about-active-note') &&
     cssStylesSrc.includes('.app-sleep-splash') &&
     !cssStylesSrc.includes('--splash-bg: #ffffff;') &&
+    cssStylesSrc.includes('--wizard-icon-frame: #0f172a;') &&
+    cssStylesSrc.includes('.wizard-confetti-stage') &&
+    cssStylesSrc.includes('.wizard-brand-svg') &&
     cssStylesSrc.includes('.holiday-tentative-note') &&
     cssStylesSrc.includes('.detail-kv-note') &&
     cssStylesSrc.includes('.wizard-heading-welcome') &&
     cssStylesSrc.includes('.wizard-heading-with-icon') &&
     cssStylesSrc.includes('repeat(5, minmax(0, 1fr))') &&
     cssStylesSrc.includes('.shift-pill.is-preview-sppd'),
-  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, tentative notes, wizard heading classes, and 5-column SPPD preview'
+  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, wizard icon & static confetti classes, and 5-column SPPD preview'
+);
+
+const landingViewSrc = fs.readFileSync(path.join(repoRoot, 'js', 'landing-view.js'), 'utf8');
+const landingCssSrc = fs.readFileSync(path.join(repoRoot, 'css', 'landing.css'), 'utf8');
+assert.ok(
+  landingViewSrc.includes('widget-dark.webp') &&
+    landingViewSrc.includes('widget-light.webp') &&
+    landingViewSrc.includes('data-preview-slot="home-widget"') &&
+    landingViewSrc.includes('data-lp-carousel-dot="4"') &&
+    !landingViewSrc.includes('lp-widget-showcase') &&
+    !landingCssSrc.includes('.lp-widget-showcase') &&
+    landingCssSrc.includes('aspect-ratio: 810 / 1722'),
+  'Landing page must showcase Android Home Screen widget as the 5th carousel item with proportional 810/1722 Dark/Light WebP previews'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
   swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.1'") &&
+    swSrc.includes('widget-dark.webp') &&
+    swSrc.includes('widget-light.webp') &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.2.1 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.2.1 cache, widget preview precache, and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
