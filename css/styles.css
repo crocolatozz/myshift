@@ -1658,13 +1658,6 @@ body.is-history-page .main-content {
    4-Step Fullscreen Setup Wizard & Shared Emerald Button
    ========================================================================== */
 
-.install-brand-img {
-  display: block;
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-}
-
 .btn-emerald {
   min-height: 46px;
   padding: 11px 18px;
@@ -1771,10 +1764,17 @@ body.is-history-page .main-content {
   max-width: 100%;
 }
 
+.wizard-screen--step1 .wizard-topbar {
+  padding-bottom: 2px;
+}
+
 .wizard-confetti-stage {
   width: 100%;
-  max-width: 100%;
-  height: clamp(36px, 8dvh, 64px);
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 0 18px;
+  height: clamp(76px, 15dvh, 132px);
+  background: transparent;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
@@ -1786,16 +1786,27 @@ body.is-history-page .main-content {
   display: block;
   width: 100%;
   height: 100%;
+  background: transparent;
   overflow: hidden;
 }
 
-@media (max-height: 680px) {
+.wizard-screen--step1 .wizard-body {
+  padding-top: 2px;
+}
+
+@media (max-height: 700px) {
   .wizard-confetti-stage {
-    height: 28px;
+    height: clamp(54px, 11dvh, 88px);
   }
 }
 
-@media (max-height: 540px) {
+@media (max-height: 580px) {
+  .wizard-confetti-stage {
+    height: 36px;
+  }
+}
+
+@media (max-height: 480px) {
   .wizard-confetti-stage {
     display: none;
   }
@@ -1807,7 +1818,6 @@ body.is-history-page .main-content {
   justify-content: flex-start;
 }
 
-.wizard-hero-icon .install-brand-img,
 .wizard-hero-icon .wizard-brand-svg {
   display: block;
   width: 68px;

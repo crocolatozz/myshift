@@ -291,6 +291,7 @@ assert.ok(
     appJsSrc.includes('wizard-heading-with-icon') &&
     appJsSrc.includes('buildWizardConfettiSvgMarkup') &&
     appJsSrc.includes('buildWizardBrandIconSvgMarkup') &&
+    appJsSrc.includes('wizard-screen--step1') &&
     appJsSrc.includes('wizard-confetti-stage') &&
     appJsSrc.includes("renderShiftPill('SPPD', 'CYAN', 'is-preview-sppd')") &&
     appJsSrc.includes('TENTATIVE_HOLIDAY_FOOTNOTE') &&
@@ -306,8 +307,9 @@ assert.ok(wizardStep1Match && !wizardStep1Match[0].includes("iconSvg('tab-settin
 assert.ok(
   wizardStep1Match &&
     !wizardStep1Match[0].includes('<animate') &&
-    !wizardStep1Match[0].includes('icon.svg'),
-  'Wizard Step 1 confetti must be strictly static without <animate> and must use theme-aware inline SVG icon'
+    !wizardStep1Match[0].includes('icon.svg') &&
+    !wizardStep1Match[0].includes('wizard-confetti-stage'),
+  'Wizard Step 1 confetti must be strictly static without <animate>, use theme-aware inline SVG icon, and sit beneath .wizard-topbar rather than inside .wizard-hero-card'
 );
 
 const stateJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'state.js'), 'utf8');
@@ -349,15 +351,21 @@ assert.ok(
     cssStylesSrc.includes('.app-sleep-splash') &&
     !cssStylesSrc.includes('--splash-bg: #ffffff;') &&
     cssStylesSrc.includes('--wizard-icon-frame: #0f172a;') &&
+    cssStylesSrc.includes('.wizard-screen--step1 .wizard-topbar') &&
     cssStylesSrc.includes('.wizard-confetti-stage') &&
     cssStylesSrc.includes('.wizard-brand-svg') &&
+    !cssStylesSrc.includes('.install-brand-img') &&
     cssStylesSrc.includes('.holiday-tentative-note') &&
     cssStylesSrc.includes('.detail-kv-note') &&
     cssStylesSrc.includes('.wizard-heading-welcome') &&
     cssStylesSrc.includes('.wizard-heading-with-icon') &&
     cssStylesSrc.includes('repeat(5, minmax(0, 1fr))') &&
     cssStylesSrc.includes('.shift-pill.is-preview-sppd'),
-  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, wizard icon & static confetti classes, and 5-column SPPD preview'
+  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, wizard icon & top-pinned static confetti classes without unused .install-brand-img, and 5-column SPPD preview'
+);
+assert.ok(
+  !fs.existsSync(path.join(repoRoot, 'public', 'assets', 'aistudio')),
+  'Unused raw uploaded screenshots/assets under public/assets/aistudio must be cleaned up'
 );
 
 const landingViewSrc = fs.readFileSync(path.join(repoRoot, 'js', 'landing-view.js'), 'utf8');

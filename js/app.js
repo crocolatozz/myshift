@@ -2171,24 +2171,42 @@ function renderSwitchPersonListHtml(currentNik) {
 
 function buildWizardConfettiSvgMarkup() {
   return `
-    <svg class="wizard-confetti-svg" viewBox="0 0 520 68" fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      <rect x="26" y="14" width="13" height="5" rx="2.5" transform="rotate(-24 26 14)" fill="var(--confetti-emerald, #059669)" opacity="0.88" />
-      <circle cx="58" cy="44" r="3.4" fill="var(--confetti-amber, #d97706)" opacity="0.82" />
-      <path d="M84 18c8-7 16 5 24-2" stroke="var(--confetti-violet, #7c3aed)" stroke-width="3.2" stroke-linecap="round" opacity="0.8" />
-      <polygon points="128,42 134,48 128,54 122,48" fill="var(--confetti-rose, #e11d48)" opacity="0.84" />
-      <rect x="158" y="12" width="11" height="4.5" rx="2.25" transform="rotate(28 158 12)" fill="var(--confetti-sky, #0284c7)" opacity="0.84" />
-      <circle cx="196" cy="34" r="2.8" fill="var(--confetti-emerald, #059669)" opacity="0.76" />
-      <rect x="226" y="10" width="14" height="5" rx="2.5" transform="rotate(-14 226 10)" fill="var(--confetti-amber, #d97706)" opacity="0.88" />
-      <polygon points="268,28 273,33 268,38 263,33" fill="var(--confetti-violet, #7c3aed)" opacity="0.8" />
-      <path d="M300 18c9 6 17-7 26 0" stroke="var(--confetti-emerald, #059669)" stroke-width="3.2" stroke-linecap="round" opacity="0.82" />
-      <circle cx="352" cy="40" r="3.2" fill="var(--confetti-sky, #0284c7)" opacity="0.84" />
-      <rect x="380" y="13" width="13" height="5" rx="2.5" transform="rotate(22 380 13)" fill="var(--confetti-rose, #e11d48)" opacity="0.86" />
-      <polygon points="424,42 430,48 424,54 418,48" fill="var(--confetti-amber, #d97706)" opacity="0.82" />
-      <path d="M448 22c7-8 15 4 22-3" stroke="var(--confetti-sky, #0284c7)" stroke-width="3" stroke-linecap="round" opacity="0.78" />
-      <rect x="482" y="34" width="12" height="4.8" rx="2.4" transform="rotate(-30 482 34)" fill="var(--confetti-violet, #7c3aed)" opacity="0.85" />
-      <circle cx="496" cy="14" r="2.8" fill="var(--confetti-emerald, #059669)" opacity="0.82" />
-      <circle cx="144" cy="24" r="2.4" fill="var(--confetti-rose, #e11d48)" opacity="0.72" />
-      <rect x="314" y="45" width="10" height="4.2" rx="2.1" transform="rotate(-18 314 45)" fill="var(--confetti-amber, #d97706)" opacity="0.74" />
+    <svg class="wizard-confetti-svg" viewBox="0 0 520 128" fill="none" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+      <rect x="14" y="6" width="22" height="8" rx="4" transform="rotate(-22 14 6)" fill="var(--confetti-emerald, #059669)" opacity="0.9" />
+      <circle cx="54" cy="28" r="5.5" fill="var(--confetti-amber, #d97706)" opacity="0.86" />
+      <path d="M68 10c14-10 24 10 38-2" stroke="var(--confetti-violet, #7c3aed)" stroke-width="5.2" stroke-linecap="round" opacity="0.84" />
+      <polygon points="122,12 132,22 122,32 112,22" fill="var(--confetti-rose, #e11d48)" opacity="0.88" />
+      <rect x="148" y="8" width="20" height="7.5" rx="3.75" transform="rotate(26 148 8)" fill="var(--confetti-sky, #0284c7)" opacity="0.86" />
+      <circle cx="192" cy="24" r="4.8" fill="var(--confetti-emerald, #059669)" opacity="0.82" />
+      <rect x="216" y="6" width="24" height="8" rx="4" transform="rotate(-14 216 6)" fill="var(--confetti-amber, #d97706)" opacity="0.9" />
+      <polygon points="266,14 275,23 266,32 257,23" fill="var(--confetti-violet, #7c3aed)" opacity="0.86" />
+      <path d="M292 14c15 9 25-11 40 0" stroke="var(--confetti-emerald, #059669)" stroke-width="5.2" stroke-linecap="round" opacity="0.86" />
+      <circle cx="354" cy="22" r="5.2" fill="var(--confetti-sky, #0284c7)" opacity="0.88" />
+      <rect x="376" y="7" width="22" height="8" rx="4" transform="rotate(20 376 7)" fill="var(--confetti-rose, #e11d48)" opacity="0.88" />
+      <polygon points="424,10 434,20 424,30 414,20" fill="var(--confetti-amber, #d97706)" opacity="0.86" />
+      <path d="M446 14c12-10 22 8 34-3" stroke="var(--confetti-sky, #0284c7)" stroke-width="5" stroke-linecap="round" opacity="0.84" />
+      <rect x="488" y="16" width="19" height="7.5" rx="3.75" transform="rotate(-28 488 16)" fill="var(--confetti-violet, #7c3aed)" opacity="0.88" />
+
+      <rect x="28" y="54" width="18" height="7" rx="3.5" transform="rotate(32 28 54)" fill="var(--confetti-sky, #0284c7)" opacity="0.78" />
+      <polygon points="82,48 90,56 82,64 74,56" fill="var(--confetti-emerald, #059669)" opacity="0.82" />
+      <circle cx="136" cy="64" r="4.6" fill="var(--confetti-amber, #d97706)" opacity="0.78" />
+      <path d="M168 48c11 8 20-8 31 1" stroke="var(--confetti-rose, #e11d48)" stroke-width="4.6" stroke-linecap="round" opacity="0.76" />
+      <rect x="228" y="52" width="19" height="7" rx="3.5" transform="rotate(22 228 52)" fill="var(--confetti-sky, #0284c7)" opacity="0.8" />
+      <circle cx="284" cy="62" r="4.8" fill="var(--confetti-rose, #e11d48)" opacity="0.8" />
+      <rect x="320" y="48" width="18" height="7" rx="3.5" transform="rotate(-18 320 48)" fill="var(--confetti-amber, #d97706)" opacity="0.8" />
+      <polygon points="374,50 383,59 374,68 365,59" fill="var(--confetti-violet, #7c3aed)" opacity="0.8" />
+      <rect x="412" y="54" width="17" height="6.8" rx="3.4" transform="rotate(-26 412 54)" fill="var(--confetti-emerald, #059669)" opacity="0.78" />
+      <circle cx="468" cy="58" r="5" fill="var(--confetti-amber, #d97706)" opacity="0.8" />
+      <circle cx="502" cy="48" r="4.2" fill="var(--confetti-rose, #e11d48)" opacity="0.76" />
+
+      <circle cx="52" cy="92" r="4" fill="var(--confetti-violet, #7c3aed)" opacity="0.68" />
+      <rect x="104" y="88" width="16" height="6.4" rx="3.2" transform="rotate(-24 104 88)" fill="var(--confetti-rose, #e11d48)" opacity="0.66" />
+      <polygon points="184,86 191,93 184,100 177,93" fill="var(--confetti-emerald, #059669)" opacity="0.68" />
+      <path d="M244 92c10-7 17 7 27-1" stroke="var(--confetti-amber, #d97706)" stroke-width="4.2" stroke-linecap="round" opacity="0.64" />
+      <circle cx="312" cy="96" r="4.2" fill="var(--confetti-sky, #0284c7)" opacity="0.68" />
+      <rect x="358" y="88" width="16" height="6.4" rx="3.2" transform="rotate(28 358 88)" fill="var(--confetti-emerald, #059669)" opacity="0.66" />
+      <polygon points="440,86 447,93 440,100 433,93" fill="var(--confetti-rose, #e11d48)" opacity="0.66" />
+      <circle cx="486" cy="98" r="3.8" fill="var(--confetti-violet, #7c3aed)" opacity="0.64" />
     </svg>
   `;
 }
@@ -2234,9 +2252,6 @@ function renderSetupWizard() {
   if (setupStep === 1) {
     bodyHtml = `
       <div class="wizard-hero-card">
-        <div class="wizard-confetti-stage" aria-hidden="true">
-          ${buildWizardConfettiSvgMarkup()}
-        </div>
         <div class="wizard-hero-icon">
           ${buildWizardBrandIconSvgMarkup()}
         </div>
@@ -2449,7 +2464,7 @@ function renderSetupWizard() {
   }
 
   return `
-    <div class="wizard-screen" aria-label="Setup Awal Aplikasi">
+    <div class="wizard-screen ${setupStep === 1 ? 'wizard-screen--step1' : ''}" aria-label="Setup Awal Aplikasi">
       <div class="wizard-topbar">
         <div class="wizard-step-meta">
           <span>Langkah ${setupStep} dari 4</span>
@@ -2457,6 +2472,8 @@ function renderSetupWizard() {
         </div>
         <div class="wizard-progress-track" aria-hidden="true">${progressBars}</div>
       </div>
+
+      ${setupStep === 1 ? `<div class="wizard-confetti-stage" aria-hidden="true">${buildWizardConfettiSvgMarkup()}</div>` : ''}
 
       <div class="wizard-body">${bodyHtml}</div>
 
