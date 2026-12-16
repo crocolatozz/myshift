@@ -1,16 +1,16 @@
 {
-  "versionCode": 26,
-  "versionName": "1.2.0",
-  "webVersion": "v1.2.0",
+  "versionCode": 27,
+  "versionName": "1.2.1",
+  "webVersion": "v1.2.1",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Tambahan toggle Kode Shift Gold di Pengaturan Tema (default nonaktif) yang tersinkron langsung ke Shift Bulanan dan Widget Android",
-    "Penyelarasan tampilan preview widget 4x3 dan 4x4 agar identik dengan widget terpasang di mode Terang maupun Gelap",
-    "Penyempurnaan empty state dan loading fallback widget kalender Android dengan ikon statis yang informatif",
-    "Pembaruan Setup Wizard langkah 1-4 beserta pratinjau langsung 5 kolom (termasuk SPPD) dan splash screen PWA saat aplikasi tertidur"
+    "Prioritas tanggal merah Hub per tahun yang mempertahankan data tahun tersimpan lain serta fallback kalkulator native terkalibrasi SKB 2027 zona waktu WIB",
+    "Standarisasi penamaan hari libur ringkas, tanda bintang (*) khusus estimasi non-Masehi 2028+, dan catatan kaki tentative bersyarat",
+    "Pembaruan Setup Wizard Langkah 1 tanpa ikon gear dengan judul satu baris rata kiri dan jarak kartu fitur lebih proporsional",
+    "Pencegahan layar putih dan nyangkut pada overlay sleep PWA iOS saat beralih atau membuka ulang aplikasi"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-15T13:22:29.366Z"
+  "updatedAt": "2026-12-16T10:14:47.864Z"
 }
