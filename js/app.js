@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v1.2.0)
+ * Main Application Controller (Pure Vanilla ES Module, v1.2.1)
  */
 
 import {
@@ -12,6 +12,7 @@ import {
   MONTH_UPPER_FULL_ID,
   MONTH_UPPER_SHORT_ID,
   SHIFT_GROUPS,
+  TENTATIVE_HOLIDAY_FOOTNOTE,
   WEEKDAYS_SHORT_ID,
   buildChangelogEntryDedupKey,
   detectPersonScheduleChanges,
@@ -141,8 +142,8 @@ let readStateSyncSeq = 0;
 let widgetRefreshDebounceTimer = null;
 let lastWidgetRefreshSentAt = 0;
 let pwaSleepSplashEl = null;
-let pwaSleepSplashImgEl = null;
-let lastPreloadedSleepSplashUrl = '';
+let pwaSleepSplashGuardTimer = null;
+let pwaSleepWakePointerBound = false;
 
 const appEl = document.getElementById('app');
 const bottomNavRootEl = document.getElementById('bottom-nav-root');
@@ -562,12 +563,11 @@ function syncNativeWidgetSnapshot(personOverride = null) {
 
     const holidayPayload = [];
     const seenHolidayDates = new Set();
-    for (let y = MIN_YEAR; y <= MAX_PICKER_YEAR; y += 1) {
-      for (const h of getHolidaysForYear(y, hubData)) {
-        if (h?.dateKey && !seenHolidayDates.has(h.dateKey)) {
-          seenHolidayDates.add(h.dateKey);
-          holidayPayload.push({ dateKey: h.dateKey, name: h.name || '' });
-        }
+    const hubHolidays = Array.isArray(hubData?.holidays) ? hubData.holidays : [];
+    for (const h of hubHolidays) {
+      if (h?.dateKey && !seenHolidayDates.has(h.dateKey)) {
+        seenHolidayDates.add(h.dateKey);
+        holidayPayload.push({ dateKey: h.dateKey, name: h.name || '' });
       }
     }
 
@@ -804,8 +804,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=1.2.0',
-    badge: './assets/icons/favicon-32.png?v=1.2.0',
+    icon: './assets/icons/icon-192.png?v=1.2.1',
+    badge: './assets/icons/favicon-32.png?v=1.2.1',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -1606,10 +1606,10 @@ async function syncWithGas({ silent = false, skipDiffToast = false, manual = fal
 
       const prevHub = hubData;
       const prevSig = getHubDataSignature(prevHub);
-      const nextHub = normalizeHubData(payload, 'live');
+      const nextHub = normalizeHubData(payload, 'live', prevHub);
       const nextSig = getHubDataSignature(nextHub);
 
-      saveGasCache(payload);
+      saveGasCache(payload, prevHub?.holidays);
       hubData = nextHub;
       isUsingCacheFallback = false;
 
@@ -2187,13 +2187,12 @@ function renderSetupWizard() {
     bodyHtml = `
       <div class="wizard-hero-card">
         <div class="wizard-hero-icon">
-          <img src="./assets/icons/icon.svg?v=1.2.0" alt="Ikon myShift" width="68" height="68" class="install-brand-img" />
+          <img src="./assets/icons/icon.svg?v=1.2.1" alt="Ikon myShift" width="68" height="68" class="install-brand-img" />
         </div>
-        <div>
+        <div class="wizard-welcome-head">
           <h1 class="wizard-heading wizard-heading-welcome">
-            ${iconSvg('tab-settings', 20)}
             <span>Selamat datang di myShift</span>
-            ${iconSvg('waving-hand', 20)}
+            ${iconSvg('waving-hand', '1.05em')}
           </h1>
           <p class="wizard-subtitle">Aplikasi monitoring schedule shift Urea 1B</p>
         </div>
@@ -2880,6 +2879,9 @@ function renderYearlyTab(person) {
       `);
     }
 
+    const hasTentativeMonthHoliday = monthHolidays.some(
+      (h) => Boolean(h?.isTentative || String(h?.name || '').endsWith('*'))
+    );
     const holidaysHtml =
       monthHolidays.length === 0
         ? `<div class="mini-holiday-empty">Tidak ada tanggal merah</div>`
@@ -2904,6 +2906,11 @@ function renderYearlyTab(person) {
         <div class="mini-month-holidays">
           <div class="mini-holiday-heading">Tanggal Merah</div>
           ${holidaysHtml}
+          ${
+            hasTentativeMonthHoliday
+              ? `<div class="holiday-tentative-note">${escapeHtml(TENTATIVE_HOLIDAY_FOOTNOTE)}</div>`
+              : ''
+          }
         </div>
       </article>
     `;
@@ -3256,6 +3263,11 @@ function renderModal(person) {
                         <span class="detail-kv-key">Hari Libur</span>
                         <span class="detail-kv-val" style="color:var(--holiday-text);">${escapeHtml(detail.holidayName)}</span>
                       </div>
+                      ${
+                        detail.holidayIsTentative || String(detail.holidayName).endsWith('*')
+                          ? `<div class="detail-kv-note">${escapeHtml(TENTATIVE_HOLIDAY_FOOTNOTE)}</div>`
+                          : ''
+                      }
                     `
                     : ''
                 }
@@ -3494,6 +3506,30 @@ function renderModal(person) {
    Main Render Cycle & Splash Reveal
    ========================================================================== */
 
+function buildSleepSplashSvgMarkup() {
+  return `
+    <svg class="app-splash-icon" viewBox="0 0 512 512" width="88" height="88" fill="none" aria-hidden="true">
+      <path
+        d="M 228 440 H 100 A 62 62 0 0 1 38 378 V 146 A 62 62 0 0 1 100 84 H 362 A 62 62 0 0 1 424 146 V 210"
+        stroke="var(--splash-frame, #e2e8f0)"
+        stroke-width="34"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path d="M 132 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+      <path d="M 231 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+      <path d="M 330 36 V 118" stroke="var(--splash-tabs, #f8fafc)" stroke-width="34" stroke-linecap="round" />
+      <rect x="102" y="174" width="148" height="42" rx="21" fill="#10b981" />
+      <rect x="270" y="174" width="96" height="42" rx="21" fill="#f59e0b" />
+      <rect x="102" y="244" width="126" height="42" rx="21" fill="#8b5cf6" />
+      <rect x="102" y="314" width="102" height="42" rx="21" fill="#f43f5e" />
+      <circle cx="366" cy="368" r="104" stroke="var(--splash-clock-ring, #cbd5e1)" stroke-width="34" />
+      <path d="M 366 314 V 368" stroke="var(--splash-clock-hour, #f8fafc)" stroke-width="30" stroke-linecap="round" />
+      <path d="M 366 368 L 410 392" stroke="var(--splash-clock-min, #94a3b8)" stroke-width="30" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
 function resolveBestPwaSplashAssetUrl() {
   const effectiveTheme = resolveEffectiveTheme(state.themeMode) === 'light' ? 'light' : 'dark';
   const dpr = Math.max(1, Number(window.devicePixelRatio || 1));
@@ -3511,7 +3547,7 @@ function resolveBestPwaSplashAssetUrl() {
       best = variant;
     }
   }
-  return `./assets/splash/splash-${effectiveTheme}-${best.suffix}.png?v=1.2.0`;
+  return `./assets/splash/splash-${effectiveTheme}-${best.suffix}.png?v=1.2.1`;
 }
 
 function ensurePwaSleepSplashElement() {
@@ -3520,51 +3556,78 @@ function ensurePwaSleepSplashElement() {
     const existing = document.getElementById('app-sleep-splash');
     if (existing) {
       pwaSleepSplashEl = existing;
-      pwaSleepSplashImgEl = existing.querySelector('img');
     } else {
       const overlay = document.createElement('div');
       overlay.id = 'app-sleep-splash';
       overlay.className = 'app-sleep-splash';
       overlay.setAttribute('aria-hidden', 'true');
-      const img = document.createElement('img');
-      img.className = 'app-sleep-splash-img';
-      img.alt = '';
-      img.decoding = 'sync';
-      overlay.appendChild(img);
+      overlay.innerHTML = buildSleepSplashSvgMarkup();
       document.body.appendChild(overlay);
       pwaSleepSplashEl = overlay;
-      pwaSleepSplashImgEl = img;
     }
   }
   return pwaSleepSplashEl;
 }
 
 function preloadPwaSleepSplash() {
-  if (isNativeAndroidApp()) return;
+  if (isNativeAndroidApp()) return null;
   const overlay = ensurePwaSleepSplashElement();
-  const nextUrl = resolveBestPwaSplashAssetUrl();
-  if (pwaSleepSplashImgEl && pwaSleepSplashImgEl.getAttribute('src') !== nextUrl) {
-    pwaSleepSplashImgEl.setAttribute('src', nextUrl);
-  }
-  if (lastPreloadedSleepSplashUrl !== nextUrl && typeof Image !== 'undefined') {
-    lastPreloadedSleepSplashUrl = nextUrl;
-    const preloader = new Image();
-    preloader.decoding = 'sync';
-    preloader.src = nextUrl;
-  }
+  resolveBestPwaSplashAssetUrl();
   return overlay;
+}
+
+function isFocusedInteractiveControlForBlur() {
+  try {
+    const active = document.activeElement;
+    if (!active) return false;
+    const tag = String(active.tagName || '').toUpperCase();
+    return tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || active.isContentEditable;
+  } catch {
+    return false;
+  }
+}
+
+function bindSleepSplashWakeRecovery() {
+  if (pwaSleepWakePointerBound || typeof document === 'undefined') return;
+  pwaSleepWakePointerBound = true;
+  const recoverIfVisible = () => {
+    if (document.visibilityState === 'visible' && pwaSleepSplashEl?.classList.contains('is-active')) {
+      hidePwaSleepSplash();
+    }
+  };
+  document.addEventListener('pointerdown', recoverIfVisible, { passive: true, capture: true });
+  document.addEventListener('touchstart', recoverIfVisible, { passive: true, capture: true });
+  document.addEventListener('keydown', recoverIfVisible, { passive: true, capture: true });
 }
 
 function showPwaSleepSplash() {
   if (isNativeAndroidApp()) return;
   const overlay = preloadPwaSleepSplash();
+  bindSleepSplashWakeRecovery();
+  if (pwaSleepSplashGuardTimer !== null) {
+    clearTimeout(pwaSleepSplashGuardTimer);
+    pwaSleepSplashGuardTimer = null;
+  }
   if (overlay) {
     overlay.classList.add('is-active');
+    pwaSleepSplashGuardTimer = setTimeout(() => {
+      pwaSleepSplashGuardTimer = null;
+      if (
+        document.visibilityState === 'visible' &&
+        (typeof document.hasFocus !== 'function' || document.hasFocus())
+      ) {
+        hidePwaSleepSplash();
+      }
+    }, 350);
   }
 }
 
 function hidePwaSleepSplash() {
   if (isNativeAndroidApp()) return;
+  if (pwaSleepSplashGuardTimer !== null) {
+    clearTimeout(pwaSleepSplashGuardTimer);
+    pwaSleepSplashGuardTimer = null;
+  }
   if (pwaSleepSplashEl) {
     pwaSleepSplashEl.classList.remove('is-active');
   }
@@ -4589,6 +4652,11 @@ if (isNativeAndroidApp()) {
   });
   window.addEventListener('pageshow', () => {
     hidePwaSleepSplash();
+  });
+  window.addEventListener('blur', () => {
+    if (!isFocusedInteractiveControlForBlur()) {
+      showPwaSleepSplash();
+    }
   });
   window.addEventListener('focus', () => {
     if (document.visibilityState !== 'hidden') {

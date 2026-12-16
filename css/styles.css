@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.2.0)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.2.1)
    ========================================================================== */
 
 :root {
@@ -370,7 +370,7 @@ select:focus-visible {
 }
 
 html[data-theme='light'] .app-splash {
-  --splash-bg: #ffffff;
+  --splash-bg: #eef2f6;
   --splash-frame: #0f172a;
   --splash-tabs: #1e293b;
   --splash-clock-ring: #0f172a;
@@ -395,6 +395,12 @@ html.skip-custom-splash .app-splash {
 }
 
 .app-sleep-splash {
+  --splash-bg: #090a0b;
+  --splash-frame: #e2e8f0;
+  --splash-tabs: #f8fafc;
+  --splash-clock-ring: #cbd5e1;
+  --splash-clock-hour: #f8fafc;
+  --splash-clock-min: #94a3b8;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -405,23 +411,22 @@ html.skip-custom-splash .app-splash {
   display: none;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-canvas);
+  background-color: var(--splash-bg);
   pointer-events: none;
   overflow: hidden;
 }
 
-.app-sleep-splash.is-active {
-  display: flex;
+html[data-theme='light'] .app-sleep-splash {
+  --splash-bg: #eef2f6;
+  --splash-frame: #0f172a;
+  --splash-tabs: #1e293b;
+  --splash-clock-ring: #0f172a;
+  --splash-clock-hour: #1e293b;
+  --splash-clock-min: #334155;
 }
 
-.app-sleep-splash-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
+.app-sleep-splash.is-active {
+  display: flex;
 }
 
 /* ==========================================================================
@@ -1388,6 +1393,7 @@ body.is-history-page .main-content {
   background: var(--bg-surface-elevated);
   border-radius: var(--radius-sm);
   font-size: 12.5px;
+  min-width: 0;
 }
 
 .holiday-date {
@@ -1395,12 +1401,23 @@ body.is-history-page .main-content {
   font-weight: 700;
   color: var(--holiday-text);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .holiday-name {
   color: var(--text-primary);
   font-weight: 600;
   text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.holiday-tentative-note {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 /* ==========================================================================
@@ -1694,23 +1711,23 @@ body.is-history-page .main-content {
   width: 100%;
   max-width: 580px;
   margin: 0 auto;
-  padding: 8px 18px 14px;
+  padding: 8px 18px 8px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  gap: 14px;
+  gap: 12px;
 }
 
 .wizard-hero-card {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 13px;
-  margin: auto 0;
-  padding: 4px 2px 6px;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 2px 2px;
 }
 
 .wizard-hero-icon {
@@ -1722,6 +1739,12 @@ body.is-history-page .main-content {
 .wizard-hero-icon .install-brand-img {
   width: 68px;
   height: 68px;
+}
+
+.wizard-welcome-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .wizard-heading {
@@ -1736,12 +1759,18 @@ body.is-history-page .main-content {
 .wizard-heading-welcome {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   flex-wrap: nowrap;
-  gap: 7px;
-  font-size: clamp(16px, 4.5vw, 21.5px);
-  line-height: 1.22;
+  gap: 0.35em;
+  font-size: clamp(17px, 5vw, 21px);
+  line-height: 1.25;
   white-space: nowrap;
   max-width: 100%;
+}
+
+.wizard-heading-welcome .icon-svg {
+  width: 1.05em !important;
+  height: 1.05em !important;
 }
 
 .wizard-heading-with-icon {
@@ -1753,7 +1782,7 @@ body.is-history-page .main-content {
 }
 
 .wizard-subtitle {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.45;
@@ -1771,6 +1800,7 @@ body.is-history-page .main-content {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  margin-top: 10px;
 }
 
 .wizard-feature-row {
@@ -2287,7 +2317,16 @@ body.is-history-page .main-content {
   color: var(--text-primary);
   text-align: right;
   min-width: 0;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.detail-kv-note {
+  margin-top: -4px;
+  padding: 0 4px 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Date Changelog Timeline */

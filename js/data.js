@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.2.0)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.2.1)
  */
 
-export const APP_VERSION = 'v1.2.0';
+export const APP_VERSION = 'v1.2.1';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 
@@ -1687,6 +1687,45 @@ export function isEligibleTkoRoleEntry(entry) {
   return true;
 }
 
+const FIXED_GREGORIAN_MONTH_DAYS = new Set(['01-01', '05-01', '06-01', '08-17', '12-25']);
+
+export function isFixedGregorianHolidayDateKey(dateKey) {
+  if (!dateKey || typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return false;
+  }
+  return FIXED_GREGORIAN_MONTH_DAYS.has(dateKey.slice(5));
+}
+
+export function isCutiBersamaName(rawName) {
+  return /\bcuti\s+bersama\b/i.test(String(rawName ?? ''));
+}
+
+export function cleanHolidayName(rawName, isTentative = false) {
+  if (isCutiBersamaName(rawName)) return '';
+  let text = String(rawName ?? '')
+    .replace(/\*/g, '')
+    .replace(/\s*•\s*/g, ' ')
+    .replace(/^(?:Hari\s+Libur\s+Nasional|Libur\s+Nasional)\s+/i, '')
+    .replace(/\bHari\s+Raya\s+(Idul\s*fitri|Idul\s*adha)\b/gi, '$1')
+    .replace(/\bIdul\s+Fitri\b/gi, 'Idulfitri')
+    .replace(/\bIdul\s+Adha\b/gi, 'Iduladha')
+    .replace(/\bIsra['’]?\s*Mi'?raj\b/gi, 'Isra Mikraj')
+    .replace(/\bTahun\s+Baru\s+Saka\b/gi, 'Saka')
+    .replace(/\bHijriah\b/gi, 'H')
+    .replace(/\s*\(Paskah\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!text) return '';
+  const maxBaseLen = isTentative ? 30 : 31;
+  if (text.length > maxBaseLen) {
+    const sliced = text.slice(0, maxBaseLen);
+    const lastSpace = sliced.lastIndexOf(' ');
+    text = (lastSpace >= Math.floor(maxBaseLen * 0.6) ? sliced.slice(0, lastSpace) : sliced).trim();
+  }
+  return isTentative ? `${text}*` : text;
+}
+
 export function normalizeHolidaysList(rawHolidays) {
   const result = [];
   const seen = new Set();
@@ -1695,25 +1734,60 @@ export function normalizeHolidaysList(rawHolidays) {
     for (const item of rawHolidays) {
       if (!item || typeof item !== 'object') continue;
       const dateKey = normalizeDateKeyWib(item.dateKey || item.date || item.tanggal);
-      const name = String(item.name || item.title || item.label || item.keterangan || '').trim();
-      if (!dateKey || !name || /\bcuti\s+bersama\b/i.test(name) || seen.has(dateKey)) continue;
+      const rawName = String(item.name || item.title || item.label || item.keterangan || '').trim();
+      if (!dateKey || !rawName || isCutiBersamaName(rawName) || seen.has(dateKey)) continue;
+      const name = cleanHolidayName(rawName, false);
+      if (!name) continue;
       seen.add(dateKey);
-      result.push({ dateKey, name });
+      result.push({ dateKey, name, isTentative: false });
     }
   } else if (rawHolidays && typeof rawHolidays === 'object') {
     for (const [k, v] of Object.entries(rawHolidays)) {
       const dateKey = normalizeDateKeyWib(k);
-      const name = String(v ?? '').trim();
-      if (!dateKey || !name || /\bcuti\s+bersama\b/i.test(name) || seen.has(dateKey)) continue;
+      const rawName = String(v ?? '').trim();
+      if (!dateKey || !rawName || isCutiBersamaName(rawName) || seen.has(dateKey)) continue;
+      const name = cleanHolidayName(rawName, false);
+      if (!name) continue;
       seen.add(dateKey);
-      result.push({ dateKey, name });
+      result.push({ dateKey, name, isTentative: false });
     }
   }
 
   return result.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 }
 
-export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
+export function mergeHolidaysByYear(existingHolidays, incomingHolidays) {
+  const existingNorm = normalizeHolidaysList(existingHolidays);
+  const incomingNorm = normalizeHolidaysList(incomingHolidays);
+
+  const byYear = new Map();
+  for (const item of existingNorm) {
+    const yr = item.dateKey.slice(0, 4);
+    if (!byYear.has(yr)) byYear.set(yr, []);
+    byYear.get(yr).push(item);
+  }
+
+  const incomingByYear = new Map();
+  for (const item of incomingNorm) {
+    const yr = item.dateKey.slice(0, 4);
+    if (!incomingByYear.has(yr)) incomingByYear.set(yr, []);
+    incomingByYear.get(yr).push(item);
+  }
+
+  for (const [yr, list] of incomingByYear.entries()) {
+    if (list.length > 0) {
+      byYear.set(yr, list);
+    }
+  }
+
+  const merged = [];
+  for (const list of byYear.values()) {
+    merged.push(...list);
+  }
+  return merged.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+}
+
+export function normalizeHubData(rawPayload, sourceMode = 'baseline', prevHub = null) {
   const hasValidShape =
     rawPayload &&
     typeof rawPayload === 'object' &&
@@ -1866,7 +1940,9 @@ export function normalizeHubData(rawPayload, sourceMode = 'baseline') {
     a.nama.localeCompare(b.nama, 'id')
   );
 
-  const holidays = normalizeHolidaysList(source.holidays);
+  const holidays = prevHub?.holidays
+    ? mergeHolidaysByYear(prevHub.holidays, source.holidays)
+    : normalizeHolidaysList(source.holidays);
   const holidaysByYear = new Map();
   for (const h of holidays) {
     const yr = Number(h.dateKey.slice(0, 4));
@@ -1925,78 +2001,374 @@ export function getYearlyDayShiftCode(grup, year, monthIndex, day) {
 }
 
 /* ==========================================================================
-   National Holidays (GAS Holidays Priority -> Built-in Fallback)
+   National Holidays (Hub Priority -> WIB-Locked Cross-Year Native Fallback)
+   Calibrated to SKB 2027 (tanpa Cuti Bersama). Non-Masehi >= 2028 bertanda (*).
    ========================================================================== */
 
-const NATIONAL_HOLIDAYS_BY_YEAR = {
-  2027: [
-    { dateKey: '2027-01-01', name: 'Tahun Baru 2027 Masehi' },
-    { dateKey: '2027-01-05', name: 'Isra Mikraj Nabi Muhammad SAW' },
-    { dateKey: '2027-02-06', name: 'Tahun Baru Imlek 2578 Kongzili' },
-    { dateKey: '2027-03-09', name: 'Hari Suci Nyepi Tahun Baru Saka 1949' },
-    { dateKey: '2027-03-10', name: 'Hari Raya Idulfitri 1448 Hijriah (Hari 1)' },
-    { dateKey: '2027-03-11', name: 'Hari Raya Idulfitri 1448 Hijriah (Hari 2)' },
-    { dateKey: '2027-03-26', name: 'Wafat Yesus Kristus' },
-    { dateKey: '2027-03-28', name: 'Kebangkitan Yesus Kristus (Paskah)' },
-    { dateKey: '2027-05-01', name: 'Hari Buruh Internasional' },
-    { dateKey: '2027-05-06', name: 'Kenaikan Yesus Kristus' },
-    { dateKey: '2027-05-17', name: 'Hari Raya Iduladha 1448 Hijriah' },
-    { dateKey: '2027-05-20', name: 'Hari Raya Waisak 2571 BE' },
-    { dateKey: '2027-06-01', name: 'Hari Lahir Pancasila' },
-    { dateKey: '2027-06-06', name: 'Tahun Baru Islam 1449 Hijriah' },
-    { dateKey: '2027-08-15', name: 'Maulid Nabi Muhammad SAW' },
-    { dateKey: '2027-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
-  ],
-  2028: [
-    { dateKey: '2028-01-01', name: 'Tahun Baru 2028 Masehi' },
-    { dateKey: '2028-01-26', name: 'Tahun Baru Imlek 2579 Kongzili' },
-    { dateKey: '2028-02-27', name: 'Hari Raya Idulfitri 1449 Hijriah (Hari 1)' },
-    { dateKey: '2028-02-28', name: 'Hari Raya Idulfitri 1449 Hijriah (Hari 2)' },
-    { dateKey: '2028-03-27', name: 'Hari Suci Nyepi Tahun Baru Saka 1950' },
-    { dateKey: '2028-04-14', name: 'Wafat Yesus Kristus' },
-    { dateKey: '2028-05-01', name: 'Hari Buruh Internasional' },
-    { dateKey: '2028-05-05', name: 'Hari Raya Iduladha 1449 Hijriah' },
-    { dateKey: '2028-05-25', name: 'Tahun Baru Islam 1450 Hijriah' },
-    { dateKey: '2028-06-01', name: 'Hari Lahir Pancasila' },
-    { dateKey: '2028-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { dateKey: '2028-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
-  ],
-  2029: [
-    { dateKey: '2029-01-01', name: 'Tahun Baru 2029 Masehi' },
-    { dateKey: '2029-02-13', name: 'Tahun Baru Imlek 2580 Kongzili' },
-    { dateKey: '2029-02-15', name: 'Hari Raya Idulfitri 1450 Hijriah (Hari 1)' },
-    { dateKey: '2029-02-16', name: 'Hari Raya Idulfitri 1450 Hijriah (Hari 2)' },
-    { dateKey: '2029-05-01', name: 'Hari Buruh Internasional' },
-    { dateKey: '2029-06-01', name: 'Hari Lahir Pancasila' },
-    { dateKey: '2029-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { dateKey: '2029-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
-  ],
-  2030: [
-    { dateKey: '2030-01-01', name: 'Tahun Baru 2030 Masehi' },
-    { dateKey: '2030-02-03', name: 'Tahun Baru Imlek 2581 Kongzili' },
-    { dateKey: '2030-02-05', name: 'Hari Raya Idulfitri 1451 Hijriah (Hari 1)' },
-    { dateKey: '2030-05-01', name: 'Hari Buruh Internasional' },
-    { dateKey: '2030-06-01', name: 'Hari Lahir Pancasila' },
-    { dateKey: '2030-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { dateKey: '2030-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
-  ],
-};
+export const TENTATIVE_HOLIDAY_FOOTNOTE =
+  '* Tentative: perkiraan kalkulator, menunggu keputusan resmi SKB';
+
+const SKB_2027_HOLIDAYS = [
+  { dateKey: '2027-01-01', name: 'Tahun Baru 2027 Masehi' },
+  { dateKey: '2027-01-05', name: 'Isra Mikraj Nabi Muhammad SAW' },
+  { dateKey: '2027-02-06', name: 'Tahun Baru Imlek 2578 Kongzili' },
+  { dateKey: '2027-03-09', name: 'Hari Suci Nyepi Saka 1949' },
+  { dateKey: '2027-03-10', name: 'Idulfitri 1448 H (Hari 1)' },
+  { dateKey: '2027-03-11', name: 'Idulfitri 1448 H (Hari 2)' },
+  { dateKey: '2027-03-26', name: 'Wafat Yesus Kristus' },
+  { dateKey: '2027-03-28', name: 'Kebangkitan Yesus Kristus' },
+  { dateKey: '2027-05-01', name: 'Hari Buruh Internasional' },
+  { dateKey: '2027-05-06', name: 'Kenaikan Yesus Kristus' },
+  { dateKey: '2027-05-17', name: 'Iduladha 1448 H' },
+  { dateKey: '2027-05-20', name: 'Hari Raya Waisak 2571 BE' },
+  { dateKey: '2027-06-01', name: 'Hari Lahir Pancasila' },
+  { dateKey: '2027-06-06', name: 'Tahun Baru Islam 1449 H' },
+  { dateKey: '2027-08-15', name: 'Maulid Nabi Muhammad SAW' },
+  { dateKey: '2027-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
+  { dateKey: '2027-12-25', name: 'Kelahiran Yesus Kristus (Natal)' },
+].map((item) => ({
+  dateKey: item.dateKey,
+  name: cleanHolidayName(item.name, false),
+  isTentative: false,
+}));
+
+const ASTRO_DEG_TO_RAD = Math.PI / 180;
+const nativeHolidayCacheByYear = new Map();
+
+function astroSinD(deg) {
+  return Math.sin(deg * ASTRO_DEG_TO_RAD);
+}
+
+function astroCosD(deg) {
+  return Math.cos(deg * ASTRO_DEG_TO_RAD);
+}
+
+function astroNorm360(deg) {
+  return ((deg % 360) + 360) % 360;
+}
+
+function trueMoonPhaseJd(k, phase) {
+  const kf = k + phase;
+  const T = kf / 1236.85;
+  const T2 = T * T;
+  const T3 = T2 * T;
+  const T4 = T3 * T;
+  const jde =
+    2451550.09766 +
+    29.530588861 * kf +
+    0.00015437 * T2 -
+    0.00000015 * T3 +
+    0.00000000073 * T4;
+  const E = 1 - 0.002516 * T - 0.0000074 * T2;
+  const M = astroNorm360(2.5534 + 29.1053567 * kf - 0.0000014 * T2 - 0.00000011 * T3);
+  const Mp = astroNorm360(
+    201.5643 + 385.81693528 * kf + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4
+  );
+  const F = astroNorm360(
+    160.7108 + 390.67050284 * kf - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4
+  );
+  const Om = astroNorm360(124.7746 - 1.56375588 * kf + 0.0020672 * T2 + 0.00000215 * T3);
+
+  const corr =
+    phase === 0
+      ? -0.4072 * astroSinD(Mp) +
+        0.17241 * E * astroSinD(M) +
+        0.01608 * astroSinD(2 * Mp) +
+        0.01039 * astroSinD(2 * F) +
+        0.00739 * E * astroSinD(Mp - M) -
+        0.00514 * E * astroSinD(Mp + M) +
+        0.00208 * E * E * astroSinD(2 * M) -
+        0.00111 * astroSinD(Mp - 2 * F) -
+        0.00057 * astroSinD(Mp + 2 * F) +
+        0.00056 * E * astroSinD(2 * Mp + M) -
+        0.00042 * astroSinD(3 * Mp) +
+        0.00042 * E * astroSinD(M + 2 * F) +
+        0.00038 * E * astroSinD(M - 2 * F) -
+        0.00024 * E * astroSinD(2 * Mp - M) -
+        0.00017 * astroSinD(Om) -
+        0.00007 * astroSinD(Mp + 2 * M)
+      : -0.40614 * astroSinD(Mp) +
+        0.17302 * E * astroSinD(M) +
+        0.01614 * astroSinD(2 * Mp) +
+        0.01043 * astroSinD(2 * F) +
+        0.00734 * E * astroSinD(Mp - M) -
+        0.00515 * E * astroSinD(Mp + M) +
+        0.00209 * E * E * astroSinD(2 * M) -
+        0.00111 * astroSinD(Mp - 2 * F) -
+        0.00057 * astroSinD(Mp + 2 * F) +
+        0.00056 * E * astroSinD(2 * Mp + M) -
+        0.00042 * astroSinD(3 * Mp) +
+        0.00042 * E * astroSinD(M + 2 * F) +
+        0.00038 * E * astroSinD(M - 2 * F) -
+        0.00024 * E * astroSinD(2 * Mp - M) -
+        0.00017 * astroSinD(Om) -
+        0.00007 * astroSinD(Mp + 2 * M);
+
+  return jde + corr - 69 / 86400; // TT -> UT1
+}
+
+function jdToZInTz(jd, tzHours) {
+  return Math.floor(jd + 0.5 + tzHours / 24);
+}
+
+function zToCalendarParts(z) {
+  const alpha = Math.floor((z - 1867216.25) / 36524.25);
+  const A = z + 1 + alpha - Math.floor(alpha / 4);
+  const B = A + 1524;
+  const C = Math.floor((B - 122.1) / 365.25);
+  const D = Math.floor(365.25 * C);
+  const E = Math.floor((B - D) / 30.6001);
+  const day = B - D - Math.floor(30.6001 * E);
+  const month = E < 14 ? E - 1 : E - 13;
+  const year = month > 2 ? C - 4716 : C - 4715;
+  return {
+    z,
+    year,
+    month,
+    day,
+    dateKey: `${year}-${pad2(month)}-${pad2(day)}`,
+  };
+}
+
+function calendarToZ(year, month, day) {
+  let y = year;
+  let m = month;
+  if (m <= 2) {
+    y -= 1;
+    m += 12;
+  }
+  const A = Math.floor(y / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + B - 1524;
+}
+
+function sunEclipticLonDeg(jd) {
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = astroNorm360(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+  const M = astroNorm360(357.52911 + 35999.05029 * T - 0.0001537 * T * T);
+  const C =
+    (1.914602 - 0.004817 * T) * astroSinD(M) +
+    (0.019993 - 0.000101 * T) * astroSinD(2 * M) +
+    0.000289 * astroSinD(3 * M);
+  return astroNorm360(L0 + C);
+}
+
+function moonSunElongationDeg(jd) {
+  const T = (jd - 2451545.0) / 36525;
+  const D = astroNorm360(
+    297.8501921 +
+      445267.1114034 * T -
+      0.0018819 * T * T +
+      (T * T * T) / 545868 -
+      (T * T * T * T) / 113065000
+  );
+  const M = astroNorm360(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
+  const Mp = astroNorm360(
+    134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + (T * T * T) / 69699
+  );
+  const F = astroNorm360(93.272095 + 483202.0175233 * T - 0.0036539 * T * T);
+
+  const moonLonOffset =
+    6.288774 * astroSinD(Mp) +
+    1.274027 * astroSinD(2 * D - Mp) +
+    0.658314 * astroSinD(2 * D) +
+    0.213618 * astroSinD(2 * Mp) -
+    0.185116 * astroSinD(M) -
+    0.114332 * astroSinD(2 * F);
+  const sunEqCenter = 1.914602 * astroSinD(M) + 0.019993 * astroSinD(2 * M);
+  const dLon = D + moonLonOffset - sunEqCenter;
+  const moonLat =
+    5.128122 * astroSinD(F) +
+    0.280602 * astroSinD(Mp + F) +
+    0.277693 * astroSinD(Mp - F);
+  const cosPsi = astroCosD(dLon) * astroCosD(moonLat);
+  return Math.acos(Math.max(-1, Math.min(1, cosPsi))) / ASTRO_DEG_TO_RAD;
+}
+
+function getHijriMonthStartWibZ(hijriYear, hijriMonth) {
+  // Referensi 1 Muharam 1449 H = 2027-06-06 (k ≈ 339 saat New Moon Mei/Jun 2027)
+  const monthsSince1449_01 = (hijriYear - 1449) * 12 + (hijriMonth - 1);
+  const estJd = 2461563.5 + monthsSince1449_01 * 29.530588861;
+  let k = Math.round((estJd - 2451550.09766) / 29.530588861) - 1;
+  let nmJd = trueMoonPhaseJd(k, 0);
+  const targetWindowJd = estJd - 15;
+  while (nmJd < targetWindowJd) {
+    k += 1;
+    nmJd = trueMoonPhaseJd(k, 0);
+  }
+  const zWib = jdToZInTz(nmJd, 7);
+  // Sunset Jakarta ~18:00 WIB = 11:00 UTC -> z - 0.5 + 11/24
+  const sunsetJd = zWib - 0.5 + 11 / 24;
+  if (nmJd < sunsetJd && moonSunElongationDeg(sunsetJd) >= 6.35) {
+    return zWib + 1;
+  }
+  return zWib + 2;
+}
+
+function computeEasterZ(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return calendarToZ(year, month, day);
+}
+
+function computeChineseNewYearDateKey(year) {
+  const prevSolsticeZ = calendarToZ(year - 1, 12, 21);
+  const kBase = Math.floor((year - 2000) * 12.3685) - 4;
+  const newMoons = [];
+  for (let k = kBase; k <= kBase + 18; k += 1) {
+    const jd = trueMoonPhaseJd(k, 0);
+    const z8 = jdToZInTz(jd, 8);
+    newMoons.push({ k, jd, z8 });
+  }
+
+  let m11Idx = -1;
+  for (let i = 0; i < newMoons.length - 1; i += 1) {
+    // Bulan ke-11 Imlek memuat Winter Solstice (~21 Des UTC+8)
+    const startZ = newMoons[i].z8;
+    const endZ = newMoons[i + 1].z8;
+    if (prevSolsticeZ >= startZ - 2 && prevSolsticeZ < endZ) {
+      let hasSolstice = false;
+      for (let z = startZ; z < endZ; z += 1) {
+        const lonStart = sunEclipticLonDeg(z - 0.5 - 8 / 24);
+        const lonEnd = sunEclipticLonDeg(z + 0.5 - 8 / 24);
+        if (lonStart <= 270 && lonEnd >= 270) {
+          hasSolstice = true;
+          break;
+        }
+      }
+      if (hasSolstice) {
+        m11Idx = i;
+        break;
+      }
+    }
+  }
+  if (m11Idx < 0) {
+    const fallback = newMoons.find((nm) => zToCalendarParts(nm.z8).year === year && zToCalendarParts(nm.z8).month <= 2);
+    return fallback ? zToCalendarParts(fallback.z8).dateKey : `${year}-02-01`;
+  }
+
+  // Cari 2 bulan setelah m11; cek apakah ada bulan kabisat tanpa zhongqi di antara dua titik balik matahari
+  let m11NextIdx = -1;
+  const nextSolsticeZ = calendarToZ(year, 12, 21);
+  for (let i = m11Idx + 12; i < newMoons.length - 1; i += 1) {
+    const startZ = newMoons[i].z8;
+    const endZ = newMoons[i + 1].z8;
+    if (nextSolsticeZ >= startZ - 2 && nextSolsticeZ < endZ) {
+      m11NextIdx = i;
+      break;
+    }
+  }
+
+  let offset = 2;
+  if (m11NextIdx - m11Idx === 13) {
+    const isLeapMoon = (idx) => {
+      const sLon = sunEclipticLonDeg(newMoons[idx].jd);
+      const eLon = sunEclipticLonDeg(newMoons[idx + 1].jd);
+      return Math.floor(sLon / 30) === Math.floor(eLon / 30);
+    };
+    if (isLeapMoon(m11Idx + 1) || isLeapMoon(m11Idx + 2)) {
+      offset = 3;
+    }
+  }
+  return zToCalendarParts(newMoons[m11Idx + offset].z8).dateKey;
+}
+
+function computeNyepiDateKey(year) {
+  const kStart = Math.floor((year - 2000) * 12.3685) - 2;
+  for (let k = kStart; k <= kStart + 10; k += 1) {
+    const nmJd = trueMoonPhaseJd(k, 0);
+    const cal = zToCalendarParts(jdToZInTz(nmJd, 7));
+    if (cal.year === year && cal.month === 3) {
+      return zToCalendarParts(cal.z + 1).dateKey;
+    }
+  }
+  return `${year}-03-21`;
+}
+
+function computeWaisakDateKey(year) {
+  const kStart = Math.floor((year - 2000) * 12.3685);
+  let lastMayKey = null;
+  for (let k = kStart; k <= kStart + 10; k += 1) {
+    const fmJd = trueMoonPhaseJd(k, 0.5);
+    const cal = zToCalendarParts(jdToZInTz(fmJd, 7));
+    if (cal.year === year && cal.month === 5) {
+      lastMayKey = cal.dateKey;
+    }
+  }
+  return lastMayKey || `${year}-05-15`;
+}
+
+export function generateNativeHolidaysForYear(year) {
+  const y = Number(year);
+  if (!Number.isFinite(y) || y < MIN_YEAR) return [];
+  if (y === 2027) return SKB_2027_HOLIDAYS;
+  if (nativeHolidayCacheByYear.has(y)) {
+    return nativeHolidayCacheByYear.get(y);
+  }
+
+  const isTentativeNonMasehi = y >= 2028;
+  const byDate = new Map();
+  const addHoliday = (dateKey, rawName, isFixedGregorian = false) => {
+    if (!dateKey || !dateKey.startsWith(`${y}-`) || byDate.has(dateKey)) return;
+    const tentative = Boolean(isTentativeNonMasehi && !isFixedGregorian);
+    const name = cleanHolidayName(rawName, tentative);
+    if (!name) return;
+    byDate.set(dateKey, { dateKey, name, isTentative: tentative });
+  };
+
+  // 1. Hari Libur Masehi Tetap (tanpa tanda *)
+  addHoliday(`${y}-01-01`, `Tahun Baru ${y} Masehi`, true);
+  addHoliday(`${y}-05-01`, 'Hari Buruh Internasional', true);
+  addHoliday(`${y}-06-01`, 'Hari Lahir Pancasila', true);
+  addHoliday(`${y}-08-17`, 'Hari Proklamasi Kemerdekaan RI', true);
+  addHoliday(`${y}-12-25`, 'Kelahiran Yesus Kristus (Natal)', true);
+
+  // 2. Paskah (Computus Gregorian, tanda * untuk 2028+)
+  const easterZ = computeEasterZ(y);
+  addHoliday(zToCalendarParts(easterZ - 2).dateKey, 'Wafat Yesus Kristus');
+  addHoliday(zToCalendarParts(easterZ).dateKey, 'Kebangkitan Yesus Kristus');
+  addHoliday(zToCalendarParts(easterZ + 39).dateKey, 'Kenaikan Yesus Kristus');
+
+  // 3. Imlek, Nyepi (Saka), Waisak (BE)
+  addHoliday(computeChineseNewYearDateKey(y), `Tahun Baru Imlek ${y + 551} Kongzili`);
+  addHoliday(computeNyepiDateKey(y), `Hari Suci Nyepi Saka ${y - 78}`);
+  addHoliday(computeWaisakDateKey(y), `Hari Raya Waisak ${y + 544} BE`);
+
+  // 4. Hijriah (aturan visibilitas MABIMS Jakarta sunset 18:00 WIB)
+  const approxHijriYear = Math.floor((y - 622) * 1.03069) + 1;
+  for (let hy = approxHijriYear - 3; hy <= approxHijriYear + 2; hy += 1) {
+    addHoliday(zToCalendarParts(getHijriMonthStartWibZ(hy, 7) + 26).dateKey, 'Isra Mikraj Nabi Muhammad SAW');
+    const idulfitri1Z = getHijriMonthStartWibZ(hy, 10);
+    addHoliday(zToCalendarParts(idulfitri1Z).dateKey, `Idulfitri ${hy} H (Hari 1)`);
+    addHoliday(zToCalendarParts(idulfitri1Z + 1).dateKey, `Idulfitri ${hy} H (Hari 2)`);
+    addHoliday(zToCalendarParts(getHijriMonthStartWibZ(hy, 12) + 9).dateKey, `Iduladha ${hy} H`);
+    addHoliday(zToCalendarParts(getHijriMonthStartWibZ(hy, 1)).dateKey, `Tahun Baru Islam ${hy} H`);
+    addHoliday(zToCalendarParts(getHijriMonthStartWibZ(hy, 3) + 11).dateKey, 'Maulid Nabi Muhammad SAW');
+  }
+
+  const sorted = Array.from(byDate.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  nativeHolidayCacheByYear.set(y, sorted);
+  return sorted;
+}
 
 export function getHolidaysForYear(year, hubData = null) {
   const gasYearList = hubData?.holidaysByYear?.get?.(year);
   if (Array.isArray(gasYearList) && gasYearList.length > 0) {
     return gasYearList;
   }
-  return (
-    NATIONAL_HOLIDAYS_BY_YEAR[year] || [
-      { dateKey: `${year}-01-01`, name: `Tahun Baru ${year} Masehi` },
-      { dateKey: `${year}-05-01`, name: 'Hari Buruh Internasional' },
-      { dateKey: `${year}-06-01`, name: 'Hari Lahir Pancasila' },
-      { dateKey: `${year}-08-17`, name: 'Hari Proklamasi Kemerdekaan RI' },
-      { dateKey: `${year}-12-25`, name: 'Kelahiran Yesus Kristus (Natal)' },
-    ]
-  );
+  return generateNativeHolidaysForYear(year);
 }
 
 export function getHolidayMapForYear(year, hubData = null) {
@@ -2173,7 +2545,9 @@ function buildDayScheduleDetail(
   hubData = null
 ) {
   const dateKey = makeDateKey(year, monthIndex, day);
-  const holidayName = getHolidayMapForYear(year, hubData)[dateKey] || '';
+  const holidayEntry = getHolidaysForYear(year, hubData).find((h) => h.dateKey === dateKey) || null;
+  const holidayName = holidayEntry?.name || '';
+  const holidayIsTentative = Boolean(holidayEntry?.isTentative || holidayName.endsWith('*'));
   const isHoliday = Boolean(holidayName);
 
   if (!sched) {
@@ -2188,6 +2562,7 @@ function buildDayScheduleDetail(
       isCustom: false,
       isHoliday,
       holidayName,
+      holidayIsTentative,
       isGold: false,
       baselineCode: null,
       baselineRaw: '',
@@ -2227,6 +2602,7 @@ function buildDayScheduleDetail(
     isCustom: parsed.isCustom,
     isHoliday,
     holidayName,
+    holidayIsTentative,
     isGold: Boolean(parsed.isGold),
     baselineCode: parsedBaseline.badge,
     baselineRaw: parsedBaseline.rawValue,

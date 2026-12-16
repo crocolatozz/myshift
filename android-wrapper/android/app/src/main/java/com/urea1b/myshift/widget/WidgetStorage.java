@@ -214,6 +214,13 @@ public final class WidgetStorage {
         prefs(ctx).edit().putString(KEY_HOLIDAYS, arr.toString()).commit();
     }
 
+    public static Set<String> mergeHolidaysByYear(Context ctx, Set<String> incomingDates) {
+        Set<String> existing = getHolidayDateSet(ctx);
+        Set<String> merged = WidgetShiftParser.mergeHolidaySetsByYear(existing, incomingDates);
+        setHolidays(ctx, merged);
+        return merged;
+    }
+
     public static boolean hasApkUnreadState(Context ctx) {
         return prefs(ctx).getBoolean(KEY_HAS_APK_UNREAD_STATE, false);
     }
@@ -368,10 +375,9 @@ public final class WidgetStorage {
             return;
         }
         Set<String> payloadHolidays = WidgetShiftParser.extractHolidayDateKeys(payload);
-        if (payload.has("holidays")) {
-            setHolidays(ctx, payloadHolidays);
-        }
-        Set<String> effectiveHolidays = !payloadHolidays.isEmpty() ? payloadHolidays : getHolidayDateSet(ctx);
+        Set<String> effectiveHolidays = payload.has("holidays")
+            ? mergeHolidaysByYear(ctx, payloadHolidays)
+            : getHolidayDateSet(ctx);
 
         String nik = getActiveNik(ctx);
         if (nik.isEmpty()) {

@@ -4,8 +4,11 @@
  */
 
 export function iconSvg(name, size = 18) {
+  const rawSize = String(size ?? 18).trim();
+  const isNumericSize = typeof size === 'number' || /^\d+(?:\.\d+)?$/.test(rawSize);
+  const cssSize = isNumericSize ? `${rawSize}px` : rawSize;
   const wrap = (inner) =>
-    `<span class="icon-svg" aria-hidden="true" style="width:${size}px;height:${size}px;">${inner}</span>`;
+    `<span class="icon-svg" aria-hidden="true" style="width:${cssSize};height:${cssSize};">${inner}</span>`;
 
   switch (name) {
     // Navigation Tabs

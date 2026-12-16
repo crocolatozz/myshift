@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [1.2.1] (Web/PWA & Android APK `versionCode: 27`) - 2026-12-16
+
+### Changed & Fixed
+- **Prioritas Tanggal Merah Hub Utama → Fallback Kalkulator Native WIB (`js/data.js`, `js/state.js`, `WidgetShiftParser.java`, `WidgetStorage.java`, `MyShiftNativePlugin.java`)**:
+  - Memprioritaskan data tanggal merah resmi dari Hub per tahun dan menggabungkannya dengan `mergeHolidaysByYear()` / `mergeHolidaySetsByYear()` agar pembaruan satu tahun dari Hub tidak menimpa atau menghapus tahun lain yang sudah tersimpan.
+  - Menyediakan fallback kalkulator native lintas tahun (Masehi, Hijriah MABIMS Jakarta, Saka Nyepi, Imlek `UTC+8`, Waisak, dan Paskah Computus) yang terkalibrasi ke 17 hari libur SKB 2027 (tanpa `Cuti Bersama`) serta terkunci zona waktu `Asia/Jakarta` (`YYYY-MM-DD`).
+  - Menyalurkan hanya tanggal merah asli Hub dari `syncNativeWidgetSnapshot` (`js/app.js`) ke `WidgetStorage.mergeHolidaysByYear` agar data fallback kalkulator tidak mencemari penyimpanan Hub native.
+- **Standarisasi Penamaan, Tanda `*`, & Catatan Kaki Tentative Bersyarat (`js/data.js`, `js/app.js`, `css/styles.css`)**:
+  - Menyeragamkan panjang nama event `<= 31` karakter (termasuk `*`), menambahkan `*` **hanya** pada hari libur non-Masehi fallback `2028+` (tidak pernah pada Hub, 2027, maupun 5 libur tetap Masehi), serta menampilkan `* Tentative: perkiraan kalkulator, menunggu keputusan resmi SKB` di Shift Tahunan & Detail Tanggal hanya jika ada item `*`.
+- **Perbaikan Sleep Overlay iOS PWA (`js/app.js`, `css/styles.css`)**:
+  - Merender SVG identitas `#app-sleep-splash` secara sinkron dengan latar seragam tema (`#eef2f6` light / `#090a0b` dark, nol `#ffffff`) sebelum snapshot App Switcher iOS, serta menambahkan pengaman multi-event wake recovery dan penjagaan fokus `<select>`/`<input>` agar layar tidak nyangkut atau berkedip putih saat bangun.
+- **Revisi Setup Wizard — Langkah 1 (`js/app.js`, `js/icons.js`, `css/styles.css`)**:
+  - Menghapus ikon gear kiri di heading Langkah 1, menyamakan ukuran font ke skala `21px` (`clamp(17px, 5vw, 21px)`) satu baris rata kiri dengan ikon tangan melambai berskala `em`, memperlebar jarak subjudul ke daftar fitur, dan mengurangi ruang kosong berlebih di atas tombol `"Mulai Pengaturan ->"`.
+- **Sinkronisasi Versi `v1.2.1` (`versionCode: 27`)**:
+  - Menaikkan versi serentak ke `1.2.1` / `v1.2.1` / `versionCode: 27` di PWA (`js/data.js`, `js/state.js`, `js/app.js`, `js/fcm-service.js`, `js/local-shift-notifier.js`, `sw.js`, `manifest.webmanifest`, `app.html`, `index.html`, `css/styles.css`), Android wrapper (`package.json`, `build.gradle`, `MyShiftNativePlugin.java`), dan `build-android-apk.yml` (tanpa mengubah `/version.json`, `/gas/FcmNotifier.gs`, maupun `.github/workflows/deploy.yml`).
+
 ## [1.0.1] (Web/PWA & Android APK `versionCode: 23`) - 2026-12-11
 
 ### Changed & Fixed

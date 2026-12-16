@@ -211,6 +211,46 @@ public class WidgetStorageTest {
         assertFalse(WidgetStorage.isSyncing(testContext));
     }
 
+    @Test
+    public void v121_holidayMergeCrossYearAndStandardNaming() throws Exception {
+        // 1. Store 2027 Hub holiday, then sync 2028 payload -> 2027 must NOT be deleted
+        WidgetStorage.setHolidays(testContext, new HashSet<>(Arrays.asList("2027-07-07")));
+        JSONObject payload2028 = new JSONObject();
+        JSONArray h2028 = new JSONArray();
+        h2028.put(new JSONObject().put("dateKey", "2028-02-27").put("name", "Hari Raya Idul Fitri 1449 Hijriah (Hari 1)"));
+        h2028.put(new JSONObject().put("dateKey", "2028-02-28").put("name", "Cuti Bersama Idulfitri"));
+        payload2028.put("holidays", h2028);
+        payload2028.put("roles", new JSONArray());
+        payload2028.put("schedules", new JSONArray());
+        WidgetStorage.applyGasHubPayload(testContext, payload2028);
+
+        Set<String> merged = WidgetStorage.getHolidayDateSet(testContext);
+        assertTrue(merged.contains("2027-07-07"));
+        assertTrue(merged.contains("2028-02-27"));
+        assertFalse(merged.contains("2028-02-28"));
+
+        // 2. SKB 2027 & cross-year native calculator checks (2027-2031)
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2027-01-05", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2027-05-20", null));
+        assertFalse(WidgetShiftParser.isHolidayDateKey("2027-12-26", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2028-02-27", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2029-05-28", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2030-02-04", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2031-01-25", null));
+        assertTrue(WidgetShiftParser.isHolidayDateKey("2031-12-25", null));
+
+        // 3. Standardized holiday naming <= 31 chars including trailing *
+        String tentativeLong = WidgetShiftParser.cleanHolidayName("Tahun Baru Imlek 2579 Kongzili", true);
+        assertEquals("Tahun Baru Imlek 2579 Kongzili*", tentativeLong);
+        assertTrue(tentativeLong.length() <= 31);
+        String compactIdulfitri = WidgetShiftParser.cleanHolidayName("Hari Raya Idul Fitri 1449 Hijriah (Hari 1)", true);
+        assertEquals("Idulfitri 1449 H (Hari 1)*", compactIdulfitri);
+        assertTrue(compactIdulfitri.length() <= 31);
+        String hubNoStar = WidgetShiftParser.cleanHolidayName("Isra Mikraj Nabi Muhammad SAW*", false);
+        assertFalse(hubNoStar.endsWith("*"));
+        assertTrue(hubNoStar.length() <= 31);
+    }
+
     private static final class FakeSharedPreferences implements SharedPreferences {
         private final Map<String, Object> data = new HashMap<>();
 

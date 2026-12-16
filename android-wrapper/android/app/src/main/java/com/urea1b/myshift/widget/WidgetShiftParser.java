@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
@@ -165,41 +166,24 @@ public final class WidgetShiftParser {
     private static final Pattern CUTI_BERSAMA_PATTERN = Pattern.compile(".*\\bCUTI\\s+BERSAMA\\b.*", Pattern.CASE_INSENSITIVE);
     private static final Pattern DMY_TIME_PATTERN = Pattern.compile("^(\\d{2}/\\d{2}/\\d{4}\\s+\\d{2}:\\d{2})");
 
-    private static final Map<Integer, Set<String>> NATIONAL_HOLIDAYS_BY_YEAR = new HashMap<>();
+    private static final Set<String> SKB_2027_HOLIDAY_DATES = new HashSet<>();
+    private static final Set<String> FIXED_GREGORIAN_MONTH_DAYS = new HashSet<>();
+    private static final Map<Integer, Set<String>> NATIVE_HOLIDAY_DATE_CACHE = new ConcurrentHashMap<>();
+    private static final double ASTRO_DEG_TO_RAD = Math.PI / 180.0;
 
     static {
-        Set<String> h2027 = new HashSet<>();
         String[] d2027 = {
             "2027-01-01", "2027-01-05", "2027-02-06", "2027-03-09", "2027-03-10", "2027-03-11",
             "2027-03-26", "2027-03-28", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-20",
             "2027-06-01", "2027-06-06", "2027-08-15", "2027-08-17", "2027-12-25"
         };
-        for (String d : d2027) h2027.add(d);
-        NATIONAL_HOLIDAYS_BY_YEAR.put(2027, h2027);
+        for (String d : d2027) SKB_2027_HOLIDAY_DATES.add(d);
 
-        Set<String> h2028 = new HashSet<>();
-        String[] d2028 = {
-            "2028-01-01", "2028-01-26", "2028-02-27", "2028-02-28", "2028-03-27", "2028-04-14",
-            "2028-05-01", "2028-05-05", "2028-05-25", "2028-06-01", "2028-08-17", "2028-12-25"
-        };
-        for (String d : d2028) h2028.add(d);
-        NATIONAL_HOLIDAYS_BY_YEAR.put(2028, h2028);
-
-        Set<String> h2029 = new HashSet<>();
-        String[] d2029 = {
-            "2029-01-01", "2029-02-13", "2029-02-15", "2029-02-16",
-            "2029-05-01", "2029-06-01", "2029-08-17", "2029-12-25"
-        };
-        for (String d : d2029) h2029.add(d);
-        NATIONAL_HOLIDAYS_BY_YEAR.put(2029, h2029);
-
-        Set<String> h2030 = new HashSet<>();
-        String[] d2030 = {
-            "2030-01-01", "2030-02-03", "2030-02-05",
-            "2030-05-01", "2030-06-01", "2030-08-17", "2030-12-25"
-        };
-        for (String d : d2030) h2030.add(d);
-        NATIONAL_HOLIDAYS_BY_YEAR.put(2030, h2030);
+        FIXED_GREGORIAN_MONTH_DAYS.add("01-01");
+        FIXED_GREGORIAN_MONTH_DAYS.add("05-01");
+        FIXED_GREGORIAN_MONTH_DAYS.add("06-01");
+        FIXED_GREGORIAN_MONTH_DAYS.add("08-17");
+        FIXED_GREGORIAN_MONTH_DAYS.add("12-25");
     }
 
     private WidgetShiftParser() {}
@@ -361,6 +345,412 @@ public final class WidgetShiftParser {
         return result;
     }
 
+    public static String cleanHolidayName(String rawName, boolean isTentative) {
+        if (rawName == null || CUTI_BERSAMA_PATTERN.matcher(rawName).matches()) {
+            return "";
+        }
+        String text = rawName
+            .replace("*", "")
+            .replaceAll("\\s*•\\s*", " ")
+            .replaceFirst("(?i)^(?:Hari\\s+Libur\\s+Nasional|Libur\\s+Nasional)\\s+", "")
+            .replaceAll("(?i)\\bHari\\s+Raya\\s+(Idul\\s*fitri|Idul\\s*adha)\\b", "$1")
+            .replaceAll("(?i)\\bIdul\\s+Fitri\\b", "Idulfitri")
+            .replaceAll("(?i)\\bIdul\\s+Adha\\b", "Iduladha")
+            .replaceAll("(?i)\\bIsra['’]?\\s*Mi'?raj\\b", "Isra Mikraj")
+            .replaceAll("(?i)\\bTahun\\s+Baru\\s+Saka\\b", "Saka")
+            .replaceAll("(?i)\\bHijriah\\b", "H")
+            .replaceAll("(?i)\\s*\\(Paskah\\)", "")
+            .replaceAll("\\s+", " ")
+            .trim();
+        if (text.isEmpty()) {
+            return "";
+        }
+        int maxBaseLen = isTentative ? 30 : 31;
+        if (text.length() > maxBaseLen) {
+            String sliced = text.substring(0, maxBaseLen);
+            int lastSpace = sliced.lastIndexOf(' ');
+            text = (lastSpace >= (maxBaseLen * 6) / 10 ? sliced.substring(0, lastSpace) : sliced).trim();
+        }
+        return isTentative ? (text + "*") : text;
+    }
+
+    public static Set<String> mergeHolidaySetsByYear(Set<String> existingDates, Set<String> incomingDates) {
+        Map<String, Set<String>> byYear = new HashMap<>();
+        if (existingDates != null) {
+            for (String dk : existingDates) {
+                if (dk != null && dk.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                    String yr = dk.substring(0, 4);
+                    Set<String> yrSet = byYear.get(yr);
+                    if (yrSet == null) {
+                        yrSet = new HashSet<>();
+                        byYear.put(yr, yrSet);
+                    }
+                    yrSet.add(dk);
+                }
+            }
+        }
+        Map<String, Set<String>> incomingByYear = new HashMap<>();
+        if (incomingDates != null) {
+            for (String dk : incomingDates) {
+                if (dk != null && dk.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                    String yr = dk.substring(0, 4);
+                    Set<String> yrSet = incomingByYear.get(yr);
+                    if (yrSet == null) {
+                        yrSet = new HashSet<>();
+                        incomingByYear.put(yr, yrSet);
+                    }
+                    yrSet.add(dk);
+                }
+            }
+        }
+        for (Map.Entry<String, Set<String>> entry : incomingByYear.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                byYear.put(entry.getKey(), entry.getValue());
+            }
+        }
+        Set<String> merged = new HashSet<>();
+        for (Set<String> yrSet : byYear.values()) {
+            merged.addAll(yrSet);
+        }
+        return merged;
+    }
+
+    private static double astroSinD(double deg) {
+        return Math.sin(deg * ASTRO_DEG_TO_RAD);
+    }
+
+    private static double astroCosD(double deg) {
+        return Math.cos(deg * ASTRO_DEG_TO_RAD);
+    }
+
+    private static double astroNorm360(double deg) {
+        return ((deg % 360.0) + 360.0) % 360.0;
+    }
+
+    private static double trueMoonPhaseJd(int k, double phase) {
+        double kf = k + phase;
+        double T = kf / 1236.85;
+        double T2 = T * T;
+        double T3 = T2 * T;
+        double T4 = T3 * T;
+        double jde =
+            2451550.09766
+                + 29.530588861 * kf
+                + 0.00015437 * T2
+                - 0.00000015 * T3
+                + 0.00000000073 * T4;
+        double E = 1.0 - 0.002516 * T - 0.0000074 * T2;
+        double M = astroNorm360(2.5534 + 29.1053567 * kf - 0.0000014 * T2 - 0.00000011 * T3);
+        double Mp = astroNorm360(
+            201.5643 + 385.81693528 * kf + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4
+        );
+        double F = astroNorm360(
+            160.7108 + 390.67050284 * kf - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4
+        );
+        double Om = astroNorm360(124.7746 - 1.56375588 * kf + 0.0020672 * T2 + 0.00000215 * T3);
+
+        double corr = phase == 0.0
+            ? -0.4072 * astroSinD(Mp)
+                + 0.17241 * E * astroSinD(M)
+                + 0.01608 * astroSinD(2.0 * Mp)
+                + 0.01039 * astroSinD(2.0 * F)
+                + 0.00739 * E * astroSinD(Mp - M)
+                - 0.00514 * E * astroSinD(Mp + M)
+                + 0.00208 * E * E * astroSinD(2.0 * M)
+                - 0.00111 * astroSinD(Mp - 2.0 * F)
+                - 0.00057 * astroSinD(Mp + 2.0 * F)
+                + 0.00056 * E * astroSinD(2.0 * Mp + M)
+                - 0.00042 * astroSinD(3.0 * Mp)
+                + 0.00042 * E * astroSinD(M + 2.0 * F)
+                + 0.00038 * E * astroSinD(M - 2.0 * F)
+                - 0.00024 * E * astroSinD(2.0 * Mp - M)
+                - 0.00017 * astroSinD(Om)
+                - 0.00007 * astroSinD(Mp + 2.0 * M)
+            : -0.40614 * astroSinD(Mp)
+                + 0.17302 * E * astroSinD(M)
+                + 0.01614 * astroSinD(2.0 * Mp)
+                + 0.01043 * astroSinD(2.0 * F)
+                + 0.00734 * E * astroSinD(Mp - M)
+                - 0.00515 * E * astroSinD(Mp + M)
+                + 0.00209 * E * E * astroSinD(2.0 * M)
+                - 0.00111 * astroSinD(Mp - 2.0 * F)
+                - 0.00057 * astroSinD(Mp + 2.0 * F)
+                + 0.00056 * E * astroSinD(2.0 * Mp + M)
+                - 0.00042 * astroSinD(3.0 * Mp)
+                + 0.00042 * E * astroSinD(M + 2.0 * F)
+                + 0.00038 * E * astroSinD(M - 2.0 * F)
+                - 0.00024 * E * astroSinD(2.0 * Mp - M)
+                - 0.00017 * astroSinD(Om)
+                - 0.00007 * astroSinD(Mp + 2.0 * M);
+
+        return jde + corr - (69.0 / 86400.0);
+    }
+
+    private static int jdToZInTz(double jd, int tzHours) {
+        return (int) Math.floor(jd + 0.5 + (tzHours / 24.0));
+    }
+
+    private static int[] zToCalendarYmd(int z) {
+        int alpha = (int) Math.floor((z - 1867216.25) / 36524.25);
+        int A = z + 1 + alpha - (int) Math.floor(alpha / 4.0);
+        int B = A + 1524;
+        int C = (int) Math.floor((B - 122.1) / 365.25);
+        int D = (int) Math.floor(365.25 * C);
+        int E = (int) Math.floor((B - D) / 30.6001);
+        int day = B - D - (int) Math.floor(30.6001 * E);
+        int month = E < 14 ? E - 1 : E - 13;
+        int year = month > 2 ? C - 4716 : C - 4715;
+        return new int[] { year, month, day };
+    }
+
+    private static String zToDateKey(int z) {
+        int[] ymd = zToCalendarYmd(z);
+        return String.format(Locale.US, "%04d-%02d-%02d", ymd[0], ymd[1], ymd[2]);
+    }
+
+    private static int calendarToZ(int year, int month, int day) {
+        int y = year;
+        int m = month;
+        if (m <= 2) {
+            y -= 1;
+            m += 12;
+        }
+        int A = (int) Math.floor(y / 100.0);
+        int B = 2 - A + (int) Math.floor(A / 4.0);
+        return (int) Math.floor(365.25 * (y + 4716))
+            + (int) Math.floor(30.6001 * (m + 1))
+            + day
+            + B
+            - 1524;
+    }
+
+    private static double sunEclipticLonDeg(double jd) {
+        double T = (jd - 2451545.0) / 36525.0;
+        double L0 = astroNorm360(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+        double M = astroNorm360(357.52911 + 35999.05029 * T - 0.0001537 * T * T);
+        double C =
+            (1.914602 - 0.004817 * T) * astroSinD(M)
+                + (0.019993 - 0.000101 * T) * astroSinD(2.0 * M)
+                + 0.000289 * astroSinD(3.0 * M);
+        return astroNorm360(L0 + C);
+    }
+
+    private static double moonSunElongationDeg(double jd) {
+        double T = (jd - 2451545.0) / 36525.0;
+        double D = astroNorm360(
+            297.8501921
+                + 445267.1114034 * T
+                - 0.0018819 * T * T
+                + (T * T * T) / 545868.0
+                - (T * T * T * T) / 113065000.0
+        );
+        double M = astroNorm360(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
+        double Mp = astroNorm360(
+            134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + (T * T * T) / 69699.0
+        );
+        double F = astroNorm360(93.272095 + 483202.0175233 * T - 0.0036539 * T * T);
+
+        double moonLonOffset =
+            6.288774 * astroSinD(Mp)
+                + 1.274027 * astroSinD(2.0 * D - Mp)
+                + 0.658314 * astroSinD(2.0 * D)
+                + 0.213618 * astroSinD(2.0 * Mp)
+                - 0.185116 * astroSinD(M)
+                - 0.114332 * astroSinD(2.0 * F);
+        double sunEqCenter = 1.914602 * astroSinD(M) + 0.019993 * astroSinD(2.0 * M);
+        double dLon = D + moonLonOffset - sunEqCenter;
+        double moonLat =
+            5.128122 * astroSinD(F)
+                + 0.280602 * astroSinD(Mp + F)
+                + 0.277693 * astroSinD(Mp - F);
+        double cosPsi = astroCosD(dLon) * astroCosD(moonLat);
+        return Math.acos(Math.max(-1.0, Math.min(1.0, cosPsi))) / ASTRO_DEG_TO_RAD;
+    }
+
+    private static int getHijriMonthStartWibZ(int hijriYear, int hijriMonth) {
+        int monthsSince1449_01 = (hijriYear - 1449) * 12 + (hijriMonth - 1);
+        double estJd = 2461563.5 + monthsSince1449_01 * 29.530588861;
+        int k = (int) Math.round((estJd - 2451550.09766) / 29.530588861) - 1;
+        double nmJd = trueMoonPhaseJd(k, 0.0);
+        double targetWindowJd = estJd - 15.0;
+        while (nmJd < targetWindowJd) {
+            k += 1;
+            nmJd = trueMoonPhaseJd(k, 0.0);
+        }
+        int zWib = jdToZInTz(nmJd, 7);
+        double sunsetJd = zWib - 0.5 + (11.0 / 24.0);
+        if (nmJd < sunsetJd && moonSunElongationDeg(sunsetJd) >= 6.35) {
+            return zWib + 1;
+        }
+        return zWib + 2;
+    }
+
+    private static int computeEasterZ(int year) {
+        int a = year % 19;
+        int b = year / 100;
+        int c = year % 100;
+        int d = b / 4;
+        int e = b % 4;
+        int f = (b + 8) / 25;
+        int g = (b - f + 1) / 3;
+        int h = (19 * a + b - d - g + 15) % 30;
+        int i = c / 4;
+        int k = c % 4;
+        int l = (32 + 2 * e + 2 * i - h - k) % 7;
+        int m = (a + 11 * h + 22 * l) / 451;
+        int month = (h + l - 7 * m + 114) / 31;
+        int day = ((h + l - 7 * m + 114) % 31) + 1;
+        return calendarToZ(year, month, day);
+    }
+
+    private static String computeChineseNewYearDateKey(int year) {
+        int prevSolsticeZ = calendarToZ(year - 1, 12, 21);
+        int kBase = (int) Math.floor((year - 2000) * 12.3685) - 4;
+        int count = 19;
+        double[] nmJds = new double[count];
+        int[] nmZ8s = new int[count];
+        for (int idx = 0; idx < count; idx++) {
+            double jd = trueMoonPhaseJd(kBase + idx, 0.0);
+            nmJds[idx] = jd;
+            nmZ8s[idx] = jdToZInTz(jd, 8);
+        }
+
+        int m11Idx = -1;
+        for (int i = 0; i < count - 1; i++) {
+            int startZ = nmZ8s[i];
+            int endZ = nmZ8s[i + 1];
+            if (prevSolsticeZ >= startZ - 2 && prevSolsticeZ < endZ) {
+                boolean hasSolstice = false;
+                for (int z = startZ; z < endZ; z++) {
+                    double lonStart = sunEclipticLonDeg(z - 0.5 - (8.0 / 24.0));
+                    double lonEnd = sunEclipticLonDeg(z + 0.5 - (8.0 / 24.0));
+                    if (lonStart <= 270.0 && lonEnd >= 270.0) {
+                        hasSolstice = true;
+                        break;
+                    }
+                }
+                if (hasSolstice) {
+                    m11Idx = i;
+                    break;
+                }
+            }
+        }
+        if (m11Idx < 0) {
+            for (int i = 0; i < count; i++) {
+                int[] ymd = zToCalendarYmd(nmZ8s[i]);
+                if (ymd[0] == year && ymd[1] <= 2) {
+                    return zToDateKey(nmZ8s[i]);
+                }
+            }
+            return year + "-02-01";
+        }
+
+        int m11NextIdx = -1;
+        int nextSolsticeZ = calendarToZ(year, 12, 21);
+        for (int i = m11Idx + 12; i < count - 1; i++) {
+            int startZ = nmZ8s[i];
+            int endZ = nmZ8s[i + 1];
+            if (nextSolsticeZ >= startZ - 2 && nextSolsticeZ < endZ) {
+                m11NextIdx = i;
+                break;
+            }
+        }
+
+        int offset = 2;
+        if (m11NextIdx - m11Idx == 13) {
+            boolean leap1 = (int) Math.floor(sunEclipticLonDeg(nmJds[m11Idx + 1]) / 30.0)
+                == (int) Math.floor(sunEclipticLonDeg(nmJds[m11Idx + 2]) / 30.0);
+            boolean leap2 = (int) Math.floor(sunEclipticLonDeg(nmJds[m11Idx + 2]) / 30.0)
+                == (int) Math.floor(sunEclipticLonDeg(nmJds[m11Idx + 3]) / 30.0);
+            if (leap1 || leap2) {
+                offset = 3;
+            }
+        }
+        return zToDateKey(nmZ8s[m11Idx + offset]);
+    }
+
+    private static String computeNyepiDateKey(int year) {
+        int kStart = (int) Math.floor((year - 2000) * 12.3685) - 2;
+        for (int k = kStart; k <= kStart + 10; k++) {
+            double nmJd = trueMoonPhaseJd(k, 0.0);
+            int z = jdToZInTz(nmJd, 7);
+            int[] ymd = zToCalendarYmd(z);
+            if (ymd[0] == year && ymd[1] == 3) {
+                return zToDateKey(z + 1);
+            }
+        }
+        return year + "-03-21";
+    }
+
+    private static String computeWaisakDateKey(int year) {
+        int kStart = (int) Math.floor((year - 2000) * 12.3685);
+        String lastMayKey = null;
+        for (int k = kStart; k <= kStart + 10; k++) {
+            double fmJd = trueMoonPhaseJd(k, 0.5);
+            int z = jdToZInTz(fmJd, 7);
+            int[] ymd = zToCalendarYmd(z);
+            if (ymd[0] == year && ymd[1] == 5) {
+                lastMayKey = zToDateKey(z);
+            }
+        }
+        return lastMayKey != null ? lastMayKey : (year + "-05-15");
+    }
+
+    public static Set<String> generateNativeHolidayDateSetForYear(int year) {
+        if (year < WidgetStorage.MIN_YEAR) {
+            return new HashSet<>();
+        }
+        if (year == 2027) {
+            return new HashSet<>(SKB_2027_HOLIDAY_DATES);
+        }
+        Set<String> cached = NATIVE_HOLIDAY_DATE_CACHE.get(year);
+        if (cached != null) {
+            return new HashSet<>(cached);
+        }
+        String yrPrefix = year + "-";
+        Set<String> dates = new HashSet<>();
+        for (String mmdd : FIXED_GREGORIAN_MONTH_DAYS) {
+            dates.add(yrPrefix + mmdd);
+        }
+
+        int easterZ = computeEasterZ(year);
+        for (int z : new int[] { easterZ - 2, easterZ, easterZ + 39 }) {
+            String dk = zToDateKey(z);
+            if (dk.startsWith(yrPrefix)) dates.add(dk);
+        }
+
+        String imlek = computeChineseNewYearDateKey(year);
+        if (imlek.startsWith(yrPrefix)) dates.add(imlek);
+
+        String nyepi = computeNyepiDateKey(year);
+        if (nyepi.startsWith(yrPrefix)) dates.add(nyepi);
+
+        String waisak = computeWaisakDateKey(year);
+        if (waisak.startsWith(yrPrefix)) dates.add(waisak);
+
+        int approxHijriYear = (int) Math.floor((year - 622) * 1.03069) + 1;
+        for (int hy = approxHijriYear - 3; hy <= approxHijriYear + 2; hy++) {
+            int idulfitri1Z = getHijriMonthStartWibZ(hy, 10);
+            int[] hijriZs = {
+                getHijriMonthStartWibZ(hy, 7) + 26,
+                idulfitri1Z,
+                idulfitri1Z + 1,
+                getHijriMonthStartWibZ(hy, 12) + 9,
+                getHijriMonthStartWibZ(hy, 1),
+                getHijriMonthStartWibZ(hy, 3) + 11
+            };
+            for (int hz : hijriZs) {
+                String dk = zToDateKey(hz);
+                if (dk.startsWith(yrPrefix)) {
+                    dates.add(dk);
+                }
+            }
+        }
+
+        NATIVE_HOLIDAY_DATE_CACHE.put(year, dates);
+        return new HashSet<>(dates);
+    }
+
     public static boolean isHolidayDateKey(String dateKey, Set<String> gasHolidayDates) {
         if (dateKey == null || !dateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
             return false;
@@ -384,16 +774,7 @@ public final class WidgetShiftParser {
         } catch (Exception e) {
             return false;
         }
-        Set<String> builtIn = NATIONAL_HOLIDAYS_BY_YEAR.get(year);
-        if (builtIn != null) {
-            return builtIn.contains(dateKey);
-        }
-        String mmdd = dateKey.substring(5);
-        return "01-01".equals(mmdd)
-            || "05-01".equals(mmdd)
-            || "06-01".equals(mmdd)
-            || "08-17".equals(mmdd)
-            || "12-25".equals(mmdd);
+        return generateNativeHolidayDateSetForYear(year).contains(dateKey);
     }
 
     public static String formatTimestampNoWib(String input) {
@@ -1027,9 +1408,7 @@ public final class WidgetShiftParser {
         }
         String normTargetName = normalizeName(activeName);
         Set<String> payloadHolidays = extractHolidayDateKeys(payload);
-        Set<String> effectiveHolidays = !payloadHolidays.isEmpty()
-            ? payloadHolidays
-            : (storedHolidays != null ? storedHolidays : new HashSet<String>());
+        Set<String> effectiveHolidays = mergeHolidaySetsByYear(storedHolidays, payloadHolidays);
 
         // 1. Kumpulkan assignment per period: [group, roleLabel, rawRoleCode]
         Map<String, String[]> assignByPeriod = new HashMap<>();

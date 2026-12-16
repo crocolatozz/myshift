@@ -9,12 +9,15 @@ import {
   APP_VERSION,
   CANONICAL_ROLE_KEYS,
   SHIFT_META,
+  TENTATIVE_HOLIDAY_FOOTNOTE,
   canonicalizeRoleKey,
+  cleanHolidayName,
   getDayScheduleDetail,
   getHolidaysForYear,
   isExcludedNormalDayRole,
   isHolidayDateKey,
   isWorkingShiftCategory,
+  mergeHolidaysByYear,
   normalizeHolidaysList,
   normalizeHubData,
   parseShiftCell,
@@ -111,7 +114,7 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.2.0', 'APP_VERSION must be v1.2.0');
+assert.equal(APP_VERSION, 'v1.2.1', 'APP_VERSION must be v1.2.1');
 assert.ok(isWorkingShiftCategory('P') && isWorkingShiftCategory('II') && !isWorkingShiftCategory('ND') && !isWorkingShiftCategory('OFF'));
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
@@ -159,7 +162,47 @@ assert.equal(getDayScheduleDetail(personTest, 2027, 1, 1, hubWithNdTest).code, '
 assert.equal(getDayScheduleDetail(personTest, 2027, 1, 2, hubWithNdTest).code, 'I*');
 
 assert.equal(normalizeHolidaysList([{ dateKey: '2027-12-26', name: 'Cuti Bersama Hari Raya Natal' }]).length, 0, 'Cuti Bersama must be filtered out');
-assert.equal(getHolidaysForYear(2027).length, 17, 'Fallback 2027 holidays must have 17 official national holidays');
+assert.equal(getHolidaysForYear(2027).length, 17, 'Fallback 2027 holidays must have 17 official SKB 2027 holidays');
+assert.ok(getHolidaysForYear(2027).every((h) => !h.isTentative && !h.name.endsWith('*') && h.name.length <= 31), '2027 SKB holidays must never have * and must be <= 31 chars');
+for (const y of [2028, 2029, 2030, 2031]) {
+  const list = getHolidaysForYear(y);
+  assert.ok(list.length >= 16, `Fallback ${y} holidays must have cross-year holidays`);
+  assert.ok(list.every((h) => h.name.length <= 31), `All ${y} holiday names must be <= 31 chars even with *`);
+  const fixed2028Plus = list.filter((h) => /-(01-01|05-01|06-01|08-17|12-25)$/.test(h.dateKey));
+  assert.equal(fixed2028Plus.length, 5, `${y} must have all 5 fixed Gregorian national holidays`);
+  assert.ok(fixed2028Plus.every((h) => !h.isTentative && !h.name.endsWith('*')), `${y} fixed Gregorian holidays must NOT have *`);
+  const nonFixed = list.filter((h) => !/-(01-01|05-01|06-01|08-17|12-25)$/.test(h.dateKey));
+  assert.ok(nonFixed.length >= 10 && nonFixed.every((h) => h.isTentative && h.name.endsWith('*')), `${y} non-Gregorian fallback holidays must have isTentative=true and *`);
+}
+assert.equal(cleanHolidayName('Cuti Bersama Natal dan Tahun Baru'), '');
+assert.ok(cleanHolidayName('Tahun Baru Imlek 2579 Kongzili (Tentative)', true).endsWith('*'));
+assert.ok(cleanHolidayName('Tahun Baru Imlek 2579 Kongzili (Tentative)', true).length <= 31);
+assert.ok(TENTATIVE_HOLIDAY_FOOTNOTE.includes('* Tentative:'));
+
+// Cross-year Hub merge retention test: updating 2027 Hub must NOT erase stored 2028 Hub year
+const mergedHubHolidays = mergeHolidaysByYear(
+  [
+    { dateKey: '2027-01-01', name: 'Old 2027' },
+    { dateKey: '2028-03-27', name: 'Nyepi 2028 Resmi Hub' },
+  ],
+  [
+    { dateKey: '2027-01-01', name: 'Tahun Baru 2027 Masehi' },
+  ]
+);
+assert.ok(mergedHubHolidays.some((h) => h.dateKey === '2027-01-01' && h.name === 'Tahun Baru 2027 Masehi'));
+assert.ok(mergedHubHolidays.some((h) => h.dateKey === '2028-03-27' && h.name === 'Nyepi 2028 Resmi Hub' && !h.isTentative));
+const mergedHubObj = normalizeHubData(
+  {
+    roles: [{ period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti' }],
+    schedules: [{ period: '2027-01', group: 'A', roleCode: 'DCS 1', nik: '9990002', name: 'Person Shift Inti', days: ['P'] }],
+    logs: [],
+    holidays: [{ dateKey: '2027-01-01', name: 'Tahun Baru 2027' }],
+  },
+  'live',
+  { holidays: [{ dateKey: '2028-05-02', name: 'Hari Libur Hub 2028' }] }
+);
+assert.equal(getHolidaysForYear(2028, mergedHubObj).length, 1, 'Stored Hub year 2028 must remain intact when new payload only carries 2027');
+assert.equal(getHolidaysForYear(2028, mergedHubObj)[0].isTentative, false, 'Hub holidays must never be tentative');
 assert.ok(isHolidayDateKey('2027-01-01') && !isHolidayDateKey('2027-12-26'));
 
 // Per-date unread dedup test: stale readEditsByDate count must NOT hide new unread edit on same date
@@ -186,7 +229,7 @@ assert.equal(
   'Legacy readEditsByDate fallback applies only when no individual dedupKey for that date is in readChangeKeys'
 );
 
-assert.equal(APP_VERSION, 'v1.2.0', 'APP_VERSION must match v1.2.0');
+assert.equal(APP_VERSION, 'v1.2.1', 'APP_VERSION must match v1.2.1');
 console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${(fixtures.goldCases || []).length} gold, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
@@ -243,27 +286,37 @@ assert.ok(
     appJsSrc.includes('syncNativeGoldShiftEnabledToWidget') &&
     appJsSrc.includes('showGoldShift') &&
     appJsSrc.includes('wizard-heading-welcome') &&
-    appJsSrc.includes("iconSvg('waving-hand', 20)") &&
+    appJsSrc.includes("iconSvg('waving-hand', '1.05em')") &&
     appJsSrc.includes("iconSvg('widget', 20)") &&
     appJsSrc.includes('wizard-heading-with-icon') &&
     appJsSrc.includes("renderShiftPill('SPPD', 'CYAN', 'is-preview-sppd')") &&
-    appJsSrc.includes('preloadPwaSleepSplash') &&
+    appJsSrc.includes('TENTATIVE_HOLIDAY_FOOTNOTE') &&
+    appJsSrc.includes('hasTentativeMonthHoliday') &&
+    appJsSrc.includes('buildSleepSplashSvgMarkup') &&
+    appJsSrc.includes('bindSleepSplashWakeRecovery') &&
+    appJsSrc.includes('isFocusedInteractiveControlForBlur') &&
     appJsSrc.includes('app-sleep-splash'),
-  'js/app.js must implement v1.2.0 gold shift toggle/sync, onboarding wizard updates, 5-column SPPD preview, and PWA sleep splash'
+  'js/app.js must implement v1.2.1 tentative holiday footnotes, Step 1 em waving-hand without gear icon, gold shift sync, and reliable PWA sleep splash'
 );
+const wizardStep1Match = appJsSrc.match(/if \(setupStep === 1\) \{[\s\S]*?\} else if \(setupStep === 2\)/);
+assert.ok(wizardStep1Match && !wizardStep1Match[0].includes("iconSvg('tab-settings'"), 'Wizard Step 1 heading must NOT render tab-settings gear icon');
 
 const stateJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'state.js'), 'utf8');
 assert.ok(
-  stateJsSrc.includes('myshift_urea1b_state_v1_2_0') &&
+  stateJsSrc.includes('myshift_urea1b_state_v1_2_1') &&
+    stateJsSrc.includes('myshift_urea1b_state_v1_2_0') &&
+    stateJsSrc.includes('mergeHolidaysByYear') &&
     stateJsSrc.includes('goldShiftEnabled: false') &&
     stateJsSrc.includes('Boolean(parsed.goldShiftEnabled === true)'),
-  'js/state.js must use v1_2_0 storage keys and default goldShiftEnabled to false'
+  'js/state.js must use v1_2_1 storage keys, v1_2_0 fallback, mergeHolidaysByYear, and default goldShiftEnabled to false'
 );
 
 const iconsJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'icons.js'), 'utf8');
 assert.ok(
-  iconsJsSrc.includes("case 'waving-hand':") && iconsJsSrc.includes("case 'widget':"),
-  'js/icons.js must define inline SVG waving-hand and widget icons'
+  iconsJsSrc.includes("case 'waving-hand':") &&
+    iconsJsSrc.includes("case 'widget':") &&
+    iconsJsSrc.includes('isNumericSize'),
+  'js/icons.js must define inline SVG waving-hand/widget icons and support em unit sizing'
 );
 
 const cssStylesSrc = fs.readFileSync(path.join(repoRoot, 'css', 'styles.css'), 'utf8');
@@ -285,19 +338,22 @@ assert.ok(
     cssStylesSrc.includes('.apk-notes-fallback') &&
     cssStylesSrc.includes('.about-active-note') &&
     cssStylesSrc.includes('.app-sleep-splash') &&
+    !cssStylesSrc.includes('--splash-bg: #ffffff;') &&
+    cssStylesSrc.includes('.holiday-tentative-note') &&
+    cssStylesSrc.includes('.detail-kv-note') &&
     cssStylesSrc.includes('.wizard-heading-welcome') &&
     cssStylesSrc.includes('.wizard-heading-with-icon') &&
     cssStylesSrc.includes('repeat(5, minmax(0, 1fr))') &&
     cssStylesSrc.includes('.shift-pill.is-preview-sppd'),
-  'css/styles.css must define v1.2.0 tokens, sleep splash, wizard heading classes, and 5-column SPPD preview'
+  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, tentative notes, wizard heading classes, and 5-column SPPD preview'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.0'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.1'") &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.2.0 cache and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.2.1 cache and targeted clearScheduleChangeNotifications'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -307,13 +363,13 @@ const nativePluginSrc = fs.readFileSync(
 assert.ok(
   nativePluginSrc.includes('clearScheduleNotifications') &&
     nativePluginSrc.includes('getActiveNotifications') &&
-    nativePluginSrc.includes('WidgetStorage.setHolidays') &&
+    nativePluginSrc.includes('WidgetStorage.mergeHolidaysByYear') &&
     nativePluginSrc.includes('setNativeGoldShiftEnabled') &&
-    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 26') &&
-    nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.0"') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 27') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.1"') &&
     nativePluginSrc.includes('call.getBoolean("force", false)') &&
     !nativePluginSrc.includes('cancelAll('),
-  'MyShiftNativePlugin.java must implement v1.2.0 gold shift bridge, version fallback 26/1.2.0, targeted clearScheduleNotifications, holidays sync, and no cancelAll()'
+  'MyShiftNativePlugin.java must implement v1.2.1 gold shift bridge, version fallback 27/1.2.1, targeted clearScheduleNotifications, cross-year mergeHolidaysByYear, and no cancelAll()'
 );
 
 const pillSLightXml = fs.readFileSync(
@@ -427,11 +483,12 @@ assert.ok(
     widgetStorageSrc.includes('KEY_SYNCING_STARTED_AT') &&
     widgetStorageSrc.includes('getHolidayDateSet') &&
     widgetStorageSrc.includes('setHolidays') &&
+    widgetStorageSrc.includes('mergeHolidaysByYear') &&
     widgetStorageSrc.includes('getUnreadDates') &&
     widgetStorageSrc.includes('setUnreadDates') &&
     widgetStorageSrc.includes('.commit()') &&
     !widgetStorageSrc.includes('.apply()'),
-  'WidgetStorage.java must persist unread_dates, national_holidays, gold_shift_enabled, and syncing state synchronously with .commit()'
+  'WidgetStorage.java must persist unread_dates, national_holidays (with cross-year merge), gold_shift_enabled, and syncing state synchronously with .commit()'
 );
 
 const widgetStorageTestPath = path.join(
@@ -745,7 +802,10 @@ ${roleAssertions}
       parserJavaSrc.includes('canonicalizeRoleKey') &&
       parserJavaSrc.includes('isWorkingShiftCategory') &&
       parserJavaSrc.includes('evaluateIsGoldShift') &&
-      parserJavaSrc.includes('NATIONAL_HOLIDAYS_BY_YEAR') &&
+      parserJavaSrc.includes('SKB_2027_HOLIDAY_DATES') &&
+      parserJavaSrc.includes('generateNativeHolidayDateSetForYear') &&
+      parserJavaSrc.includes('mergeHolidaySetsByYear') &&
+      parserJavaSrc.includes('cleanHolidayName') &&
       parserJavaSrc.includes('O_ATTACHED_PATTERN') &&
       parserJavaSrc.includes('SAKIT') &&
       parserJavaSrc.includes('WORKSHOP') &&
@@ -753,7 +813,7 @@ ${roleAssertions}
       parserJavaSrc.includes('CYAN_EVENT_PATTERN') &&
       parserJavaSrc.includes('"CYAN"') &&
       !parserJavaSrc.includes('"YELLOW"'),
-    'WidgetShiftParser.java must include canonical role keys, OFF Masuk patterns, isGold/holiday helpers, SAKIT/CYAN mappings, and CYAN_EVENT_PATTERN'
+    'WidgetShiftParser.java must include canonical role keys, OFF Masuk patterns, isGold/cross-year SKB-2027 WIB holiday helpers, SAKIT/CYAN mappings, and CYAN_EVENT_PATTERN'
   );
   console.log(
     'JDK (javac/java) not present in environment; skipped JVM bytecode parity run (structural check OK).'

@@ -1,5 +1,5 @@
 /**
- * State & LocalStorage Persistence Manager (v1.2.0)
+ * State & LocalStorage Persistence Manager (v1.2.1)
  * Mengelola status setup wizard, profil terkunci, preferensi tema, kode shift gold & notifikasi,
  * status baca riwayat perubahan, dedup notifikasi, grup rotasi tahunan, serta cache JSON GAS Hub.
  */
@@ -11,11 +11,13 @@ import {
   SHIFT_GROUPS,
   buildChangelogEntryDedupKey,
   getPersonnelByNik,
+  mergeHolidaysByYear,
   normalizeHubData,
 } from './data.js';
 
-const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_2_0';
+const STATE_STORAGE_KEY = 'myshift_urea1b_state_v1_2_1';
 const LEGACY_STATE_KEYS = [
+  'myshift_urea1b_state_v1_2_0',
   'myshift_urea1b_state_v1_1_0',
   'myshift_urea1b_state_v1_0_2',
   'myshift_urea1b_state_v1_0_1',
@@ -55,8 +57,9 @@ const LEGACY_STATE_KEYS = [
   'myshift_urea1b_state_v0_2_0',
   'myshift_urea1b_state_v0_1_1',
 ];
-const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_2_0';
+const GAS_CACHE_STORAGE_KEY = 'myshift_urea1b_gas_cache_v1_2_1';
 const LEGACY_GAS_CACHE_KEYS = [
+  'myshift_urea1b_gas_cache_v1_2_0',
   'myshift_urea1b_gas_cache_v1_1_0',
   'myshift_urea1b_gas_cache_v1_0_2',
   'myshift_urea1b_gas_cache_v1_0_1',
@@ -95,8 +98,9 @@ const LEGACY_GAS_CACHE_KEYS = [
   'myshift_urea1b_gas_cache_v0_3_0',
   'myshift_urea1b_gas_cache_v0_2_0',
 ];
-const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_2_0';
+const NOTIF_DEDUP_STORAGE_KEY = 'myshift_urea1b_notif_dedup_v1_2_1';
 const LEGACY_NOTIF_DEDUP_STORAGE_KEYS = [
+  'myshift_urea1b_notif_dedup_v1_2_0',
   'myshift_urea1b_notif_dedup_v1_1_0',
   'myshift_urea1b_notif_dedup_v1_0_2',
   'myshift_urea1b_notif_dedup_v1_0_1',
@@ -168,11 +172,36 @@ export function loadGasCache() {
   return normalizeHubData(DEFAULT_RAW_HUB_PAYLOAD, 'baseline');
 }
 
-export function saveGasCache(rawPayload) {
+function readRawCachedHolidays() {
+  try {
+    let raw = window.localStorage.getItem(GAS_CACHE_STORAGE_KEY);
+    if (!raw) {
+      for (const oldKey of LEGACY_GAS_CACHE_KEYS) {
+        const legacyRaw = window.localStorage.getItem(oldKey);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          break;
+        }
+      }
+    }
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.holidays) ? parsed.holidays : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGasCache(rawPayload, existingHolidays = null) {
   try {
     if (!rawPayload || !Array.isArray(rawPayload.roles) || !Array.isArray(rawPayload.schedules)) {
       return;
     }
+    const prevHolidays = Array.isArray(existingHolidays) ? existingHolidays : readRawCachedHolidays();
+    const mergedHolidays = mergeHolidaysByYear(
+      prevHolidays,
+      Array.isArray(rawPayload.holidays) ? rawPayload.holidays : []
+    );
     const envelope = {
       ok: true,
       app: rawPayload.app || 'myShift',
@@ -180,7 +209,7 @@ export function saveGasCache(rawPayload) {
       roles: rawPayload.roles,
       schedules: rawPayload.schedules,
       logs: Array.isArray(rawPayload.logs) ? rawPayload.logs : [],
-      holidays: Array.isArray(rawPayload.holidays) ? rawPayload.holidays : [],
+      holidays: mergedHolidays,
     };
     window.localStorage.setItem(GAS_CACHE_STORAGE_KEY, JSON.stringify(envelope));
     for (const oldKey of LEGACY_GAS_CACHE_KEYS) {

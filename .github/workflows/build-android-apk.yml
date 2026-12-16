@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.2.0)'
+        description: 'Tag GitHub Release untuk publish myShift.apk (opsional, contoh: v1.2.1)'
         required: false
         default: ''
       release_notes:
@@ -66,7 +66,7 @@ jobs:
           REMOTE_CODE=$(node -p "Number(require('./' + '$VERSION_FILE').versionCode || 0)" 2>/dev/null || echo "0")
 
           echo "gradle_code=${GRADLE_CODE:-0}" >> "$GITHUB_OUTPUT"
-          echo "gradle_name=${GRADLE_NAME:-1.2.0}" >> "$GITHUB_OUTPUT"
+          echo "gradle_name=${GRADLE_NAME:-1.2.1}" >> "$GITHUB_OUTPUT"
           echo "remote_code=${REMOTE_CODE:-0}" >> "$GITHUB_OUTPUT"
 
           if [[ ( "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ) || ( "${{ github.event_name }}" == "workflow_run" && "${{ github.event.workflow_run.head_branch }}" == "main" ) ]]; then
@@ -252,7 +252,7 @@ jobs:
           GRADLE_CODE: ${{ steps.gate.outputs.gradle_code }}
           GRADLE_NAME: ${{ steps.gate.outputs.gradle_name }}
           INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
-          RELEASE_NOTES_JSON: '["Tambahan toggle Kode Shift Gold di Pengaturan Tema (default nonaktif) yang tersinkron langsung ke Shift Bulanan dan Widget Android","Penyelarasan tampilan preview widget 4x3 dan 4x4 agar identik dengan widget terpasang di mode Terang maupun Gelap","Penyempurnaan empty state dan loading fallback widget kalender Android dengan ikon statis yang informatif","Pembaruan Setup Wizard langkah 1-4 beserta pratinjau langsung 5 kolom (termasuk SPPD) dan splash screen PWA saat aplikasi tertidur"]'
+          RELEASE_NOTES_JSON: '["Prioritas tanggal merah Hub per tahun yang mempertahankan data tahun tersimpan lain serta fallback kalkulator native terkalibrasi SKB 2027 zona waktu WIB","Standarisasi penamaan hari libur ringkas, tanda bintang (*) khusus estimasi non-Masehi 2028+, dan catatan kaki tentative bersyarat","Pembaruan Setup Wizard Langkah 1 tanpa ikon gear dengan judul satu baris rata kiri dan jarak kartu fitur lebih proporsional","Pencegahan layar putih dan nyangkut pada overlay sleep PWA iOS saat beralih atau membuka ulang aplikasi"]'
         run: |
           set -e
           # Bersihkan hasil sinkronisasi sementara (android-wrapper/www, dll.) sebelum checkout/rebase ke origin/main
@@ -298,7 +298,7 @@ jobs:
             };
 
             let releaseNotes = normalizeNotes(process.env.INPUT_RELEASE_NOTES);
-            if (releaseNotes.length === 0 && name === "1.2.0") {
+            if (releaseNotes.length === 0 && name === "1.2.1") {
               releaseNotes = normalizeNotes(process.env.RELEASE_NOTES_JSON);
             }
             if (releaseNotes.length === 0) {

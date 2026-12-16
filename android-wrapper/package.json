@@ -1,6 +1,6 @@
 {
   "name": "myshift-android-apk",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Wrapper APK Android Capacitor untuk aplikasi myShift (Schedule Shift Urea 1B)",
   "scripts": {

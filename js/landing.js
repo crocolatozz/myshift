@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page Controller (v1.2.0)
+ * myShift — Landing Page Controller (v1.2.1)
  * Pure Vanilla JS: renders landing page directly into index.html with OS-aware CTA & guide modals.
  */
 

@@ -38,8 +38,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.2.0";
-    private static final int FALLBACK_VERSION_CODE = 26;
+    private static final String FALLBACK_VERSION_NAME = "1.2.1";
+    private static final int FALLBACK_VERSION_CODE = 27;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -443,7 +443,7 @@ public class MyShiftNativePlugin extends Plugin {
                 } catch (Exception ignored) {
                 }
             }
-            WidgetStorage.setHolidays(ctx, holidayDates);
+            WidgetStorage.mergeHolidaysByYear(ctx, holidayDates);
         }
 
         JSObject snapshots = call.getObject("snapshots");
