@@ -44,7 +44,7 @@ function syncLandingAndroidThreeButtonSafeArea() {
   const ua = String(navigator?.userAgent || '').toLowerCase();
   const isAndroidBrowser = /android/.test(ua) && !isIosLandingDevice();
   const envBottom = isAndroidBrowser ? measureLandingEnvSafeAreaBottomPx() : 0;
-  if (isAndroidBrowser && envBottom >= 34 && envBottom <= 96) {
+  if (isAndroidBrowser && envBottom >= 32 && envBottom <= 96) {
     const clamped = Math.round(envBottom * 100) / 100;
     root.setAttribute('data-android-nav-mode', '3button');
     root.style.setProperty('--native-nav-inset-bottom', `${clamped}px`);
@@ -88,9 +88,34 @@ if (rootEl) {
   rootEl.innerHTML = renderLandingMarkup({ platform });
   bindLandingEvents(rootEl, modalRootEl);
   applyLandingPreviewTheme('dark', rootEl);
-  syncLandingAndroidThreeButtonSafeArea();
+  const triggerLandingSafeAreaSync = () => {
+    syncLandingAndroidThreeButtonSafeArea();
+  };
+  triggerLandingSafeAreaSync();
   if (typeof window !== 'undefined') {
-    window.addEventListener('resize', syncLandingAndroidThreeButtonSafeArea, { passive: true });
-    window.addEventListener('orientationchange', syncLandingAndroidThreeButtonSafeArea, { passive: true });
+    window.addEventListener('resize', triggerLandingSafeAreaSync, { passive: true });
+    window.addEventListener('orientationchange', () => {
+      triggerLandingSafeAreaSync();
+      setTimeout(triggerLandingSafeAreaSync, 150);
+    }, { passive: true });
+    window.addEventListener('focus', () => {
+      triggerLandingSafeAreaSync();
+      setTimeout(triggerLandingSafeAreaSync, 150);
+    });
+    window.addEventListener('pageshow', () => {
+      triggerLandingSafeAreaSync();
+      setTimeout(triggerLandingSafeAreaSync, 150);
+    });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      window.visualViewport.addEventListener('resize', triggerLandingSafeAreaSync, { passive: true });
+    }
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        triggerLandingSafeAreaSync();
+        setTimeout(triggerLandingSafeAreaSync, 150);
+      }
+    });
   }
 }

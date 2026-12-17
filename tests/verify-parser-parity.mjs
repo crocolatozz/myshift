@@ -304,8 +304,10 @@ assert.ok(
     appJsSrc.includes('__myshiftApplyNativeInsets') &&
     appJsSrc.includes('syncNativeNavigationInsets') &&
     appJsSrc.includes('syncWebAndroidThreeButtonSafeArea') &&
+    appJsSrc.includes('payload.navMode') &&
+    appJsSrc.includes('payload.bottomInsetPx') &&
     appJsSrc.includes('systemInsetsChanged'),
-  'js/app.js must implement v1.2.2 tentative holiday footnotes, Step 1 static confetti + light-aware inline icon, gold shift sync, reliable PWA sleep splash, and isolated Android 3-button safe-area bridge'
+  'js/app.js must implement v1.2.2 tentative holiday footnotes, Step 1 static confetti + light-aware inline icon, gold shift sync, reliable PWA sleep splash, and isolated dual-key Android 3-button safe-area bridge'
 );
 const wizardStep1Match = appJsSrc.match(/if \(setupStep === 1\) \{[\s\S]*?\} else if \(setupStep === 2\)/);
 assert.ok(wizardStep1Match && !wizardStep1Match[0].includes("iconSvg('tab-settings'"), 'Wizard Step 1 heading must NOT render tab-settings gear icon');
@@ -412,8 +414,14 @@ assert.ok(
     mainActivitySrc.includes('WindowInsetsCompat.Type.navigationBars()') &&
     mainActivitySrc.includes('WindowInsetsCompat.Type.ime()') &&
     mainActivitySrc.includes('"navigation_mode"') &&
+    mainActivitySrc.includes('registerNavigationModeObserver') &&
+    mainActivitySrc.includes('ContentObserver') &&
+    mainActivitySrc.includes('onWindowFocusChanged') &&
+    mainActivitySrc.includes('computeSystemInsetsSync') &&
+    mainActivitySrc.includes('decorRootInsets') &&
+    !mainActivitySrc.includes('Math.min(dispThreeBtnPx, geometricOverlapPx)') &&
     mainActivitySrc.includes('setAppearanceLightNavigationBars'),
-  'MainActivity.java must detect WindowInsetsCompat tappableElement/navigationBars/ime, Android navigation_mode, and sync light/dark navigation bar icon contrast'
+  'MainActivity.java must detect WindowInsetsCompat tappableElement/navigationBars/ime, ContentObserver on navigation_mode, onWindowFocusChanged, computeSystemInsetsSync, decorRootInsets without dispatched over-clamp, and sync light/dark navigation bar icon contrast'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -426,12 +434,17 @@ assert.ok(
     nativePluginSrc.includes('WidgetStorage.mergeHolidaysByYear') &&
     nativePluginSrc.includes('setNativeGoldShiftEnabled') &&
     nativePluginSrc.includes('getSystemNavigationInsets') &&
+    nativePluginSrc.includes('computeSystemInsetsSync') &&
+    nativePluginSrc.includes('"navMode"') &&
+    nativePluginSrc.includes('"navigationMode"') &&
+    nativePluginSrc.includes('"bottomInsetPx"') &&
+    nativePluginSrc.includes('"bottomPx"') &&
     nativePluginSrc.includes('__myshiftApplyNativeInsets') &&
-    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 28') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 29') &&
     nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.2"') &&
     nativePluginSrc.includes('call.getBoolean("force", false)') &&
     !nativePluginSrc.includes('cancelAll('),
-  'MyShiftNativePlugin.java must implement v1.2.2 navigation inset bridge, gold shift bridge, version fallback 28/1.2.2, targeted clearScheduleNotifications, cross-year mergeHolidaysByYear, and no cancelAll()'
+  'MyShiftNativePlugin.java must implement v1.2.2 real-time dual-key navigation inset bridge, gold shift bridge, version fallback 29/1.2.2, targeted clearScheduleNotifications, cross-year mergeHolidaysByYear, and no cancelAll()'
 );
 
 const pillSLightXml = fs.readFileSync(

@@ -2,15 +2,15 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [1.2.2] (Web/PWA & Android APK `versionCode: 28`) - 2026-12-17
+## [1.2.2] (Web/PWA & Android APK `versionCode: 29`) - 2026-12-17
 
 ### Changed & Fixed
-- **Perbaikan Bottom Safe Area Global untuk Navigasi 3 Tombol Android (`MainActivity.java`, `MyShiftNativePlugin.java`, `css/styles.css`, `css/landing.css`, `js/app.js`, `js/landing.js`)**:
-  - Mereset dasar offset safe area bawah (`--bottom-nav-safe-pad: 0px;`, `--native-nav-inset-bottom: 0px;`) dan mengisolasi seluruh penyesuaian 3-button klasik hanya di bawah selector `html[data-android-nav-mode='3button']`, sehingga **iOS** (Safari & PWA) serta **Android navigasi swipe/gesture** tetap 100% identik seperti sebelumnya tanpa pergeseran atau padding tambahan.
-  - Menambahkan observer `WindowInsetsCompat` (`tappableElement().bottom`, `navigationBars().bottom`, `ime().bottom`, geometri `decorView`, serta `Settings.Secure "navigation_mode"`) di `MainActivity.java` dan bridge `getSystemNavigationInsets` / `systemInsetsChanged` + sinkronisasi warna ikon bilah navigasi Light/Dark di `MyShiftNativePlugin.java`.
+- **Perbaikan Bottom Safe Area Real-Time untuk Navigasi 3 Tombol Android (`MainActivity.java`, `MyShiftNativePlugin.java`, `css/styles.css`, `css/landing.css`, `js/app.js`, `js/landing.js`)**:
+  - Mereset dasar offset safe area bawah (`--bottom-nav-safe-pad: 0px;`, `--native-nav-inset-bottom: 0px;`) dan mengisolasi seluruh penyesuaian 3-button klasik hanya di bawah selector `html[data-android-nav-mode='3button']`, sehingga **iOS** (Safari & PWA) serta **Android navigasi swipe/gesture** tetap 100% pas di `14px` tanpa pergeseran atau padding tambahan.
+  - Menambahkan `ContentObserver` pada `Settings.Secure "navigation_mode"`, `OnGlobalLayoutListener` pada `decorView`, `onWindowFocusChanged`, follow-up relayout berjeda, pembacaan langsung `decorRootInsets` tanpa over-clamp inset terpakai, serta komputasi sinkron `computeSystemInsetsSync()` pada `getSystemNavigationInsets` dan payload dual-key (`navMode`/`navigationMode` + `bottomInsetPx`/`bottomPx`) sehingga pergantian mode navigasi (`Gesture` ↔ `3-button`) dan buka/tutup keyboard (`IME` → `0px`) langsung merespons secara real-time.
   - Menerapkan safe area terpisah antara `.bottom-nav` (tetap sticky/fixed di `#bottom-nav-root`) dengan padding scroll konten (`.main-content`, `body.is-history-page .main-content`, `.wizard-footer` Langkah 1–4, `.modal-panel`, `.modal-panel.is-fixed-picker`, `.lp-footer`, dan `.lp-modal-panel` mobile) tanpa double padding.
-- **Sinkronisasi Versi `v1.2.2` (`versionCode: 28`)**:
-  - Menaikkan versi serentak ke `1.2.2` / `v1.2.2` / `versionCode: 28` di Web/PWA (`js/data.js`, `js/state.js`, `js/app.js`, `js/fcm-service.js`, `js/local-shift-notifier.js`, `js/landing.js`, `js/landing-view.js`, `sw.js`, `manifest.webmanifest`, `app.html`, `index.html`, `css/styles.css`, `css/landing.css`) dengan rantai migrasi `localStorage` `v1_2_1`, serta di Android wrapper (`package.json`, `build.gradle`, `MyShiftNativePlugin.java`), tanpa mengubah `/version.json`, `/gas/FcmNotifier.gs`, maupun workflow `.github/workflows/*.yml`.
+- **Sinkronisasi Versi `v1.2.2` (`versionCode: 29`)**:
+  - Menaikkan versi serentak ke `1.2.2` / `v1.2.2` / `versionCode: 29` di APK Android (`build.gradle`, `MyShiftNativePlugin.java`) dan `v1.2.2` di aset Web/PWA (`js/data.js`, `js/state.js`, `js/app.js`, `js/fcm-service.js`, `js/local-shift-notifier.js`, `js/landing.js`, `js/landing-view.js`, `sw.js`, `manifest.webmanifest`, `app.html`, `index.html`, `css/styles.css`, `css/landing.css`) dengan rantai migrasi `localStorage` `v1_2_1`, tanpa mengubah `/version.json`, `/gas/FcmNotifier.gs`, maupun workflow `.github/workflows/*.yml`.
 
 ## [1.2.1] (Web/PWA & Android APK `versionCode: 27`) - 2026-12-16
 

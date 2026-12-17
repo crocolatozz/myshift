@@ -4,11 +4,15 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.webkit.WebView;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,6 +33,10 @@ public class MainActivity extends BridgeActivity {
     private WindowInsetsCompat latestDispatchedInsets = null;
     private boolean insetDispatchScheduled = false;
     private View observedInsetView = null;
+    private ViewTreeObserver.OnGlobalLayoutListener decorGlobalLayoutListener = null;
+    private ContentObserver navModeContentObserver = null;
+    private final Handler insetHandler = new Handler(Looper.getMainLooper());
+    private final Runnable delayedInsetRefreshRunnable = () -> computeAndDispatchSystemInsets(true);
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -38,7 +46,16 @@ public class MainActivity extends BridgeActivity {
         handleNotificationIntent(getIntent(), false);
         ShiftWidgetSyncWorker.schedulePeriodic(this);
         attachSystemInsetsObserver();
+        registerNavigationModeObserver();
         applyNavigationBarAppearance(this, WidgetStorage.isEffectiveDarkTheme(this));
+    }
+
+    @Override
+    public void onDestroy() {
+        unregisterNavigationModeObserver();
+        insetHandler.removeCallbacks(delayedInsetRefreshRunnable);
+        detachDecorLayoutObserver();
+        super.onDestroy();
     }
 
     @Override
@@ -51,16 +68,25 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        attachSystemInsetsObserver();
         ShiftMonthlyWidgetProvider.refreshAllWidgets(this);
-        requestSystemInsetsRefresh();
+        requestSystemInsetsRefreshWithFollowUps(true);
         applyNavigationBarAppearance(this, WidgetStorage.isEffectiveDarkTheme(this));
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            requestSystemInsetsRefreshWithFollowUps(true);
+        }
     }
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         ShiftMonthlyWidgetProvider.refreshAllWidgets(this);
-        requestSystemInsetsRefresh();
+        requestSystemInsetsRefreshWithFollowUps(true);
         applyNavigationBarAppearance(this, WidgetStorage.isEffectiveDarkTheme(this));
     }
 
@@ -85,6 +111,10 @@ public class MainActivity extends BridgeActivity {
     }
 
     public void requestSystemInsetsRefresh() {
+        requestSystemInsetsRefreshWithFollowUps(false);
+    }
+
+    private void requestSystemInsetsRefreshWithFollowUps(boolean forcePush) {
         View target = resolveInsetTargetView();
         if (target == null) {
             return;
@@ -93,7 +123,14 @@ public class MainActivity extends BridgeActivity {
             ViewCompat.requestApplyInsets(target);
         } catch (Exception ignored) {
         }
-        scheduleSystemInsetsDispatch();
+        scheduleSystemInsetsDispatch(forcePush);
+        insetHandler.removeCallbacks(delayedInsetRefreshRunnable);
+        insetHandler.postDelayed(delayedInsetRefreshRunnable, 120L);
+        insetHandler.postDelayed(delayedInsetRefreshRunnable, 340L);
+    }
+
+    public void computeSystemInsetsSync() {
+        computeAndDispatchSystemInsets(false);
     }
 
     private View resolveInsetTargetView() {
@@ -103,37 +140,104 @@ public class MainActivity extends BridgeActivity {
         return findViewById(android.R.id.content);
     }
 
-    private void attachSystemInsetsObserver() {
-        View target = resolveInsetTargetView();
-        if (target == null || target == observedInsetView) {
+    private void registerNavigationModeObserver() {
+        if (navModeContentObserver != null) {
             return;
         }
-        observedInsetView = target;
-
-        ViewCompat.setOnApplyWindowInsetsListener(target, (view, windowInsets) -> {
-            latestDispatchedInsets = windowInsets;
-            scheduleSystemInsetsDispatch();
-            return ViewCompat.onApplyWindowInsets(view, windowInsets);
-        });
-
-        target.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (bottom != oldBottom || top != oldTop || right != oldRight || left != oldLeft) {
-                scheduleSystemInsetsDispatch();
+        try {
+            Uri navUri = Settings.Secure.getUriFor("navigation_mode");
+            if (navUri == null) {
+                return;
             }
-        });
-
-        requestSystemInsetsRefresh();
+            navModeContentObserver = new ContentObserver(insetHandler) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    super.onChange(selfChange);
+                    requestSystemInsetsRefreshWithFollowUps(true);
+                }
+            };
+            getContentResolver().registerContentObserver(navUri, false, navModeContentObserver);
+        } catch (Exception ignored) {
+            navModeContentObserver = null;
+        }
     }
 
-    private void scheduleSystemInsetsDispatch() {
+    private void unregisterNavigationModeObserver() {
+        if (navModeContentObserver == null) {
+            return;
+        }
+        try {
+            getContentResolver().unregisterContentObserver(navModeContentObserver);
+        } catch (Exception ignored) {
+        } finally {
+            navModeContentObserver = null;
+        }
+    }
+
+    private void detachDecorLayoutObserver() {
+        if (decorGlobalLayoutListener == null) {
+            return;
+        }
+        try {
+            Window window = getWindow();
+            View decorView = window != null ? window.getDecorView() : null;
+            if (decorView != null && decorView.getViewTreeObserver().isAlive()) {
+                decorView.getViewTreeObserver().removeOnGlobalLayoutListener(decorGlobalLayoutListener);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            decorGlobalLayoutListener = null;
+        }
+    }
+
+    private void attachSystemInsetsObserver() {
+        View target = resolveInsetTargetView();
+        if (target == null) {
+            return;
+        }
+        if (target != observedInsetView) {
+            observedInsetView = target;
+
+            ViewCompat.setOnApplyWindowInsetsListener(target, (view, windowInsets) -> {
+                latestDispatchedInsets = windowInsets;
+                scheduleSystemInsetsDispatch(false);
+                return ViewCompat.onApplyWindowInsets(view, windowInsets);
+            });
+
+            target.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (bottom != oldBottom || top != oldTop || right != oldRight || left != oldLeft) {
+                    scheduleSystemInsetsDispatch(false);
+                }
+            });
+        }
+
+        if (decorGlobalLayoutListener == null) {
+            try {
+                Window window = getWindow();
+                View decorView = window != null ? window.getDecorView() : null;
+                if (decorView != null && decorView.getViewTreeObserver().isAlive()) {
+                    decorGlobalLayoutListener = () -> scheduleSystemInsetsDispatch(false);
+                    decorView.getViewTreeObserver().addOnGlobalLayoutListener(decorGlobalLayoutListener);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        requestSystemInsetsRefreshWithFollowUps(true);
+    }
+
+    private void scheduleSystemInsetsDispatch(boolean forcePush) {
         View target = observedInsetView != null ? observedInsetView : resolveInsetTargetView();
-        if (target == null || insetDispatchScheduled) {
+        if (target == null) {
+            return;
+        }
+        if (insetDispatchScheduled && !forcePush) {
             return;
         }
         insetDispatchScheduled = true;
         target.post(() -> {
             insetDispatchScheduled = false;
-            computeAndDispatchSystemInsets();
+            computeAndDispatchSystemInsets(forcePush);
         });
     }
 
@@ -145,25 +249,33 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void computeAndDispatchSystemInsets() {
+    private void computeAndDispatchSystemInsets(boolean forcePush) {
         try {
-            View target = observedInsetView != null ? observedInsetView : resolveInsetTargetView();
+            View target = resolveInsetTargetView();
             Window window = getWindow();
             if (target == null || window == null) {
                 return;
+            }
+            if (target != observedInsetView) {
+                attachSystemInsetsObserver();
             }
             View decorView = window.getDecorView();
             if (decorView == null || decorView.getHeight() <= 0 || target.getHeight() <= 0) {
                 return;
             }
 
-            WindowInsetsCompat rootInsets = ViewCompat.getRootWindowInsets(target);
+            WindowInsetsCompat decorRootInsets = ViewCompat.getRootWindowInsets(decorView);
+            WindowInsetsCompat targetRootInsets = ViewCompat.getRootWindowInsets(target);
+            WindowInsetsCompat rootInsets = decorRootInsets != null ? decorRootInsets : targetRootInsets;
             WindowInsetsCompat dispatched = latestDispatchedInsets != null ? latestDispatchedInsets : rootInsets;
-            if (dispatched == null) {
-                return;
-            }
             if (rootInsets == null) {
                 rootInsets = dispatched;
+            }
+            if (rootInsets == null) {
+                return;
+            }
+            if (dispatched == null) {
+                dispatched = rootInsets;
             }
 
             float density = Math.max(1f, getResources().getDisplayMetrics().density);
@@ -171,26 +283,23 @@ public class MainActivity extends BridgeActivity {
 
             Insets rootTappable = rootInsets.getInsets(WindowInsetsCompat.Type.tappableElement());
             Insets rootNavBars = rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
-            Insets dispTappable = dispatched.getInsets(WindowInsetsCompat.Type.tappableElement());
-            Insets dispNavBars = dispatched.getInsets(WindowInsetsCompat.Type.navigationBars());
+            Insets rootIme = rootInsets.getInsets(WindowInsetsCompat.Type.ime());
             Insets dispIme = dispatched.getInsets(WindowInsetsCompat.Type.ime());
 
             int rawTappableBottomPx = Math.max(0, rootTappable.bottom);
             int rawNavBarBottomPx = Math.max(0, rootNavBars.bottom);
-            int dispTappableBottomPx = Math.max(0, dispTappable.bottom);
-            int dispNavBarBottomPx = Math.max(0, dispNavBars.bottom);
-            int rawImeBottomPx = Math.max(0, dispIme.bottom);
+            int rawImeBottomPx = Math.max(Math.max(0, rootIme.bottom), Math.max(0, dispIme.bottom));
 
             boolean imeVisible =
+                rootInsets.isVisible(WindowInsetsCompat.Type.ime()) ||
                 dispatched.isVisible(WindowInsetsCompat.Type.ime()) ||
                 rawImeBottomPx > Math.round(80f * density);
 
             boolean isExplicitGestureMode = sysNavMode == 2;
-            boolean hasTappableBottomBar = rawTappableBottomPx > 0 && dispTappableBottomPx > 0;
+            boolean hasTappableBottomBar = rawTappableBottomPx > 0;
             boolean hasTallFallbackNavBar =
                 !isExplicitGestureMode &&
-                rawNavBarBottomPx >= Math.round(32f * density) &&
-                dispNavBarBottomPx >= Math.round(32f * density);
+                rawNavBarBottomPx >= Math.round(32f * density);
 
             boolean isThreeButtonNav = !isExplicitGestureMode && (hasTappableBottomBar || hasTallFallbackNavBar);
 
@@ -204,11 +313,7 @@ public class MainActivity extends BridgeActivity {
                 int rootThreeBtnPx = hasTappableBottomBar
                     ? Math.max(rawTappableBottomPx, rawNavBarBottomPx)
                     : rawNavBarBottomPx;
-                int dispThreeBtnPx = hasTappableBottomBar
-                    ? Math.max(dispTappableBottomPx, dispNavBarBottomPx)
-                    : dispNavBarBottomPx;
-                int geometricOverlapPx = Math.max(0, rootThreeBtnPx - spaceBelowTarget);
-                unconsumedBottomPx = Math.max(0, Math.min(dispThreeBtnPx, geometricOverlapPx));
+                unconsumedBottomPx = Math.max(0, rootThreeBtnPx - spaceBelowTarget);
             }
 
             int bottomInsetCssPx = unconsumedBottomPx > 0 ? Math.round(unconsumedBottomPx / density) : 0;
@@ -221,7 +326,8 @@ public class MainActivity extends BridgeActivity {
                 bottomInsetCssPx,
                 tappableCssPx,
                 navBarCssPx,
-                imeVisible
+                imeVisible,
+                forcePush
             );
         } catch (Exception ignored) {
         }

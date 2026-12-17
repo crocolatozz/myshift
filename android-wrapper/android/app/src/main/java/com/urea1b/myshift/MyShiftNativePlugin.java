@@ -41,7 +41,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
     private static final String FALLBACK_VERSION_NAME = "1.2.2";
-    private static final int FALLBACK_VERSION_CODE = 28;
+    private static final int FALLBACK_VERSION_CODE = 29;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -75,7 +75,9 @@ public class MyShiftNativePlugin extends Plugin {
     private static JSObject buildInsetsPayloadLocked() {
         JSObject payload = new JSObject();
         payload.put("navMode", lastNavMode);
+        payload.put("navigationMode", lastNavMode);
         payload.put("bottomInsetPx", lastBottomInsetCssPx);
+        payload.put("bottomPx", lastBottomInsetCssPx);
         payload.put("tappableBottomPx", lastTappableBottomCssPx);
         payload.put("navBarBottomPx", lastNavBarBottomCssPx);
         payload.put("imeVisible", lastImeVisible);
@@ -87,7 +89,8 @@ public class MyShiftNativePlugin extends Plugin {
         int bottomInsetCssPx,
         int tappableBottomCssPx,
         int navBarBottomCssPx,
-        boolean imeVisible
+        boolean imeVisible,
+        boolean forceDispatch
     ) {
         String safeMode = "3button".equals(navMode) ? "3button" : "gesture";
         int safeBottom = Math.max(0, bottomInsetCssPx);
@@ -109,7 +112,7 @@ public class MyShiftNativePlugin extends Plugin {
             lastImeVisible = imeVisible;
             payload = buildInsetsPayloadLocked();
         }
-        if (changed) {
+        if (changed || forceDispatch) {
             MyShiftNativePlugin instance = activeInstanceRef.get();
             if (instance != null) {
                 instance.dispatchInsetsToJs(payload);
@@ -156,7 +159,15 @@ public class MyShiftNativePlugin extends Plugin {
         try {
             if (getActivity() instanceof MainActivity) {
                 MainActivity main = (MainActivity) getActivity();
-                main.runOnUiThread(main::requestSystemInsetsRefresh);
+                main.runOnUiThread(() -> {
+                    main.computeSystemInsetsSync();
+                    JSObject payload;
+                    synchronized (INSETS_LOCK) {
+                        payload = buildInsetsPayloadLocked();
+                    }
+                    call.resolve(payload);
+                });
+                return;
             }
         } catch (Exception ignored) {
         }

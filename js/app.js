@@ -745,11 +745,25 @@ function isSoftKeyboardLikelyOpen() {
   try {
     if (typeof document !== 'undefined') {
       const active = document.activeElement;
-      if (
-        active &&
-        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)
-      ) {
-        return true;
+      if (active) {
+        const tag = String(active.tagName || '').toUpperCase();
+        if (tag === 'TEXTAREA' || active.isContentEditable) {
+          return true;
+        }
+        if (tag === 'INPUT') {
+          const inputType = String(active.getAttribute('type') || 'text').toLowerCase();
+          if (
+            inputType !== 'checkbox' &&
+            inputType !== 'radio' &&
+            inputType !== 'button' &&
+            inputType !== 'submit' &&
+            inputType !== 'reset' &&
+            inputType !== 'file' &&
+            inputType !== 'range'
+          ) {
+            return true;
+          }
+        }
       }
     }
     if (typeof window !== 'undefined' && window.visualViewport && window.innerHeight > 0) {
@@ -777,9 +791,17 @@ function applyNativeSystemInsets(payload) {
     return;
   }
   if (!payload || typeof payload !== 'object') return;
-  const mode = String(payload.navigationMode || '').trim().toLowerCase();
+  const rawMode =
+    payload.navMode !== undefined && payload.navMode !== null
+      ? payload.navMode
+      : payload.navigationMode;
+  const mode = String(rawMode || '').trim().toLowerCase();
   const imeVisible = Boolean(payload.imeVisible);
-  const rawBottom = Number(payload.bottomPx);
+  const rawBottomVal =
+    payload.bottomInsetPx !== undefined && payload.bottomInsetPx !== null
+      ? payload.bottomInsetPx
+      : payload.bottomPx;
+  const rawBottom = Number(rawBottomVal);
   const clampedBottom =
     !imeVisible && Number.isFinite(rawBottom) && rawBottom > 0
       ? Math.min(96, Math.round(rawBottom * 100) / 100)
@@ -851,7 +873,7 @@ function syncWebAndroidThreeButtonSafeArea() {
     return;
   }
   const envBottom = measureWebEnvSafeAreaBottomPx();
-  if (envBottom >= 34 && envBottom <= 96) {
+  if (envBottom >= 32 && envBottom <= 96) {
     const clamped = Math.round(envBottom * 100) / 100;
     const nextSig = `web:3button:${clamped}`;
     if (lastAppliedAndroidSafeAreaSig === nextSig) return;
@@ -4823,13 +4845,24 @@ if (isNativeAndroidApp()) {
     );
   }
   bindNativePluginEvents();
-  syncNativeNavigationInsets().catch(() => {});
-  setTimeout(() => {
+  const triggerNativeInsetResync = () => {
     syncNativeNavigationInsets().catch(() => {});
-  }, 160);
-  setTimeout(() => {
-    syncNativeNavigationInsets().catch(() => {});
-  }, 600);
+  };
+  triggerNativeInsetResync();
+  setTimeout(triggerNativeInsetResync, 160);
+  setTimeout(triggerNativeInsetResync, 600);
+  window.addEventListener('resize', triggerNativeInsetResync, { passive: true });
+  window.addEventListener('orientationchange', () => {
+    triggerNativeInsetResync();
+    setTimeout(triggerNativeInsetResync, 160);
+  }, { passive: true });
+  window.addEventListener('focus', () => {
+    triggerNativeInsetResync();
+    setTimeout(triggerNativeInsetResync, 150);
+  });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', triggerNativeInsetResync, { passive: true });
+  }
   refreshNativePermissionCache().catch(() => {});
   refreshAndroidDiagnostics().catch(() => {});
   refreshNativeApkVersionInfo().catch(() => {});
@@ -4844,7 +4877,9 @@ if (isNativeAndroidApp()) {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      syncNativeNavigationInsets().catch(() => {});
+      triggerNativeInsetResync();
+      setTimeout(triggerNativeInsetResync, 150);
+      setTimeout(triggerNativeInsetResync, 360);
       refreshNativePermissionCache().catch(() => {});
       refreshAndroidDiagnostics().catch(() => {});
       refreshNativeApkVersionInfo().catch(() => {});
@@ -4863,11 +4898,17 @@ if (isNativeAndroidApp()) {
     }
   });
 } else {
-  syncWebAndroidThreeButtonSafeArea();
-  window.addEventListener('resize', syncWebAndroidThreeButtonSafeArea, { passive: true });
-  window.addEventListener('orientationchange', syncWebAndroidThreeButtonSafeArea, { passive: true });
+  const triggerWebSafeAreaSync = () => {
+    syncWebAndroidThreeButtonSafeArea();
+  };
+  triggerWebSafeAreaSync();
+  window.addEventListener('resize', triggerWebSafeAreaSync, { passive: true });
+  window.addEventListener('orientationchange', () => {
+    triggerWebSafeAreaSync();
+    setTimeout(triggerWebSafeAreaSync, 150);
+  }, { passive: true });
   if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
-    window.visualViewport.addEventListener('resize', syncWebAndroidThreeButtonSafeArea, { passive: true });
+    window.visualViewport.addEventListener('resize', triggerWebSafeAreaSync, { passive: true });
   }
   preloadPwaSleepSplash();
   window.addEventListener('pagehide', () => {
@@ -4875,7 +4916,8 @@ if (isNativeAndroidApp()) {
   });
   window.addEventListener('pageshow', () => {
     hidePwaSleepSplash();
-    syncWebAndroidThreeButtonSafeArea();
+    triggerWebSafeAreaSync();
+    setTimeout(triggerWebSafeAreaSync, 150);
   });
   window.addEventListener('blur', () => {
     if (!isFocusedInteractiveControlForBlur()) {
@@ -4885,7 +4927,8 @@ if (isNativeAndroidApp()) {
   window.addEventListener('focus', () => {
     if (document.visibilityState !== 'hidden') {
       hidePwaSleepSplash();
-      syncWebAndroidThreeButtonSafeArea();
+      triggerWebSafeAreaSync();
+      setTimeout(triggerWebSafeAreaSync, 150);
     }
   });
   document.addEventListener('freeze', () => {
@@ -4893,7 +4936,8 @@ if (isNativeAndroidApp()) {
   });
   document.addEventListener('resume', () => {
     hidePwaSleepSplash();
-    syncWebAndroidThreeButtonSafeArea();
+    triggerWebSafeAreaSync();
+    setTimeout(triggerWebSafeAreaSync, 150);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
@@ -4901,7 +4945,8 @@ if (isNativeAndroidApp()) {
       return;
     }
     hidePwaSleepSplash();
-    syncWebAndroidThreeButtonSafeArea();
+    triggerWebSafeAreaSync();
+    setTimeout(triggerWebSafeAreaSync, 150);
     if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
       checkHMinus1Reminder();
       clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));
