@@ -1,16 +1,16 @@
 {
-  "versionCode": 28,
+  "versionCode": 29,
   "versionName": "1.2.2",
   "webVersion": "v1.2.2",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
+    "feat(android): improve real-time 3-button bottom safe area handling",
     "feat(app): release v1.2.2 (versionCode 28) with global Android 3-button safe area fixes",
     "refactor(wizard): reposition step 1 confetti stage and clean up assets",
-    "chore(assets): update preview images",
-    "feat(release): bump version to v1.2.1 and improve holiday sync"
+    "chore(assets): update preview images"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-17T08:21:41.209Z"
+  "updatedAt": "2026-12-17T08:44:20.375Z"
 }
