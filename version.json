@@ -1,16 +1,16 @@
 {
-  "versionCode": 27,
-  "versionName": "1.2.1",
-  "webVersion": "v1.2.1",
+  "versionCode": 28,
+  "versionName": "1.2.2",
+  "webVersion": "v1.2.2",
   "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
   "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
   "mandatory": false,
   "releaseNotes": [
-    "Prioritas tanggal merah Hub per tahun yang mempertahankan data tahun tersimpan lain serta fallback kalkulator native terkalibrasi SKB 2027 zona waktu WIB",
-    "Standarisasi penamaan hari libur ringkas, tanda bintang (*) khusus estimasi non-Masehi 2028+, dan catatan kaki tentative bersyarat",
-    "Pembaruan Setup Wizard Langkah 1 tanpa ikon gear dengan judul satu baris rata kiri dan jarak kartu fitur lebih proporsional",
-    "Pencegahan layar putih dan nyangkut pada overlay sleep PWA iOS saat beralih atau membuka ulang aplikasi"
+    "feat(app): release v1.2.2 (versionCode 28) with global Android 3-button safe area fixes",
+    "refactor(wizard): reposition step 1 confetti stage and clean up assets",
+    "chore(assets): update preview images",
+    "feat(release): bump version to v1.2.1 and improve holiday sync"
   ],
   "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
-  "updatedAt": "2026-12-16T10:14:47.864Z"
+  "updatedAt": "2026-12-17T08:21:41.209Z"
 }
