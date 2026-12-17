@@ -1,10 +1,10 @@
 /**
  * myShift — Schedule Shift Urea 1B
  * WIB Date Engine, Fixed 28-Day Yearly Rotation, Centralized Shift Parser,
- * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.2.1)
+ * GAS Hub Normalizer (NIK + Normalized Name Fallback), Change Detector & Holidays (v1.2.2)
  */
 
-export const APP_VERSION = 'v1.2.1';
+export const APP_VERSION = 'v1.2.2';
 export const GAS_ENDPOINT_URL =
   'https://script.google.com/macros/s/AKfycbxOybgIwSwBz40npJBGMeWf3Ykv1LRjkWgTg85h52OXj_xYW5kp3L-FeiEDvmqgA3F9XQ/exec';
 

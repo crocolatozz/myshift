@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.2.1)
+   myShift — Pure CSS Monochrome, Emerald & Pastel Design System (v1.2.2)
    ========================================================================== */
 
 :root {
@@ -108,7 +108,16 @@
   --header-total-height: calc(var(--header-height) + max(6px, env(safe-area-inset-top, 0px)));
   --bottom-nav-height: 56px;
   --bottom-nav-inner-height: 48px;
-  --bottom-nav-safe-pad: 14px;
+  --bottom-nav-safe-pad: 0px;
+  --native-nav-inset-bottom: 0px;
+  --safe-area-inset-bottom-raw: env(safe-area-inset-bottom, 0px);
+  --bottom-nav-bottom-pad: 14px;
+  --wizard-footer-bottom-pad: 14px;
+  --content-bottom-gap: 12px;
+  --scroll-content-bottom-pad: calc(var(--bottom-nav-inner-height) + var(--bottom-nav-bottom-pad) + var(--content-bottom-gap));
+  --history-bottom-pad: max(18px, var(--safe-area-inset-bottom-raw));
+  --modal-bottom-pad: max(18px, calc(var(--safe-area-inset-bottom-raw) + 14px));
+  --modal-bottom-pad-lg: max(20px, calc(var(--safe-area-inset-bottom-raw) + 16px));
 
   /* Wizard Step 1 Brand Icon & Static Confetti (Light Mode Kontras Tinggi) */
   --wizard-icon-frame: #0f172a;
@@ -242,6 +251,16 @@
   }
 }
 
+/* Android 3-Button Classic Navigation Only (Strictly Isolated from iOS & Gesture/Swipe) */
+html[data-android-nav-mode='3button'] {
+  --bottom-nav-safe-pad: var(--native-nav-inset-bottom);
+  --bottom-nav-bottom-pad: calc(var(--bottom-nav-safe-pad) + 10px);
+  --wizard-footer-bottom-pad: calc(var(--bottom-nav-safe-pad) + 12px);
+  --history-bottom-pad: max(18px, calc(var(--bottom-nav-safe-pad) + 16px));
+  --modal-bottom-pad: max(18px, calc(var(--bottom-nav-safe-pad) + 14px));
+  --modal-bottom-pad-lg: max(20px, calc(var(--bottom-nav-safe-pad) + 16px));
+}
+
 /* Reset & Base (Native App Feel) */
 *,
 *::before,
@@ -262,7 +281,7 @@ html {
   min-height: 100%;
   width: 100%;
   background-color: var(--bg-canvas);
-  scroll-padding-bottom: calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 12px);
+  scroll-padding-bottom: var(--scroll-content-bottom-pad);
 }
 
 html,
@@ -634,7 +653,7 @@ html[data-theme='light'] .app-sleep-splash {
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: calc(var(--header-total-height) + 14px) 12px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 12px);
+  padding: calc(var(--header-total-height) + 14px) 12px var(--scroll-content-bottom-pad);
 }
 
 body.no-top-header .main-content {
@@ -642,7 +661,7 @@ body.no-top-header .main-content {
 }
 
 body.is-history-page .main-content {
-  padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--history-bottom-pad);
 }
 
 /* Pull-to-Refresh Indicator (Strictly on Tab Shift Bulanan, GPU-composited) */
@@ -714,7 +733,7 @@ body.is-history-page .main-content {
   background: var(--bg-nav);
   border-top: 1px solid var(--border-subtle);
   padding-top: 0;
-  padding-bottom: var(--bottom-nav-safe-pad);
+  padding-bottom: var(--bottom-nav-bottom-pad);
 }
 
 .bottom-nav::after {
@@ -1742,7 +1761,7 @@ body.is-history-page .main-content {
   width: 100%;
   max-width: 580px;
   margin: 0 auto;
-  padding: 8px 18px 8px;
+  padding: 8px 18px 12px;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -1803,6 +1822,10 @@ body.is-history-page .main-content {
 @media (max-height: 580px) {
   .wizard-confetti-stage {
     height: 36px;
+  }
+
+  .wizard-personnel-list {
+    min-height: 112px;
   }
 }
 
@@ -2058,7 +2081,7 @@ body.is-history-page .main-content {
   position: relative;
   width: 100%;
   margin: 0;
-  padding: 12px 18px 14px;
+  padding: 12px 18px var(--wizard-footer-bottom-pad);
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-nav);
 }
@@ -2219,7 +2242,7 @@ body.is-history-page .main-content {
   border: 1px solid var(--border-subtle);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
-  padding: 10px 16px max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  padding: 10px 16px var(--modal-bottom-pad);
   box-shadow: var(--shadow-lg);
   will-change: transform;
   animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -2554,7 +2577,7 @@ body.no-top-header .toast-root {
 
 @media (min-width: 640px) {
   .modal-panel {
-    padding: 12px 20px max(20px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+    padding: 12px 20px var(--modal-bottom-pad-lg);
   }
 
   .day-cell {
@@ -2584,8 +2607,12 @@ body.no-top-header .toast-root {
 }
 
 @media (min-width: 900px) {
+  :root {
+    --content-bottom-gap: 16px;
+  }
+
   .main-content {
-    padding: calc(var(--header-total-height) + 18px) 20px calc(var(--bottom-nav-inner-height) + var(--bottom-nav-safe-pad) + 16px);
+    padding: calc(var(--header-total-height) + 18px) 20px var(--scroll-content-bottom-pad);
   }
 
   .year-grid {

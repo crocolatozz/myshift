@@ -2,6 +2,16 @@
 
 Seluruh perubahan penting pada proyek **myShift — Schedule Shift Urea 1B** dicatat pada file ini mengikuti format [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [1.2.2] (Web/PWA & Android APK `versionCode: 28`) - 2026-12-17
+
+### Changed & Fixed
+- **Perbaikan Bottom Safe Area Global untuk Navigasi 3 Tombol Android (`MainActivity.java`, `MyShiftNativePlugin.java`, `css/styles.css`, `css/landing.css`, `js/app.js`, `js/landing.js`)**:
+  - Mereset dasar offset safe area bawah (`--bottom-nav-safe-pad: 0px;`, `--native-nav-inset-bottom: 0px;`) dan mengisolasi seluruh penyesuaian 3-button klasik hanya di bawah selector `html[data-android-nav-mode='3button']`, sehingga **iOS** (Safari & PWA) serta **Android navigasi swipe/gesture** tetap 100% identik seperti sebelumnya tanpa pergeseran atau padding tambahan.
+  - Menambahkan observer `WindowInsetsCompat` (`tappableElement().bottom`, `navigationBars().bottom`, `ime().bottom`, geometri `decorView`, serta `Settings.Secure "navigation_mode"`) di `MainActivity.java` dan bridge `getSystemNavigationInsets` / `systemInsetsChanged` + sinkronisasi warna ikon bilah navigasi Light/Dark di `MyShiftNativePlugin.java`.
+  - Menerapkan safe area terpisah antara `.bottom-nav` (tetap sticky/fixed di `#bottom-nav-root`) dengan padding scroll konten (`.main-content`, `body.is-history-page .main-content`, `.wizard-footer` Langkah 1–4, `.modal-panel`, `.modal-panel.is-fixed-picker`, `.lp-footer`, dan `.lp-modal-panel` mobile) tanpa double padding.
+- **Sinkronisasi Versi `v1.2.2` (`versionCode: 28`)**:
+  - Menaikkan versi serentak ke `1.2.2` / `v1.2.2` / `versionCode: 28` di Web/PWA (`js/data.js`, `js/state.js`, `js/app.js`, `js/fcm-service.js`, `js/local-shift-notifier.js`, `js/landing.js`, `js/landing-view.js`, `sw.js`, `manifest.webmanifest`, `app.html`, `index.html`, `css/styles.css`, `css/landing.css`) dengan rantai migrasi `localStorage` `v1_2_1`, serta di Android wrapper (`package.json`, `build.gradle`, `MyShiftNativePlugin.java`), tanpa mengubah `/version.json`, `/gas/FcmNotifier.gs`, maupun workflow `.github/workflows/*.yml`.
+
 ## [1.2.1] (Web/PWA & Android APK `versionCode: 27`) - 2026-12-16
 
 ### Changed & Fixed

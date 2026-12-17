@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page Controller (v1.2.1)
+ * myShift — Landing Page Controller (v1.2.2)
  * Pure Vanilla JS: renders landing page directly into index.html with OS-aware CTA & guide modals.
  */
 
@@ -9,6 +9,50 @@ import {
   detectLandingPlatform,
   renderLandingMarkup,
 } from './landing-view.js';
+
+function isIosLandingDevice() {
+  try {
+    const ua = String(navigator?.userAgent || '').toLowerCase();
+    return (
+      /iphone|ipad|ipod/.test(ua) ||
+      (navigator?.platform === 'MacIntel' && Number(navigator?.maxTouchPoints || 0) > 1)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function measureLandingEnvSafeAreaBottomPx() {
+  if (typeof document === 'undefined' || !document.body) return 0;
+  try {
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden;z-index:-1;';
+    document.body.appendChild(probe);
+    const height = probe.getBoundingClientRect().height || 0;
+    probe.remove();
+    return Number.isFinite(height) ? height : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function syncLandingAndroidThreeButtonSafeArea() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const root = document.documentElement;
+  const ua = String(navigator?.userAgent || '').toLowerCase();
+  const isAndroidBrowser = /android/.test(ua) && !isIosLandingDevice();
+  const envBottom = isAndroidBrowser ? measureLandingEnvSafeAreaBottomPx() : 0;
+  if (isAndroidBrowser && envBottom >= 34 && envBottom <= 96) {
+    const clamped = Math.round(envBottom * 100) / 100;
+    root.setAttribute('data-android-nav-mode', '3button');
+    root.style.setProperty('--native-nav-inset-bottom', `${clamped}px`);
+  } else {
+    root.removeAttribute('data-android-nav-mode');
+    root.style.setProperty('--native-nav-inset-bottom', '0px');
+  }
+}
 
 // Pastikan preview dev AI Studio bebas dari Service Worker lama yang meracuni stylesheet
 const isViteDev =
@@ -24,8 +68,8 @@ if (isViteDev && typeof navigator !== 'undefined' && 'serviceWorker' in navigato
         }
       }).finally(() => {
         try {
-          if (!window.sessionStorage.getItem('myshift_sw_purged_v120')) {
-            window.sessionStorage.setItem('myshift_sw_purged_v120', '1');
+          if (!window.sessionStorage.getItem('myshift_sw_purged_v122')) {
+            window.sessionStorage.setItem('myshift_sw_purged_v122', '1');
             window.location.reload();
           }
         } catch {
@@ -44,4 +88,9 @@ if (rootEl) {
   rootEl.innerHTML = renderLandingMarkup({ platform });
   bindLandingEvents(rootEl, modalRootEl);
   applyLandingPreviewTheme('dark', rootEl);
+  syncLandingAndroidThreeButtonSafeArea();
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', syncLandingAndroidThreeButtonSafeArea, { passive: true });
+    window.addEventListener('orientationchange', syncLandingAndroidThreeButtonSafeArea, { passive: true });
+  }
 }

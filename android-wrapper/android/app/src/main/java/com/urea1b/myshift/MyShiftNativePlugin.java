@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.webkit.WebView;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
@@ -38,8 +40,8 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "MyShiftNative")
 public class MyShiftNativePlugin extends Plugin {
-    private static final String FALLBACK_VERSION_NAME = "1.2.1";
-    private static final int FALLBACK_VERSION_CODE = 27;
+    private static final String FALLBACK_VERSION_NAME = "1.2.2";
+    private static final int FALLBACK_VERSION_CODE = 28;
     private static final String SHIFT_REMINDER_CHANNEL_ID = "myshift-shift-reminders";
     private static final int MAX_REDIRECTS = 5;
     private static final long WIDGET_REFRESH_COOLDOWN_MS = 450L;
@@ -48,6 +50,12 @@ public class MyShiftNativePlugin extends Plugin {
     private static JSONObject pendingNotificationPayload = null;
     private static long lastWidgetRefreshAtMs = 0L;
     private static WeakReference<MyShiftNativePlugin> activeInstanceRef = new WeakReference<>(null);
+    private static final Object INSETS_LOCK = new Object();
+    private static String lastNavMode = "gesture";
+    private static int lastBottomInsetCssPx = 0;
+    private static int lastTappableBottomCssPx = 0;
+    private static int lastNavBarBottomCssPx = 0;
+    private static boolean lastImeVisible = false;
 
     private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
 
@@ -55,12 +63,108 @@ public class MyShiftNativePlugin extends Plugin {
     public void load() {
         super.load();
         activeInstanceRef = new WeakReference<>(this);
+        pushCachedInsetsToWebView();
     }
 
     @Override
     protected void handleOnDestroy() {
         super.handleOnDestroy();
         downloadExecutor.shutdownNow();
+    }
+
+    private static JSObject buildInsetsPayloadLocked() {
+        JSObject payload = new JSObject();
+        payload.put("navMode", lastNavMode);
+        payload.put("bottomInsetPx", lastBottomInsetCssPx);
+        payload.put("tappableBottomPx", lastTappableBottomCssPx);
+        payload.put("navBarBottomPx", lastNavBarBottomCssPx);
+        payload.put("imeVisible", lastImeVisible);
+        return payload;
+    }
+
+    public static void updateSystemInsetsSnapshot(
+        String navMode,
+        int bottomInsetCssPx,
+        int tappableBottomCssPx,
+        int navBarBottomCssPx,
+        boolean imeVisible
+    ) {
+        String safeMode = "3button".equals(navMode) ? "3button" : "gesture";
+        int safeBottom = Math.max(0, bottomInsetCssPx);
+        int safeTappable = Math.max(0, tappableBottomCssPx);
+        int safeNavBar = Math.max(0, navBarBottomCssPx);
+        boolean changed;
+        JSObject payload;
+        synchronized (INSETS_LOCK) {
+            changed =
+                !safeMode.equals(lastNavMode) ||
+                safeBottom != lastBottomInsetCssPx ||
+                safeTappable != lastTappableBottomCssPx ||
+                safeNavBar != lastNavBarBottomCssPx ||
+                imeVisible != lastImeVisible;
+            lastNavMode = safeMode;
+            lastBottomInsetCssPx = safeBottom;
+            lastTappableBottomCssPx = safeTappable;
+            lastNavBarBottomCssPx = safeNavBar;
+            lastImeVisible = imeVisible;
+            payload = buildInsetsPayloadLocked();
+        }
+        if (changed) {
+            MyShiftNativePlugin instance = activeInstanceRef.get();
+            if (instance != null) {
+                instance.dispatchInsetsToJs(payload);
+            }
+        }
+    }
+
+    private void pushCachedInsetsToWebView() {
+        JSObject payload;
+        synchronized (INSETS_LOCK) {
+            payload = buildInsetsPayloadLocked();
+        }
+        dispatchInsetsToJs(payload);
+    }
+
+    private void dispatchInsetsToJs(JSObject payload) {
+        if (payload == null || getBridge() == null) {
+            return;
+        }
+        try {
+            notifyListeners("systemInsetsChanged", payload, true);
+        } catch (Exception ignored) {
+        }
+        try {
+            WebView webView = getBridge().getWebView();
+            if (webView != null) {
+                final String jsCall =
+                    "if(typeof window.__myshiftApplyNativeInsets==='function'){window.__myshiftApplyNativeInsets(" +
+                    payload.toString() +
+                    ");}";
+                webView.post(() -> {
+                    try {
+                        webView.evaluateJavascript(jsCall, null);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    @PluginMethod
+    public void getSystemNavigationInsets(PluginCall call) {
+        try {
+            if (getActivity() instanceof MainActivity) {
+                MainActivity main = (MainActivity) getActivity();
+                main.runOnUiThread(main::requestSystemInsetsRefresh);
+            }
+        } catch (Exception ignored) {
+        }
+        JSObject payload;
+        synchronized (INSETS_LOCK) {
+            payload = buildInsetsPayloadLocked();
+        }
+        call.resolve(payload);
     }
 
     public static void handleIncomingNotificationPayload(JSONObject payload, boolean notifyRunningPlugin) {
@@ -361,6 +465,12 @@ public class MyShiftNativePlugin extends Plugin {
         Context ctx = getContext();
         String themeMode = call.getString("themeMode", "auto");
         WidgetStorage.setThemeMode(ctx, themeMode);
+        if (getActivity() instanceof AppCompatActivity) {
+            MainActivity.applyNavigationBarAppearance(
+                (AppCompatActivity) getActivity(),
+                WidgetStorage.isEffectiveDarkTheme(ctx)
+            );
+        }
         ShiftMonthlyWidgetProvider.refreshAllWidgets(ctx);
         call.resolve();
     }
@@ -385,6 +495,12 @@ public class MyShiftNativePlugin extends Plugin {
         String lastSyncLabel = call.getString("lastSyncLabel", "");
 
         WidgetStorage.setThemeMode(ctx, themeMode);
+        if (getActivity() instanceof AppCompatActivity) {
+            MainActivity.applyNavigationBarAppearance(
+                (AppCompatActivity) getActivity(),
+                WidgetStorage.isEffectiveDarkTheme(ctx)
+            );
+        }
         if (call.getData().has("goldShiftEnabled")) {
             WidgetStorage.setGoldShiftEnabled(ctx, Boolean.TRUE.equals(call.getBoolean("goldShiftEnabled", false)));
         }

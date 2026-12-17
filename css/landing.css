@@ -1,5 +1,5 @@
 /* ==========================================================================
-   myShift — Browser Landing Page Stylesheet (v1.2.1)
+   myShift — Browser Landing Page Stylesheet (v1.2.2)
    Pure CSS, Carbon Dark Page + Real Screenshot Previews + Carousel
    ========================================================================== */
 
@@ -1011,7 +1011,16 @@ html.lp-standalone-doc body.lp-modal-open {
   color: var(--lp-text-muted);
 }
 
+/* Android 3-Button Classic Navigation Only (Strictly Isolated from iOS & Gesture/Swipe) */
+html[data-android-nav-mode='3button'] .lp-footer {
+  padding-bottom: max(26px, calc(var(--native-nav-inset-bottom, env(safe-area-inset-bottom, 0px)) + 20px));
+}
+
 @media (max-width: 639px) {
+  html[data-android-nav-mode='3button'] .lp-modal-panel {
+    padding-bottom: max(20px, calc(var(--native-nav-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px));
+  }
+
   .lp-hero-actions .lp-btn-primary {
     min-width: 196px;
   }

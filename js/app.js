@@ -1,6 +1,6 @@
 /**
  * myShift — Schedule Shift Urea 1B
- * Main Application Controller (Pure Vanilla ES Module, v1.2.1)
+ * Main Application Controller (Pure Vanilla ES Module, v1.2.2)
  */
 
 import {
@@ -726,6 +726,144 @@ function scheduleNativeWidgetRefresh(reason = 'auto', { immediate = false } = {}
   }
 }
 
+let lastAppliedAndroidSafeAreaSig = '';
+
+function isIosDevice() {
+  try {
+    if (typeof navigator === 'undefined') return false;
+    const ua = String(navigator.userAgent || '').toLowerCase();
+    return (
+      /iphone|ipad|ipod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isSoftKeyboardLikelyOpen() {
+  try {
+    if (typeof document !== 'undefined') {
+      const active = document.activeElement;
+      if (
+        active &&
+        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)
+      ) {
+        return true;
+      }
+    }
+    if (typeof window !== 'undefined' && window.visualViewport && window.innerHeight > 0) {
+      return window.innerHeight - window.visualViewport.height > 120;
+    }
+  } catch {
+    // Abaikan error pengecekan keyboard
+  }
+  return false;
+}
+
+function clearAndroidThreeButtonSafeArea() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  if (lastAppliedAndroidSafeAreaSig === 'clear') return;
+  lastAppliedAndroidSafeAreaSig = 'clear';
+  const root = document.documentElement;
+  root.removeAttribute('data-android-nav-mode');
+  root.style.setProperty('--native-nav-inset-bottom', '0px');
+}
+
+function applyNativeSystemInsets(payload) {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  if (!isNativeAndroidApp() || isIosDevice()) {
+    clearAndroidThreeButtonSafeArea();
+    return;
+  }
+  if (!payload || typeof payload !== 'object') return;
+  const mode = String(payload.navigationMode || '').trim().toLowerCase();
+  const imeVisible = Boolean(payload.imeVisible);
+  const rawBottom = Number(payload.bottomPx);
+  const clampedBottom =
+    !imeVisible && Number.isFinite(rawBottom) && rawBottom > 0
+      ? Math.min(96, Math.round(rawBottom * 100) / 100)
+      : 0;
+
+  if (mode === '3button' && clampedBottom > 0) {
+    const nextSig = `native:3button:${clampedBottom}`;
+    if (lastAppliedAndroidSafeAreaSig === nextSig) return;
+    lastAppliedAndroidSafeAreaSig = nextSig;
+    const root = document.documentElement;
+    root.setAttribute('data-android-nav-mode', '3button');
+    root.style.setProperty('--native-nav-inset-bottom', `${clampedBottom}px`);
+    return;
+  }
+
+  clearAndroidThreeButtonSafeArea();
+}
+
+if (typeof window !== 'undefined') {
+  window.__myshiftApplyNativeInsets = applyNativeSystemInsets;
+}
+
+async function syncNativeNavigationInsets() {
+  if (!isNativeAndroidApp() || isIosDevice()) {
+    clearAndroidThreeButtonSafeArea();
+    return null;
+  }
+  const nativePlugin = getMyShiftNativePlugin();
+  if (!nativePlugin || typeof nativePlugin.getSystemNavigationInsets !== 'function') {
+    return null;
+  }
+  try {
+    const payload = await nativePlugin.getSystemNavigationInsets();
+    applyNativeSystemInsets(payload);
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function measureWebEnvSafeAreaBottomPx() {
+  if (typeof document === 'undefined' || !document.body) return 0;
+  try {
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden;z-index:-1;';
+    document.body.appendChild(probe);
+    const height = probe.getBoundingClientRect().height || 0;
+    probe.remove();
+    return Number.isFinite(height) ? height : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function syncWebAndroidThreeButtonSafeArea() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  if (isNativeAndroidApp() || isIosDevice()) {
+    if (isIosDevice()) {
+      clearAndroidThreeButtonSafeArea();
+    }
+    return;
+  }
+  const ua = String(navigator?.userAgent || '').toLowerCase();
+  const isAndroidBrowser = /android/.test(ua);
+  if (!isAndroidBrowser || isSoftKeyboardLikelyOpen()) {
+    clearAndroidThreeButtonSafeArea();
+    return;
+  }
+  const envBottom = measureWebEnvSafeAreaBottomPx();
+  if (envBottom >= 34 && envBottom <= 96) {
+    const clamped = Math.round(envBottom * 100) / 100;
+    const nextSig = `web:3button:${clamped}`;
+    if (lastAppliedAndroidSafeAreaSig === nextSig) return;
+    lastAppliedAndroidSafeAreaSig = nextSig;
+    const root = document.documentElement;
+    root.setAttribute('data-android-nav-mode', '3button');
+    root.style.setProperty('--native-nav-inset-bottom', `${clamped}px`);
+    return;
+  }
+  clearAndroidThreeButtonSafeArea();
+}
+
 async function refreshNativeApkVersionInfo() {
   const nativePlugin = getMyShiftNativePlugin();
   if (!nativePlugin || typeof nativePlugin.getAppVersionInfo !== 'function') {
@@ -804,8 +942,8 @@ async function showSystemNotification(title, body, data = {}) {
 
   const options = {
     body,
-    icon: './assets/icons/icon-192.png?v=1.2.1',
-    badge: './assets/icons/favicon-32.png?v=1.2.1',
+    icon: './assets/icons/icon-192.png?v=1.2.2',
+    badge: './assets/icons/favicon-32.png?v=1.2.2',
     tag: dedupKey
       ? `myshift-${dedupKey}`
       : dateKey
@@ -3615,7 +3753,7 @@ function resolveBestPwaSplashAssetUrl() {
       best = variant;
     }
   }
-  return `./assets/splash/splash-${effectiveTheme}-${best.suffix}.png?v=1.2.1`;
+  return `./assets/splash/splash-${effectiveTheme}-${best.suffix}.png?v=1.2.2`;
 }
 
 function ensurePwaSleepSplashElement() {
@@ -4584,6 +4722,9 @@ function bindNativePluginEvents() {
     nativePlugin.addListener('nativeNotificationTap', (payload) => {
       handleNotificationTargetInvocation(payload);
     });
+    nativePlugin.addListener('systemInsetsChanged', (payload) => {
+      applyNativeSystemInsets(payload);
+    });
     nativePlugin.addListener('apkDownloadProgress', (evt) => {
       if (!evt || typeof evt !== 'object') return;
       const pct = Number(evt.percent);
@@ -4682,6 +4823,13 @@ if (isNativeAndroidApp()) {
     );
   }
   bindNativePluginEvents();
+  syncNativeNavigationInsets().catch(() => {});
+  setTimeout(() => {
+    syncNativeNavigationInsets().catch(() => {});
+  }, 160);
+  setTimeout(() => {
+    syncNativeNavigationInsets().catch(() => {});
+  }, 600);
   refreshNativePermissionCache().catch(() => {});
   refreshAndroidDiagnostics().catch(() => {});
   refreshNativeApkVersionInfo().catch(() => {});
@@ -4696,6 +4844,7 @@ if (isNativeAndroidApp()) {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      syncNativeNavigationInsets().catch(() => {});
       refreshNativePermissionCache().catch(() => {});
       refreshAndroidDiagnostics().catch(() => {});
       refreshNativeApkVersionInfo().catch(() => {});
@@ -4714,12 +4863,19 @@ if (isNativeAndroidApp()) {
     }
   });
 } else {
+  syncWebAndroidThreeButtonSafeArea();
+  window.addEventListener('resize', syncWebAndroidThreeButtonSafeArea, { passive: true });
+  window.addEventListener('orientationchange', syncWebAndroidThreeButtonSafeArea, { passive: true });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', syncWebAndroidThreeButtonSafeArea, { passive: true });
+  }
   preloadPwaSleepSplash();
   window.addEventListener('pagehide', () => {
     showPwaSleepSplash();
   });
   window.addEventListener('pageshow', () => {
     hidePwaSleepSplash();
+    syncWebAndroidThreeButtonSafeArea();
   });
   window.addEventListener('blur', () => {
     if (!isFocusedInteractiveControlForBlur()) {
@@ -4729,6 +4885,7 @@ if (isNativeAndroidApp()) {
   window.addEventListener('focus', () => {
     if (document.visibilityState !== 'hidden') {
       hidePwaSleepSplash();
+      syncWebAndroidThreeButtonSafeArea();
     }
   });
   document.addEventListener('freeze', () => {
@@ -4736,6 +4893,7 @@ if (isNativeAndroidApp()) {
   });
   document.addEventListener('resume', () => {
     hidePwaSleepSplash();
+    syncWebAndroidThreeButtonSafeArea();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
@@ -4743,6 +4901,7 @@ if (isNativeAndroidApp()) {
       return;
     }
     hidePwaSleepSplash();
+    syncWebAndroidThreeButtonSafeArea();
     if (document.visibilityState === 'visible' && state.setupCompleted && state.lockedNik) {
       checkHMinus1Reminder();
       clearScheduleNotificationsIfAllRead(getPersonnelByNik(state.lockedNik, hubData));

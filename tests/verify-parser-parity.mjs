@@ -114,7 +114,7 @@ for (const rc of fixtures.roleCases) {
   );
 }
 
-assert.equal(APP_VERSION, 'v1.2.1', 'APP_VERSION must be v1.2.1');
+assert.equal(APP_VERSION, 'v1.2.2', 'APP_VERSION must be v1.2.2');
 assert.ok(isWorkingShiftCategory('P') && isWorkingShiftCategory('II') && !isWorkingShiftCategory('ND') && !isWorkingShiftCategory('OFF'));
 assert.ok(!('PELATIHAN' in SHIFT_META), 'PELATIHAN must be merged into TRAINING, not kept in SHIFT_META');
 assert.equal(SHIFT_META.ND?.label, 'Normal Day', 'ND label must be Normal Day without Mutasi Temporer');
@@ -229,7 +229,7 @@ assert.equal(
   'Legacy readEditsByDate fallback applies only when no individual dedupKey for that date is in readChangeKeys'
 );
 
-assert.equal(APP_VERSION, 'v1.2.1', 'APP_VERSION must match v1.2.1');
+assert.equal(APP_VERSION, 'v1.2.2', 'APP_VERSION must match v1.2.2');
 console.log(
   `JS parser parity OK (${fixtures.shiftCases.length} shift, ${fixtures.contextualShiftCases.length} contextual, ${(fixtures.goldCases || []).length} gold, ${fixtures.canonicalRoleCases.length} canonical, ${fixtures.roleCases.length} role cases, APP_VERSION=${APP_VERSION})`
 );
@@ -299,8 +299,13 @@ assert.ok(
     appJsSrc.includes('buildSleepSplashSvgMarkup') &&
     appJsSrc.includes('bindSleepSplashWakeRecovery') &&
     appJsSrc.includes('isFocusedInteractiveControlForBlur') &&
-    appJsSrc.includes('app-sleep-splash'),
-  'js/app.js must implement v1.2.1 tentative holiday footnotes, Step 1 static confetti + light-aware inline icon, gold shift sync, and reliable PWA sleep splash'
+    appJsSrc.includes('app-sleep-splash') &&
+    appJsSrc.includes('applyNativeSystemInsets') &&
+    appJsSrc.includes('__myshiftApplyNativeInsets') &&
+    appJsSrc.includes('syncNativeNavigationInsets') &&
+    appJsSrc.includes('syncWebAndroidThreeButtonSafeArea') &&
+    appJsSrc.includes('systemInsetsChanged'),
+  'js/app.js must implement v1.2.2 tentative holiday footnotes, Step 1 static confetti + light-aware inline icon, gold shift sync, reliable PWA sleep splash, and isolated Android 3-button safe-area bridge'
 );
 const wizardStep1Match = appJsSrc.match(/if \(setupStep === 1\) \{[\s\S]*?\} else if \(setupStep === 2\)/);
 assert.ok(wizardStep1Match && !wizardStep1Match[0].includes("iconSvg('tab-settings'"), 'Wizard Step 1 heading must NOT render tab-settings gear icon');
@@ -314,12 +319,12 @@ assert.ok(
 
 const stateJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'state.js'), 'utf8');
 assert.ok(
-  stateJsSrc.includes('myshift_urea1b_state_v1_2_1') &&
-    stateJsSrc.includes('myshift_urea1b_state_v1_2_0') &&
+  stateJsSrc.includes('myshift_urea1b_state_v1_2_2') &&
+    stateJsSrc.includes('myshift_urea1b_state_v1_2_1') &&
     stateJsSrc.includes('mergeHolidaysByYear') &&
     stateJsSrc.includes('goldShiftEnabled: false') &&
     stateJsSrc.includes('Boolean(parsed.goldShiftEnabled === true)'),
-  'js/state.js must use v1_2_1 storage keys, v1_2_0 fallback, mergeHolidaysByYear, and default goldShiftEnabled to false'
+  'js/state.js must use v1_2_2 storage keys, v1_2_1 fallback, mergeHolidaysByYear, and default goldShiftEnabled to false'
 );
 
 const iconsJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'icons.js'), 'utf8');
@@ -360,35 +365,55 @@ assert.ok(
     cssStylesSrc.includes('.wizard-heading-welcome') &&
     cssStylesSrc.includes('.wizard-heading-with-icon') &&
     cssStylesSrc.includes('repeat(5, minmax(0, 1fr))') &&
-    cssStylesSrc.includes('.shift-pill.is-preview-sppd'),
-  'css/styles.css must define v1.2.1 tokens, zero-#ffffff light splash/sleep splash, wizard icon & top-pinned static confetti classes without unused .install-brand-img, and 5-column SPPD preview'
+    cssStylesSrc.includes('.shift-pill.is-preview-sppd') &&
+    cssStylesSrc.includes('--bottom-nav-safe-pad: 0px;') &&
+    cssStylesSrc.includes('--native-nav-inset-bottom: 0px;') &&
+    cssStylesSrc.includes('--bottom-nav-bottom-pad: 14px;') &&
+    cssStylesSrc.includes("html[data-android-nav-mode='3button']"),
+  'css/styles.css must define v1.2.2 tokens, reset 0px base safe-area pad with isolated 3-button overrides, zero-#ffffff light splash/sleep splash, wizard icon & top-pinned static confetti classes, and 5-column SPPD preview'
 );
 assert.ok(
   !fs.existsSync(path.join(repoRoot, 'public', 'assets', 'aistudio')),
   'Unused raw uploaded screenshots/assets under public/assets/aistudio must be cleaned up'
 );
 
+const landingJsSrc = fs.readFileSync(path.join(repoRoot, 'js', 'landing.js'), 'utf8');
 const landingViewSrc = fs.readFileSync(path.join(repoRoot, 'js', 'landing-view.js'), 'utf8');
 const landingCssSrc = fs.readFileSync(path.join(repoRoot, 'css', 'landing.css'), 'utf8');
 assert.ok(
-  landingViewSrc.includes('widget-dark.webp') &&
+  landingJsSrc.includes('syncLandingAndroidThreeButtonSafeArea') &&
+    landingViewSrc.includes('widget-dark.webp') &&
     landingViewSrc.includes('widget-light.webp') &&
     landingViewSrc.includes('data-preview-slot="home-widget"') &&
     landingViewSrc.includes('data-lp-carousel-dot="4"') &&
     !landingViewSrc.includes('lp-widget-showcase') &&
     !landingCssSrc.includes('.lp-widget-showcase') &&
+    landingCssSrc.includes("html[data-android-nav-mode='3button'] .lp-footer") &&
     landingCssSrc.includes('aspect-ratio: 810 / 1722'),
-  'Landing page must showcase Android Home Screen widget as the 5th carousel item with proportional 810/1722 Dark/Light WebP previews'
+  'Landing page must showcase Android Home Screen widget as the 5th carousel item with proportional 810/1722 Dark/Light WebP previews and isolated 3-button safe-area support'
 );
 
 const swSrc = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
 assert.ok(
-  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.1'") &&
+  swSrc.includes("CACHE_NAME = 'myshift-urea1b-v1.2.2'") &&
     swSrc.includes('widget-dark.webp') &&
     swSrc.includes('widget-light.webp') &&
     swSrc.includes('clearScheduleChangeNotifications') &&
     swSrc.includes('MYSHIFT_CLEAR_SCHEDULE_NOTIFICATIONS'),
-  'sw.js must use v1.2.1 cache, widget preview precache, and targeted clearScheduleChangeNotifications'
+  'sw.js must use v1.2.2 cache, widget preview precache, and targeted clearScheduleChangeNotifications'
+);
+
+const mainActivitySrc = fs.readFileSync(
+  path.join(repoRoot, 'android-wrapper/android/app/src/main/java/com/urea1b/myshift/MainActivity.java'),
+  'utf8'
+);
+assert.ok(
+  mainActivitySrc.includes('WindowInsetsCompat.Type.tappableElement()') &&
+    mainActivitySrc.includes('WindowInsetsCompat.Type.navigationBars()') &&
+    mainActivitySrc.includes('WindowInsetsCompat.Type.ime()') &&
+    mainActivitySrc.includes('"navigation_mode"') &&
+    mainActivitySrc.includes('setAppearanceLightNavigationBars'),
+  'MainActivity.java must detect WindowInsetsCompat tappableElement/navigationBars/ime, Android navigation_mode, and sync light/dark navigation bar icon contrast'
 );
 
 const nativePluginSrc = fs.readFileSync(
@@ -400,11 +425,13 @@ assert.ok(
     nativePluginSrc.includes('getActiveNotifications') &&
     nativePluginSrc.includes('WidgetStorage.mergeHolidaysByYear') &&
     nativePluginSrc.includes('setNativeGoldShiftEnabled') &&
-    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 27') &&
-    nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.1"') &&
+    nativePluginSrc.includes('getSystemNavigationInsets') &&
+    nativePluginSrc.includes('__myshiftApplyNativeInsets') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_CODE = 28') &&
+    nativePluginSrc.includes('FALLBACK_VERSION_NAME = "1.2.2"') &&
     nativePluginSrc.includes('call.getBoolean("force", false)') &&
     !nativePluginSrc.includes('cancelAll('),
-  'MyShiftNativePlugin.java must implement v1.2.1 gold shift bridge, version fallback 27/1.2.1, targeted clearScheduleNotifications, cross-year mergeHolidaysByYear, and no cancelAll()'
+  'MyShiftNativePlugin.java must implement v1.2.2 navigation inset bridge, gold shift bridge, version fallback 28/1.2.2, targeted clearScheduleNotifications, cross-year mergeHolidaysByYear, and no cancelAll()'
 );
 
 const pillSLightXml = fs.readFileSync(

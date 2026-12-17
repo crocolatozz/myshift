@@ -1,5 +1,5 @@
 /**
- * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v1.2.1)
+ * myShift — Landing Page View, Horizontal App Carousel, SVG Toggles & OS Guides (v1.2.2)
  */
 
 export const APK_DOWNLOAD_URL =
@@ -223,7 +223,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
   return `
     <div class="lp-shot-stage">
       <img
-        src="./assets/previews/${darkSrc}?v=1.2.1"
+        src="./assets/previews/${darkSrc}?v=1.2.2"
         alt="${altDark}"
         width="810"
         height="1722"
@@ -232,7 +232,7 @@ function renderPreviewScreenshotPairHtml({ darkSrc, lightSrc, altDark, altLight 
         decoding="async"
       />
       <img
-        src="./assets/previews/${lightSrc}?v=1.2.1"
+        src="./assets/previews/${lightSrc}?v=1.2.2"
         alt="${altLight}"
         width="810"
         height="1722"
@@ -250,7 +250,7 @@ function renderHeroMonthlyPreviewHtml() {
       <div class="lp-hero-preview-frame">
         <div class="lp-hero-shot-sharp">
           <img
-            src="./assets/previews/monthly-dark.webp?v=1.2.1"
+            src="./assets/previews/monthly-dark.webp?v=1.2.2"
             alt=""
             width="810"
             height="1722"
@@ -259,7 +259,7 @@ function renderHeroMonthlyPreviewHtml() {
             decoding="async"
           />
           <img
-            src="./assets/previews/monthly-light.webp?v=1.2.1"
+            src="./assets/previews/monthly-light.webp?v=1.2.2"
             alt=""
             width="810"
             height="1722"
@@ -270,7 +270,7 @@ function renderHeroMonthlyPreviewHtml() {
         </div>
         <div class="lp-hero-shot-blur">
           <img
-            src="./assets/previews/monthly-dark.webp?v=1.2.1"
+            src="./assets/previews/monthly-dark.webp?v=1.2.2"
             alt=""
             width="810"
             height="1722"
@@ -279,7 +279,7 @@ function renderHeroMonthlyPreviewHtml() {
             decoding="async"
           />
           <img
-            src="./assets/previews/monthly-light.webp?v=1.2.1"
+            src="./assets/previews/monthly-light.webp?v=1.2.2"
             alt=""
             width="810"
             height="1722"
@@ -422,7 +422,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
       <header class="lp-header">
         <div class="lp-header-inner">
           <a href="#ringkasan" class="lp-brand">
-            <img src="./assets/icons/icon-dark.svg?v=1.2.1" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
+            <img src="./assets/icons/icon-dark.svg?v=1.2.2" alt="" width="28" height="28" class="lp-brand-icon" aria-hidden="true" />
             <span>myShift</span>
           </a>
           <nav class="lp-nav" aria-label="Navigasi halaman informasi">
@@ -433,7 +433,7 @@ export function renderLandingMarkup({ platform = detectLandingPlatform() } = {})
           </nav>
           <div class="lp-header-right">
             <span class="lp-urea-mark" title="Urea 1B">
-              <img src="./assets/icons/urea1b-logo.svg?v=1.2.1" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
+              <img src="./assets/icons/urea1b-logo.svg?v=1.2.2" alt="Logo Urea 1B" width="30" height="30" class="lp-urea-icon" />
             </span>
           </div>
         </div>

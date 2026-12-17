@@ -1,5 +1,5 @@
 /**
- * myShift — Local Shift Reminder Scheduler (v1.2.1)
+ * myShift — Local Shift Reminder Scheduler (v1.2.2)
  * Menjadwalkan pengingat shift lokal di perangkat Android (dan jembatan PWA):
  * - Aturan umum (P, I, M, II, dan shift non-sore lainnya): H-12 jam sebelum jam masuk
  * - Aturan khusus Shift Sore (S): H-8 jam sebelum jam masuk
@@ -22,7 +22,8 @@ import { getOrCreateDeviceKey } from './fcm-service.js';
 
 export const SHIFT_REMINDER_CHANNEL_ID = 'myshift-shift-reminders';
 export const SCHEDULE_UPDATE_CHANNEL_ID = 'myshift_schedule_alerts';
-const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v1_2_1';
+const LOCAL_REMINDER_STORAGE_KEY = 'myshift_urea1b_local_reminders_v1_2_2';
+const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V121 = 'myshift_urea1b_local_reminders_v1_2_1';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V120 = 'myshift_urea1b_local_reminders_v1_2_0';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V110 = 'myshift_urea1b_local_reminders_v1_1_0';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V102 = 'myshift_urea1b_local_reminders_v1_0_2';
@@ -38,7 +39,8 @@ const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V82 = 'myshift_urea1b_local_reminders_v0
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V81 = 'myshift_urea1b_local_reminders_v0_8_1';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V80 = 'myshift_urea1b_local_reminders_v0_8_0';
 const LEGACY_LOCAL_REMINDER_STORAGE_KEY_V710 = 'myshift_urea1b_local_reminders_v0_7_10';
-const H1_DEDUP_STORAGE_KEY = 'myshift_urea1b_h1_dedup_v1_2_1';
+const H1_DEDUP_STORAGE_KEY = 'myshift_urea1b_h1_dedup_v1_2_2';
+const LEGACY_H1_DEDUP_STORAGE_KEY_V121 = 'myshift_urea1b_h1_dedup_v1_2_1';
 const LEGACY_H1_DEDUP_STORAGE_KEY_V120 = 'myshift_urea1b_h1_dedup_v1_2_0';
 const LEGACY_H1_DEDUP_STORAGE_KEY_V110 = 'myshift_urea1b_h1_dedup_v1_1_0';
 const LEGACY_H1_DEDUP_STORAGE_KEY_V102 = 'myshift_urea1b_h1_dedup_v1_0_2';
@@ -227,6 +229,7 @@ function loadH1DedupMap() {
     if (typeof window === 'undefined' || !window.localStorage) return {};
     const raw =
       window.localStorage.getItem(H1_DEDUP_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V121) ||
       window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V120) ||
       window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V110) ||
       window.localStorage.getItem(LEGACY_H1_DEDUP_STORAGE_KEY_V102) ||
@@ -360,6 +363,7 @@ function loadReminderSnapshot() {
     if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw =
       window.localStorage.getItem(LOCAL_REMINDER_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V121) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V120) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V110) ||
       window.localStorage.getItem(LEGACY_LOCAL_REMINDER_STORAGE_KEY_V102) ||
