@@ -1,0 +1,16 @@
+{
+  "versionCode": 30,
+  "versionName": "1.2.3",
+  "webVersion": "v1.2.3",
+  "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
+  "mandatory": false,
+  "releaseNotes": [
+    "Geser kiri atau kanan di Shift Bulanan untuk pindah bulan",
+    "Kode Shift Gold kini tampil juga di Shift Tahunan",
+    "Warna gold lebih jelas di aplikasi dan widget",
+    "Perbaikan titik merah widget, notifikasi, dan bulan yang dibuka"
+  ],
+  "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "updatedAt": "2026-12-22T23:02:17.867Z"
+}
