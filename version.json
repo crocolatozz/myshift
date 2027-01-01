@@ -1,0 +1,16 @@
+{
+  "versionCode": 31,
+  "versionName": "1.2.4",
+  "webVersion": "v1.2.4",
+  "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
+  "mandatory": false,
+  "releaseNotes": [
+    "Aplikasi tetap bisa dibuka saat offline dengan jadwal tersimpan",
+    "Tab Shift Bulanan: jadwal semua personil dalam satu tabel",
+    "Tanda hari ini di Shift Tahunan lebih jelas",
+    "Pemberitahuan di atas layar bisa digeser atau ditutup"
+  ],
+  "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "updatedAt": "2026-12-27T18:26:48.896Z"
+}
