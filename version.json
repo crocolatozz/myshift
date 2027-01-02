@@ -1,0 +1,17 @@
+{
+  "versionCode": 32,
+  "versionName": "1.2.5",
+  "webVersion": "v1.2.5",
+  "apkUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "releasesUrl": "https://github.com/crocolatozz/myshift/releases",
+  "mandatory": false,
+  "releaseNotes": [
+    "Formasi Shift: siapa saja yang bertugas di tiap shift",
+    "Shift Bulanan dan Shift Tahunan bisa dilihat layar penuh",
+    "Halaman Bantuan di Pengaturan: arti semua kode dan cara memakai fiturnya",
+    "Kotak hari ini di widget lebih rapi",
+    "Widget mengenali lebih banyak penulisan kode shift"
+  ],
+  "apkDownloadUrl": "https://github.com/crocolatozz/myshift/releases/latest/download/myShift.apk",
+  "updatedAt": "2027-01-01T07:01:40.928Z"
+}
